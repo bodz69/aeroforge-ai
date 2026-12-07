@@ -16,3 +16,4 @@ M13: implemented
 M14: implemented
 
 M12a: implemented
+M12b: implemented (SPA by agy/Gemini; host-checked in headless Chrome under CSP with real E2E data)

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AeroForge — Điều khiển &amp; Giám sát UAV</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/overview">AeroForge</a>
+      <nav class="nav" aria-label="Điều hướng chính">
+        <a class="nav-link" data-route="overview" href="#/overview">Tổng quan</a>
+        <a class="nav-link" data-route="experiments" href="#/experiments">Nhiệm vụ UAV</a>
+        <a class="nav-link" data-route="tasks" href="#/tasks">Tác vụ</a>
+        <a class="nav-link" data-route="artifacts" href="#/artifacts">Artifacts</a>
+        <a class="nav-link" data-route="knowledge" href="#/knowledge">Tri thức</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" id="auth-btn" class="btn btn-secondary btn-sm">
+          <span id="auth-dot" class="status-dot dot-warn" aria-hidden="true"></span>
+          <span id="auth-label">Chưa có token</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="container" aria-live="polite">
+    <p class="muted">Đang tải giao diện…</p>
+  </main>
+
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="auth-modal-title">Xác thực API Token</h2>
+        <button type="button" id="auth-close" class="btn btn-ghost btn-sm" aria-label="Đóng">✕</button>
+      </div>
+      <p id="auth-reason" class="notice notice-warn hidden"></p>
+      <p class="help-text">
+        Token được lưu tạm trong <code>sessionStorage</code> của trình duyệt và gửi kèm tiêu đề
+        <code>Authorization: Bearer &lt;token&gt;</code> cho các yêu cầu API.
+      </p>
+      <form id="auth-form" class="stack">
+        <label class="field">
+          <span class="field-label">API Token</span>
+          <input id="auth-input" class="input" type="password" autocomplete="off" placeholder="Nhập AEROFORGE_API_TOKEN">
+        </label>
+        <div class="row-end">
+          <button type="button" id="auth-clear" class="btn btn-secondary">Xóa token</button>
+          <button type="submit" class="btn btn-primary">Lưu &amp; tiếp tục</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
