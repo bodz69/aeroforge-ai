@@ -138,7 +138,11 @@ def test_migrate_up_down_up(database):
     seed(connection)
     TaskService(SqliteTaskRepository(connection)).change_state("task-1", TaskState.READY, "operator")
     migrate(connection)
-    assert connection.execute("SELECT version FROM schema_version ORDER BY version").fetchall() == [(1,), (2,), (3,), (4,), (5,), (6,), (7,), (8,)]
+    migrations_dir = Path(__file__).resolve().parents[2] / "src/aeroforge/infrastructure/db/migrations"
+    latest = len([p for p in migrations_dir.glob("[0-9][0-9][0-9]_*.sql") if not p.name.endswith(".down.sql")])
+    assert connection.execute("SELECT version FROM schema_version ORDER BY version").fetchall() == [
+        (version,) for version in range(1, latest + 1)
+    ]
     assert connection.execute(
         "SELECT available_at, max_attempts, last_error, cancel_requested FROM tasks WHERE id = 'task-1'"
     ).fetchone() == (0, 3, None, 0)
@@ -154,7 +158,7 @@ def test_migrate_up_down_up(database):
     ).fetchall() == [("schema_version",)]
 
     migrate(connection)
-    assert connection.execute("SELECT version FROM schema_version ORDER BY version").fetchall() == [(1,), (2,), (3,), (4,), (5,), (6,), (7,), (8,)]
+    assert connection.execute("SELECT version FROM schema_version ORDER BY version").fetchall() == [(version,) for version in range(1, latest + 1)]
     assert connection.execute("SELECT COUNT(*) FROM tasks").fetchone() == (0,)
     assert audit_rows(connection) == outbox_rows(connection) == []
     seed(connection)

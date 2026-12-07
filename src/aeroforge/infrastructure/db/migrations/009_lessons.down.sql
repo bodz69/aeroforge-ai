@@ -1,0 +1,12 @@
+DROP TRIGGER lessons_stale_on_ingest;
+DROP VIEW lesson_source_supersessions;
+DROP TRIGGER lesson_events_no_delete;
+DROP TRIGGER lesson_events_no_replace;
+DROP TRIGGER lesson_events_no_update;
+DROP TRIGGER lessons_keep_validated_payload;
+DROP TRIGGER lessons_require_event;
+DROP TRIGGER lesson_events_apply_transition;
+DROP TRIGGER lesson_events_check_transition;
+DROP TRIGGER lessons_record_candidate;
+DROP TRIGGER lessons_candidate_only;
+DROP TABLE lesson_events;

@@ -1,0 +1,10 @@
+{
+  "allowed_scopes": [
+    "general",
+    "knowledge",
+    "project",
+    "How does SQLite FTS5 search work?"
+  ],
+  "min_confidence": 0.8,
+  "min_source_trust_tier": "technical preprint"
+}
