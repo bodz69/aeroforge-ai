@@ -28,3 +28,9 @@ Holdout authored independently by Gemini 4 Neon via Antigravity (evals/holdout/,
 Decision: reviewer = coder_qwen3_30b. qwen3.5 misses the ≤1% reviewer false-PASS target. System PASS still
 requires deterministic tests, so system-level false PASS stayed 0 in both. Sample is small (n=10); widen before release.
 Citation holdout: recall@10 1.000 (20/20), citation correctness 1.000 (181/181).
+
+## Reviewer holdout v2 (2026-12-08, measured)
++60 cases authored by Gemini 4 Neon High via agy, mechanically validated (0 invalid). Combined holdout (40 defective / 40 clean):
+coder_qwen3_30b false PASS 0/40, false FAIL 0/40; reviewer_qwen35 false PASS 1/40, false FAIL 1/40. Decision unchanged.
+Caveat: in these cases deterministic tests expose every defect and the reviewer sees test evidence, so this measures
+"reviewer never contradicts evidence", not detection of defects the tests miss. Next eval: test-blind seeded defects.
