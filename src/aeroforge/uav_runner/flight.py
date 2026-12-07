@@ -84,6 +84,7 @@ class Flight:
             health = self.values.get("health")
             return bool(
                 health is not None and health.is_global_position_ok and health.is_home_position_ok
+                and getattr(health, "is_armable", True)
                 and "home" in self.values and "position" in self.values
                 and "position_velocity_ned" in self.values and self.values.get("in_air") is False
                 and getattr(self.values.get("landed_state"), "name", None) == "ON_GROUND"
@@ -92,6 +93,17 @@ class Flight:
         await _wait(healthy)
         self.home = self.values["home"]
         self._write_sample()
+
+    async def arm(self) -> None:
+        """Arm, retrying only PX4 preflight denials (EKF/sensors still settling), bounded."""
+        for attempt in range(4):
+            try:
+                await self.drone.action.arm()
+                return
+            except Exception as exc:  # mavsdk ActionError; imported lazily
+                if "COMMAND_DENIED" not in str(exc) or attempt == 3:
+                    raise
+                await asyncio.sleep(4)
 
     async def takeoff(self, alt_m: float) -> None:
         await self.drone.action.set_takeoff_altitude(alt_m)
@@ -126,7 +138,7 @@ class Flight:
     ) -> None:
         await step("connect", 45, self.connect)
         await step("health", 45, self.prepare)
-        await step("arm", 15, self.drone.action.arm)
+        await step("arm", 25, self.arm)
         await step("takeoff", 35, lambda: self.takeoff(inputs.takeoff_alt_m))
         await step("cruise_speed", 10, lambda: self.drone.action.set_current_speed(inputs.cruise_speed_mps))
         north, east = 0.0, 0.0
