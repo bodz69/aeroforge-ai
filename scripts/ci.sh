@@ -9,8 +9,10 @@ if [[ ! -x .venv/bin/python ]]; then
     python3.12 -m venv .venv
 fi
 
-.venv/bin/python -m pip install -e '.[dev]'
+if [[ ${CI_SKIP_INSTALL:-0} != 1 ]]; then
+    .venv/bin/python -m pip install -e '.[dev]'
+fi
 .venv/bin/ruff check
 .venv/bin/mypy src
 .venv/bin/lint-imports
-.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q "$@"
