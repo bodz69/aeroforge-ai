@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 from pathlib import Path
 
 from aeroforge.domain.model import InvalidStructuredOutput, JsonObject
@@ -15,6 +16,13 @@ _TYPES = {
     "integer": (int,),
     "number": (int, float),
 }
+
+
+class SchemaViolation(InvalidStructuredOutput):
+    def __init__(self, path: str, keyword: str, detail: str) -> None:
+        self.path = path
+        self.keyword = keyword
+        super().__init__(f"{path}: {detail}")
 
 
 def load_schema(directory: Path, name: str) -> JsonObject:
@@ -61,11 +69,17 @@ def validate(value: object, schema: object, path: str = "$") -> None:
     if isinstance(types, str):
         types = [types]
     if isinstance(value, float) and not math.isfinite(value):
-        raise InvalidStructuredOutput(f"{path}: number is out of range")
+        raise SchemaViolation(path, "range", "number is out of range")
     if types is not None and not any(_matches_type(value, name) for name in types):
         raise InvalidStructuredOutput(f"{path}: expected {' or '.join(types)}")
     if "enum" in schema and not any(_json_equal(value, item) for item in schema["enum"]):
-        raise InvalidStructuredOutput(f"{path}: value is outside the enum")
+        raise SchemaViolation(path, "enum", "value is outside the enum")
+    if type(value) in (int, float) and not schema.get("minimum", -math.inf) <= value <= schema.get(
+        "maximum", math.inf,
+    ):
+        raise SchemaViolation(path, "range", "number is out of range")
+    if isinstance(value, str) and "pattern" in schema and re.search(schema["pattern"], value) is None:
+        raise SchemaViolation(path, "pattern", "string does not match the pattern")
     if isinstance(value, (str, list)):
         lower, upper = ("minLength", "maxLength") if isinstance(value, str) else ("minItems", "maxItems")
         if not schema.get(lower, 0) <= len(value) <= schema.get(upper, math.inf):

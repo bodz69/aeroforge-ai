@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "uav.experiment.v1",
+  "type": "object",
+  "required": ["experiment_id", "simulator", "mission_profile", "inputs", "policy_ref", "verifier_ref"],
+  "additionalProperties": false,
+  "properties": {
+    "experiment_id": {"type": "string", "minLength": 1},
+    "simulator": {
+      "type": "object",
+      "required": ["px4_release", "image_digest", "world_sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "px4_release": {"type": "string", "minLength": 1},
+        "image_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "minLength": 71, "maxLength": 71},
+        "world_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64}
+      }
+    },
+    "mission_profile": {"enum": ["takeoff_navigate_rth_land.v1"]},
+    "inputs": {
+      "type": "object",
+      "required": ["takeoff_alt_m", "waypoints", "cruise_speed_mps", "home_tolerance_m"],
+      "additionalProperties": false,
+      "properties": {
+        "takeoff_alt_m": {"type": "number", "minimum": 2, "maximum": 30},
+        "waypoints": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": ["north_m", "east_m"],
+            "additionalProperties": false,
+            "properties": {
+              "north_m": {"type": "number", "minimum": -200, "maximum": 200},
+              "east_m": {"type": "number", "minimum": -200, "maximum": 200}
+            }
+          }
+        },
+        "cruise_speed_mps": {"type": "number", "minimum": 1, "maximum": 10},
+        "home_tolerance_m": {"type": "number", "minimum": 0.5, "maximum": 5}
+      }
+    },
+    "policy_ref": {
+      "type": "object",
+      "required": ["id", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64}
+      }
+    },
+    "verifier_ref": {
+      "type": "object",
+      "required": ["id", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64}
+      }
+    }
+  }
+}

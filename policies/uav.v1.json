@@ -1,0 +1,7 @@
+{
+  "id": "uav.v1",
+  "allowed_image_digest": "sha256:29a5a1b5af77e5d39b67bc6664d36acead63f9dfb829475216522b1feec8036e",
+  "px4_release": "v1.18.0-beta1-660-g61907962c9",
+  "world": "default",
+  "max_duration_s": 300
+}

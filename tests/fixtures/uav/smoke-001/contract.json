@@ -1,0 +1,32 @@
+{
+ "experiment_id": "smoke-001",
+ "simulator": {
+  "px4_release": "v1.18.0-beta1-660-g61907962c9",
+  "image_digest": "sha256:29a5a1b5af77e5d39b67bc6664d36acead63f9dfb829475216522b1feec8036e",
+  "world_sha256": "457a363a22c437b788a4aaf1e2335aa149efce4e5b988cdc108065663cd879b2"
+ },
+ "mission_profile": "takeoff_navigate_rth_land.v1",
+ "inputs": {
+  "takeoff_alt_m": 5,
+  "waypoints": [
+   {
+    "north_m": 20,
+    "east_m": 0
+   },
+   {
+    "north_m": 20,
+    "east_m": 20
+   }
+  ],
+  "cruise_speed_mps": 3,
+  "home_tolerance_m": 1.5
+ },
+ "policy_ref": {
+  "id": "uav.v1",
+  "sha256": "707357d3bff557976f595ea530424b4a383fe7313b26105fe4e0711e690ff70d"
+ },
+ "verifier_ref": {
+  "id": "uav.verifier.v1",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+ }
+}

@@ -9,3 +9,4 @@ M6: implemented
 M7: implemented (real-model smoke pending host)
 M8: implemented
 M9: implemented (real-model holdout pending)
+M10: implemented (real SITL smoke pending)

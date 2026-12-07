@@ -13,6 +13,7 @@ import pytest
 from aeroforge.application.tasks import TaskService
 from aeroforge.domain.task import InvalidTransition, StaleLease, TaskState
 from aeroforge.infrastructure.db import connect, migrate
+from aeroforge.infrastructure.db.sim_leases import SqliteSimulatorLeases
 from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 from aeroforge.workers.runner import run_worker
 
@@ -112,6 +113,31 @@ def test_backoff_then_dead_letter(database):
     assert connection.execute("SELECT last_error FROM tasks WHERE id = 'task'").fetchone() == ("final error",)
     assert queue.reap_expired(now + 100) == 0
     assert queue.claim_next("worker", 10) is None
+
+
+def test_simulator_contention_sends_worker_task_to_retry_wait(database):
+    path, connection = database
+    connection.execute("UPDATE tasks SET max_attempts = 1")
+    SqliteSimulatorLeases(connection).acquire("host", "active", "af-sitl-active", 30)
+    stop = Event()
+
+    def handler(context):
+        with closing(connect(context.database)) as worker_connection:
+            SqliteSimulatorLeases(worker_connection).acquire("host", "waiting", "af-sitl-waiting", 30)
+
+    worker = Thread(target=run_worker, args=(path, "worker", handler), kwargs={"stop_event": stop})
+    worker.start()
+    try:
+        deadline = monotonic() + 5
+        while SqliteWorkerQueue(connection).get("task").state is not TaskState.RETRY_WAIT:
+            assert monotonic() < deadline
+            sleep(0.01)
+        (error,) = connection.execute("SELECT last_error FROM tasks").fetchone()
+        assert "is busy" in error
+    finally:
+        stop.set()
+        worker.join(5)
+    assert not worker.is_alive()
 
 
 def test_expired_running_task_fails_when_attempts_exhausted(database):

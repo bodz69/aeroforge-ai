@@ -100,7 +100,7 @@ class SqliteWorkerQueue(SqliteTaskRepository):
     def complete(self, lease: Lease) -> Task:
         return self.finish(lease)
 
-    def finish(self, lease: Lease, error: str | None = None) -> Task:
+    def finish(self, lease: Lease, error: str | None = None, *, resource_busy: bool = False) -> Task:
         with self.transaction():
             now = self.clock()
             row = self._fenced(lease.task_id, lease.token, now, lease.worker_id)
@@ -109,13 +109,13 @@ class SqliteWorkerQueue(SqliteTaskRepository):
                 target = TaskState.CANCELLED
             elif error is None:
                 target = TaskState.VERIFYING
-            elif row.attempt >= row.max_attempts:
+            elif row.attempt >= row.max_attempts and not resource_busy:
                 target = TaskState.DEAD_LETTER
             else:
                 target = TaskState.RETRY_WAIT
             result = self._move(task, target, lease.worker_id)
             if error is not None and target is not TaskState.CANCELLED:
-                delay = min(2 ** min(row.attempt - 1, 12), 3600)
+                delay = 1 if resource_busy else min(2 ** min(row.attempt - 1, 12), 3600)
                 self.connection.execute(
                     "UPDATE tasks SET available_at = ?, last_error = ? WHERE id = ?",
                     (now + delay if target is TaskState.RETRY_WAIT else now, error, task.id),

@@ -11,6 +11,7 @@ from threading import Event, Thread
 from time import monotonic
 
 from aeroforge.domain.task import Lease, RecordedEffect, StaleLease
+from aeroforge.domain.uav import SimulatorBusy
 from aeroforge.infrastructure.db import connect, migrate
 from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 
@@ -137,7 +138,10 @@ def _run_attempt(
             if error is not None and not isinstance(error, Exception):
                 queue.interrupt(context.lease)
                 raise error
-            queue.finish(context.lease, None if error is None else str(error))
+            queue.finish(
+                context.lease, None if error is None else str(error),
+                resource_busy=isinstance(error, SimulatorBusy),
+            )
     finally:
         context.stop_requested.set()
         stop_heartbeat.set()
