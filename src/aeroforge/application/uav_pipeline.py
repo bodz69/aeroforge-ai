@@ -68,7 +68,13 @@ class UavRunResult:
     reason: TaskReason | None = None
 
 
+def experiment_run_id(task_id: str) -> str:
+    return hashlib.sha256(task_id.encode()).hexdigest()[:32]
+
+
 class UavPipeline:
+    _experiment_id = staticmethod(experiment_run_id)
+
     def __init__(
         self, tasks: TaskService, gateway: Gateway, artifacts: ArtifactService,
         leases: SimulatorLeases, remote: RemoteExecutor, *, resource: str,
@@ -82,9 +88,31 @@ class UavPipeline:
         self.role = RoleProfiles.load().entries[TaskKind.UAV_EXPERIMENT]
 
     def run(self, task: TaskDefinition, goal: str, model_profile: str) -> UavRunResult:
+        self.tasks.start(task, _ACTOR)
+        return self._run(task, goal, model_profile, checkpoint=None)
+
+    def run_attempt(
+        self, task: TaskDefinition, goal: str, model_profile: str, checkpoint: Callable[[], None],
+    ) -> UavRunResult:
+        """Execute a leased task. The worker owns its state transitions."""
+        return self._run(task, goal, model_profile, checkpoint=checkpoint)
+
+    def _run(
+        self, task: TaskDefinition, goal: str, model_profile: str, *, checkpoint: Callable[[], None] | None,
+    ) -> UavRunResult:
         run_id = self._experiment_id(task.id)
         hashes: dict[str, str] = {}
-        self.tasks.start(task, _ACTOR)
+
+        def end(result: UavRunResult, state: TaskState, reason: TaskReason | None = None) -> UavRunResult:
+            if checkpoint is None:
+                return self._end(result, state, reason)
+            checkpoint()
+            report = json.dumps({"admission": result.admission, "artifact_hashes": hashes}).encode()
+            self._save(task, "result.json", report, list(hashes.values()))
+            return replace(result, state=state, reason=reason)
+
+        if checkpoint is not None:
+            checkpoint()
         result = UavRunResult(task.id, run_id, TaskState.RUNNING, None, None, hashes)
         try:
             proposal = self.gateway.call(ModelRequest(
@@ -101,11 +129,11 @@ class UavPipeline:
             rejection = (
                 exc.code if isinstance(exc, uav_admission.AdmissionRejected) else uav_admission.RejectionCode.SCHEMA
             )
-            return self._end(replace(result, admission="REJECTED"), TaskState.FAILED, TaskReason(rejection, str(exc)))
+            return end(replace(result, admission="REJECTED"), TaskState.FAILED, TaskReason(rejection, str(exc)))
         except (BudgetExceeded, ModelTimeout, ProviderError) as exc:
-            return self._end(result, TaskState.RETRY_WAIT, TaskReason("model_error", str(exc)))
+            return end(result, TaskState.RETRY_WAIT, TaskReason("model_error", str(exc)))
         except OSError as exc:
-            return self._end(result, TaskState.FAILED, TaskReason("contract_unavailable", str(exc)))
+            return end(result, TaskState.FAILED, TaskReason("contract_unavailable", str(exc)))
 
         result = replace(result, admission="ADMITTED")
         contract = admitted.contract.canonical_json()
@@ -113,6 +141,8 @@ class UavPipeline:
             with TemporaryDirectory(prefix="aeroforge-uav-") as directory:
                 work = Path(directory)
                 download = work / "download"
+                if checkpoint is not None:
+                    checkpoint()
                 frozen = self.tasks.frozen_requirement(task.requirement_version_id)
                 hashes["contract.json"] = self._save(
                     task, "contract.json", contract, [frozen.sha256], model_revision=proposal.model_revision,
@@ -120,26 +150,25 @@ class UavPipeline:
                 contract_path = work / "submitted.json"
                 contract_path.write_bytes(contract)
                 try:
-                    self._execute(contract_path, download, run_id, admitted.policy.max_duration_s + 60)
+                    self._execute(contract_path, download, run_id, admitted.policy.max_duration_s + 60, checkpoint)
                 except SimulatorBusy as exc:
-                    return self._end(result, TaskState.RETRY_WAIT, TaskReason("simulator_busy", str(exc)))
+                    return end(result, TaskState.RETRY_WAIT, TaskReason("simulator_busy", str(exc)))
                 except (TimeoutError, StaleSimulatorLease, RemoteExecutionError) as exc:
                     code = "executor_timeout" if isinstance(exc, TimeoutError) else "executor_interrupted"
-                    return self._end(result, TaskState.INTERRUPTED, TaskReason(code, str(exc)))
-                self.tasks.change_state(task.id, TaskState.VERIFYING, _ACTOR)
+                    return end(result, TaskState.INTERRUPTED, TaskReason(code, str(exc)))
+                if checkpoint is None:
+                    self.tasks.change_state(task.id, TaskState.VERIFYING, _ACTOR)
+                else:
+                    checkpoint()
                 result = replace(result, state=TaskState.VERIFYING)
-                verdict = self._ingest_and_verify(task, work, download, hashes)
+                verdict = self._ingest_and_verify(task, work, download, hashes, checkpoint)
         except (OSError, IntegrityError) as exc:
-            return self._end(result, TaskState.FAILED, TaskReason("artifact_error", str(exc)))
+            return end(result, TaskState.FAILED, TaskReason("artifact_error", str(exc)))
 
         result = replace(result, verdict=verdict)
         if verdict == "PASS":
-            return self._end(result, TaskState.COMPLETED)
-        return self._end(result, TaskState.FAILED, TaskReason(verdict, f"Independent UAV verification returned {verdict}"))
-
-    @staticmethod
-    def _experiment_id(task_id: str) -> str:
-        return hashlib.sha256(task_id.encode()).hexdigest()[:32]
+            return end(result, TaskState.COMPLETED)
+        return end(result, TaskState.FAILED, TaskReason(verdict, f"Independent UAV verification returned {verdict}"))
 
     @staticmethod
     def _contract(experiment_id: str, inputs: object) -> dict[str, object]:
@@ -159,11 +188,15 @@ class UavPipeline:
             "verifier_ref": {"id": uav_verifier.VERIFIER_ID, "sha256": uav_verifier.verifier_sha256()},
         }
 
-    def _execute(self, contract: Path, out: Path, run_id: str, timeout: float) -> None:
+    def _execute(
+        self, contract: Path, out: Path, run_id: str, timeout: float, checkpoint: Callable[[], None] | None,
+    ) -> None:
         lease = self.leases.acquire(self.resource, run_id, f"af-sitl-{run_id}", _LEASE_S)
 
         def heartbeat() -> None:
             nonlocal lease
+            if checkpoint is not None:
+                checkpoint()
             lease = self.leases.renew(lease, _LEASE_S)
 
         try:
@@ -181,6 +214,7 @@ class UavPipeline:
 
     def _ingest_and_verify(
         self, task: TaskDefinition, work: Path, download: Path, hashes: dict[str, str],
+        checkpoint: Callable[[], None] | None,
     ) -> uav_verifier.Verdict:
         contract_hash = hashes["contract.json"]
         for directory, _, filenames in download.walk():
@@ -188,6 +222,8 @@ class UavPipeline:
                 path = directory / filename
                 if path.is_symlink() or not path.is_file():
                     continue
+                if checkpoint is not None:
+                    checkpoint()
                 name = f"evidence/{path.relative_to(download).as_posix()}"
                 hashes[name] = self._save(task, name, path.read_bytes(), [contract_hash])
 
@@ -199,6 +235,8 @@ class UavPipeline:
             path.write_bytes(self.artifacts.cas.get(digest))
 
         result = uav_verifier.verify(materialized / "evidence", materialized / "contract.json")
+        if checkpoint is not None:
+            checkpoint()
         hashes["verification.json"] = self._save(
             task, "verification.json", (materialized / "verification.json").read_bytes(), list(hashes.values()),
         )

@@ -1,5 +1,6 @@
 """Commands for changing task state."""
 
+from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from enum import StrEnum
@@ -83,6 +84,15 @@ class TaskService:
     ) -> Task:
         with self.repository.transaction():
             return self._change_state(task_id, to, actor, reason=reason)
+
+    def enqueue(
+        self, definition: TaskDefinition, actor: str, *, prepare: Callable[[], None],
+    ) -> Task:
+        """Create a task and put it in the durable ready queue."""
+        with self.repository.transaction():
+            prepare()
+            self.repository.create(definition)
+            return self._change_state(definition.id, TaskState.READY, actor)
 
     def start(self, definition: TaskDefinition, actor: str) -> Task:
         """Create a typed task and start it inline in one transaction."""

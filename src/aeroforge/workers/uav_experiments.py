@@ -1,0 +1,51 @@
+"""Durable worker handler for queued UAV experiments."""
+
+from contextlib import closing
+from pathlib import Path
+
+from aeroforge.application.artifacts import ArtifactService
+from aeroforge.application.control_plane import ControlPlane
+from aeroforge.application.model_gateway import Gateway
+from aeroforge.application.model_registry import ModelRegistry
+from aeroforge.application.tasks import TaskService
+from aeroforge.application.uav_pipeline import UavPipeline
+from aeroforge.domain.task import TaskState
+from aeroforge.domain.uav import SimulatorBusy
+from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
+from aeroforge.infrastructure.db import connect
+from aeroforge.infrastructure.db.artifacts import SqliteArtifactRepository
+from aeroforge.infrastructure.db.model_traces import SqliteModelTraces
+from aeroforge.infrastructure.db.sim_leases import SqliteSimulatorLeases
+from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
+from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
+from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
+from aeroforge.infrastructure.ssh_remote_executor import SshRemoteExecutor
+from aeroforge.workers.runner import HandlerContext
+
+
+def handle(context: HandlerContext) -> None:
+    database = Path(context.database)
+    cas = FileSystemCAS(database.parent)
+    with closing(connect(database)) as db:
+        queue = SqliteWorkerQueue(db)
+
+        def checkpoint() -> None:
+            if context.stop_requested.is_set() or queue.heartbeat(context.lease):
+                raise InterruptedError("Experiment attempt stopped")
+
+        tasks = TaskService(SqliteTaskRepository(db))
+        task, goal, profile = ControlPlane(db, tasks, cas).experiment_input(context.lease.task_id)
+        registry = ModelRegistry.load()
+        if profile not in registry.entries:
+            raise ValueError(f"Unknown model profile: {profile}")
+        remote = SshRemoteExecutor()
+        pipeline = UavPipeline(
+            tasks, Gateway(registry, {"ollama": OllamaProvider()}, SqliteModelTraces(db).write),
+            ArtifactService(SqliteArtifactRepository(db), cas), SqliteSimulatorLeases(db),
+            remote, resource=remote.host,
+        )
+        result = pipeline.run_attempt(task, goal, profile, checkpoint)
+        if result.reason is not None and result.reason.code == "simulator_busy":
+            raise SimulatorBusy(result.reason.detail)
+        if result.state is not TaskState.COMPLETED:
+            raise RuntimeError(result.reason.detail if result.reason else result.state)

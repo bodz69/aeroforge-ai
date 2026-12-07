@@ -350,6 +350,15 @@ class LessonService:
                 (version.source_version_id, version.source_id, version.content_sha256),
             )
 
+    def list_lessons(self, status: LessonStatus | None = None) -> list[Lesson]:
+        return [
+            _lesson(row)
+            for row in self._execute(
+                "SELECT * FROM lesson_candidates WHERE (? IS NULL OR status = ?) ORDER BY lesson_id",
+                (status, status),
+            )
+        ]
+
     def verified_knowledge(self, query: str) -> list[Lesson]:
         """Search validated claims by case-insensitive terms and return their pinned citations."""
         terms = set(re.findall(r"\w+", query.casefold()))

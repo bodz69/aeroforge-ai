@@ -14,3 +14,5 @@ M11: implemented
 M11c: implemented; real E2E PASS 2026-12-08 (qwen3-coder:30b proposal -> PX4 SITL -> verifier PASS, task COMPLETED)
 M13: implemented
 M14: implemented
+
+M12a: implemented
