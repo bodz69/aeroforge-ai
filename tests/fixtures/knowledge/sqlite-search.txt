@@ -1,0 +1,7 @@
+An FTS5 external-content index stores search terms while the original text lives in a content table. Insert, update, and delete triggers can synchronize the index with changes to that table.
+
+The bm25 function ranks matching FTS5 rows. In SQLite, better matches have numerically smaller scores, so sort the score in ascending order.
+
+Tokenizer unicode61 tách từ theo nhóm ký tự Unicode. Tùy chọn remove_diacritics điều khiển việc bỏ dấu trên ký tự Latin khi lập chỉ mục.
+
+Lệnh rebuild xây lại chỉ mục external-content từ bảng nội dung. Chạy lệnh này nếu dữ liệu đã tồn tại trước khi tạo các trigger đồng bộ.

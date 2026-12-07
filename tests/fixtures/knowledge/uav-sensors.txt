@@ -1,0 +1,7 @@
+An inertial measurement unit (IMU) typically reports angular velocity and specific force. A gyroscope measures angular rate about the sensor axes.
+
+A barometer measures ambient pressure. A relative altitude estimate derived from pressure can drift when ambient conditions change.
+
+Cảm biến từ kế đo từ trường theo các trục của nó. Nguồn nhiễu từ gần cảm biến có thể làm sai lệch kết quả đo.
+
+GNSS cung cấp vị trí dựa trên tín hiệu vệ tinh. Trong mô phỏng, có thể ghi lại thời điểm mất tín hiệu để kiểm thử việc hiển thị trạng thái định vị.

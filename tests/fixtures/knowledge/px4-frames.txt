@@ -1,0 +1,7 @@
+PX4 local position uses the NED convention: x points north, y points east, and z points down. An increase in altitude above the local origin therefore corresponds to a decrease in z.
+
+In an ENU frame x points east, y points north, and z points up. Converting a vector to NED swaps the horizontal components and reverses the vertical sign.
+
+Khung thân FRD dùng ba hướng trước, phải và xuống. Các trục này chuyển động cùng thân UAV và khác với trục của khung tọa độ cục bộ.
+
+Quaternion biểu diễn tư thế trong không gian ba chiều. Trước khi diễn giải các thành phần, cần kiểm tra quy ước thứ tự và chiều phép quay.

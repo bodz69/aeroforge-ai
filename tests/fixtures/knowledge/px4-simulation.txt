@@ -1,0 +1,7 @@
+PX4 software-in-the-loop (SITL) runs the flight stack as a process on the host. The simulator supplies synthetic sensor readings and receives actuator outputs.
+
+Lockstep simulation coordinates the simulator clock with flight-stack processing. A paused simulator can pause the progression of simulated time during debugging.
+
+ULog lưu dữ liệu theo chủ đề để phân tích sau khi chạy mô phỏng. Khi so sánh các lần chạy, dùng timestamp mô phỏng để căn chỉnh sự kiện.
+
+Bộ mô phỏng có thể cung cấp dữ liệu cảm biến tổng hợp cho các ca kiểm thử. Ghi lại phiên bản mô hình và cấu hình để tái tạo kết quả.

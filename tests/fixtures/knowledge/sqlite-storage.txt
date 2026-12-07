@@ -1,0 +1,7 @@
+Write-ahead logging (WAL) appends changes to a separate log. A checkpoint copies committed pages back into the main database file.
+
+SQLite foreign key enforcement is connection-specific. Enable PRAGMA foreign_keys on each connection that writes related records.
+
+BEGIN IMMEDIATE bắt đầu giao dịch ghi và có thể báo SQLITE_BUSY nếu đã có giao dịch ghi khác. Ứng dụng có thể cấu hình busy_timeout để chờ khóa.
+
+Trong chế độ WAL, giao dịch đọc giữ một snapshot khi bắt đầu đọc dữ liệu. Để thấy bản ghi commit mới từ kết nối khác, hãy kết thúc giao dịch đọc và đọc lại.

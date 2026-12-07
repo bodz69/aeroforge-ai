@@ -1,0 +1,20 @@
+{"query":"Where does the flight stack run in SITL?", "source":"px4-simulation.txt", "chunk_ordinal":0}
+{"query":"lockstep simulator clock debugging", "source":"px4-simulation.txt", "chunk_ordinal":1}
+{"query":"ULog timestamp căn chỉnh sự kiện", "source":"px4-simulation.txt", "chunk_ordinal":2}
+{"query":"Ghi lại phiên bản mô hình cấu hình để tái tạo", "source":"px4-simulation.txt", "chunk_ordinal":3}
+{"query":"What happens to local NED z when altitude increases?", "source":"px4-frames.txt", "chunk_ordinal":0}
+{"query":"How does the vertical sign change in an ENU conversion?", "source":"px4-frames.txt", "chunk_ordinal":1}
+{"query":"FRD khung thân trước phải xuống", "source":"px4-frames.txt", "chunk_ordinal":2}
+{"query":"Quaternion quy ước thứ tự chiều phép quay", "source":"px4-frames.txt", "chunk_ordinal":3}
+{"query":"What does a WAL checkpoint copy to the database?", "source":"sqlite-storage.txt", "chunk_ordinal":0}
+{"query":"PRAGMA foreign_keys enforcement connection", "source":"sqlite-storage.txt", "chunk_ordinal":1}
+{"query":"BEGIN IMMEDIATE SQLITE_BUSY chờ khóa", "source":"sqlite-storage.txt", "chunk_ordinal":2}
+{"query":"Khi nào snapshot đọc thấy bản ghi commit mới?", "source":"sqlite-storage.txt", "chunk_ordinal":3}
+{"query":"external-content search index synchronize delete triggers", "source":"sqlite-search.txt", "chunk_ordinal":0}
+{"query":"Are better bm25 scores numerically smaller?", "source":"sqlite-search.txt", "chunk_ordinal":1}
+{"query":"unicode61 remove_diacritics bỏ dấu ký tự Latin", "source":"sqlite-search.txt", "chunk_ordinal":2}
+{"query":"rebuild chỉ mục khi dữ liệu đã tồn tại", "source":"sqlite-search.txt", "chunk_ordinal":3}
+{"query":"What angular quantity does an IMU gyroscope measure?", "source":"uav-sensors.txt", "chunk_ordinal":0}
+{"query":"barometer ambient pressure altitude drift", "source":"uav-sensors.txt", "chunk_ordinal":1}
+{"query":"Từ kế đo từ trường, nguồn nhiễu nào ảnh hưởng?", "source":"uav-sensors.txt", "chunk_ordinal":2}
+{"query":"GNSS mất tín hiệu vệ tinh trạng thái định vị", "source":"uav-sensors.txt", "chunk_ordinal":3}
