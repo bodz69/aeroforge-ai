@@ -1,0 +1,22 @@
+[importlinter]
+root_package = aeroforge
+
+[importlinter:contract:domain]
+name = Domain stays independent of outer packages
+type = forbidden
+source_modules =
+    aeroforge.domain
+forbidden_modules =
+    aeroforge.application
+    aeroforge.infrastructure
+    aeroforge.api
+    aeroforge.workers
+
+[importlinter:contract:application]
+name = Application stays independent of infrastructure and API
+type = forbidden
+source_modules =
+    aeroforge.application
+forbidden_modules =
+    aeroforge.infrastructure
+    aeroforge.api
