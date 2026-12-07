@@ -138,7 +138,7 @@ def test_migrate_up_down_up(database):
     seed(connection)
     TaskService(SqliteTaskRepository(connection)).change_state("task-1", TaskState.READY, "operator")
     migrate(connection)
-    assert connection.execute("SELECT version FROM schema_version ORDER BY version").fetchall() == [(1,), (2,)]
+    assert connection.execute("SELECT version FROM schema_version ORDER BY version").fetchall() == [(1,), (2,), (3,)]
     assert connection.execute(
         "SELECT available_at, max_attempts, last_error, cancel_requested FROM tasks WHERE id = 'task-1'"
     ).fetchone() == (0, 3, None, 0)
@@ -154,7 +154,7 @@ def test_migrate_up_down_up(database):
     ).fetchall() == [("schema_version",)]
 
     migrate(connection)
-    assert connection.execute("SELECT version FROM schema_version ORDER BY version").fetchall() == [(1,), (2,)]
+    assert connection.execute("SELECT version FROM schema_version ORDER BY version").fetchall() == [(1,), (2,), (3,)]
     assert connection.execute("SELECT COUNT(*) FROM tasks").fetchone() == (0,)
     assert audit_rows(connection) == outbox_rows(connection) == []
     seed(connection)
