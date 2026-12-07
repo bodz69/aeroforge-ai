@@ -56,7 +56,9 @@ class Gateway:
         self.write_trace = write_trace
         self.schema_dir = schema_dir
 
-    def call(self, request: ModelRequest) -> ModelResponse:
+    def call(
+        self, request: ModelRequest, *, allow_tool_calls: bool = False, repair_invalid: bool = True,
+    ) -> ModelResponse:
         start = monotonic()
         profile = self.registry.entries[request.model_profile]
         request = replace(
@@ -78,10 +80,10 @@ class Gateway:
         repaired = False
         while True:
             try:
-                response = self._attempt(current, profile, schema, attempt_deadline)
+                response = self._attempt(current, profile, schema, attempt_deadline, allow_tool_calls)
                 return replace(response, latency_ms=(monotonic() - start) * 1000)
             except InvalidStructuredOutput:
-                if repaired:
+                if repaired or not repair_invalid:
                     raise
                 repaired = True
                 current = replace(current, messages=[
@@ -100,7 +102,7 @@ class Gateway:
 
     def _attempt(
         self, request: ModelRequest, profile: ModelProfile,
-        schema: JsonObject | None, deadline: float,
+        schema: JsonObject | None, deadline: float, allow_tool_calls: bool,
     ) -> ModelResponse:
         start = monotonic()
         request_hash = hashlib.sha256(_json(asdict(request)).encode()).hexdigest()
@@ -132,7 +134,9 @@ class Gateway:
                 or (usage.output_tokens is not None and usage.output_tokens > budget.max_output_tokens)
             ):
                 raise BudgetExceeded(f"Provider usage exceeded budget for profile {profile.profile}")
-            parsed = parse_structured(response.content, schema) if schema is not None else None
+            parsed = None
+            if schema is not None and not (allow_tool_calls and response.tool_calls):
+                parsed = parse_structured(response.content, schema)
             _remaining(deadline)
             outcome = "ok"
             return replace(response, parsed=parsed)

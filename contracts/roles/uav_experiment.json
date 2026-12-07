@@ -1,0 +1,18 @@
+{
+  "role": "uav_experiment",
+  "instruction": "Draft a simulation-only run request referencing an approved experiment contract and its scenario.",
+  "context_policy": {
+    "max_retrieved_chunks": 0,
+    "include_requirement": true
+  },
+  "output_schema": "SimulationRunRequest.v1",
+  "tool_allowlist": [],
+  "budget": {
+    "max_input_tokens": 24000,
+    "max_output_tokens": 4096,
+    "deadline_s": 180,
+    "max_model_calls": 6,
+    "max_tool_calls": 0
+  },
+  "evaluator_id": "independent_verifier"
+}

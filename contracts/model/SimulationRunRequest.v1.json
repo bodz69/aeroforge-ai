@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "required": [
+    "approved_contract_id",
+    "scenario_id"
+  ],
+  "properties": {
+    "approved_contract_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false
+}

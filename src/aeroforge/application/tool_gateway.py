@@ -76,7 +76,19 @@ class ToolGateway:
         self._executor = executor
         self._now = now
 
-    def call(self, request: ToolRequest) -> ToolResult:
+    def model_tools(self, role: str, allowlist: tuple[str, ...]) -> list[dict[str, object]]:
+        """Describe the intersection of the profile and the active tool policy."""
+        return [
+            {"type": "function", "function": {
+                "name": name, "parameters": json.loads(json.dumps(self._specs[name].input_schema)),
+            }}
+            for name in allowlist
+            if name in self._specs and role in self._specs[name].roles
+        ]
+
+    def call(
+        self, request: ToolRequest, *, allowlist: tuple[str, ...] | None = None,
+    ) -> ToolResult:
         digest = None
         audit_id = None
         try:
@@ -93,7 +105,7 @@ class ToolGateway:
                 digest = request_digest(request, self.policy_sha256)
             except (InvalidStructuredOutput, ValueError, TypeError, RecursionError):
                 return self._record(request, ToolError.SCHEMA_INVALID)
-            if request.role not in spec.roles:
+            if request.role not in spec.roles or (allowlist is not None and request.tool not in allowlist):
                 return self._record(request, ToolError.ROLE_DENIED, digest)
             if not self._store.can_access(request):
                 return self._record(request, ToolError.ACL_DENIED, digest)

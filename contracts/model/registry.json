@@ -11,5 +11,31 @@
     "tool_call_mode": "native",
     "eval_snapshot": null,
     "fallback": null
+  },
+  {
+    "profile": "reviewer_qwen35",
+    "provider": "ollama",
+    "model_id": "qwen3.5:latest",
+    "revision": "6488c96fa5faab64bb65cbd30d4289e20e6130ef535a93ef9a49f42eda893ea7",
+    "quantization": "Q4_K_M",
+    "runtime_version": "ollama 0.32.13",
+    "license": "Apache-2.0 (verify)",
+    "context_cap": 32768,
+    "tool_call_mode": "native",
+    "eval_snapshot": null,
+    "fallback": null
+  },
+  {
+    "profile": "coder_qwen3_30b",
+    "provider": "ollama",
+    "model_id": "qwen3-coder:30b",
+    "revision": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+    "quantization": "Q4_K_M",
+    "runtime_version": "ollama 0.32.13",
+    "license": "Apache-2.0 (verify)",
+    "context_cap": 32768,
+    "tool_call_mode": "native",
+    "eval_snapshot": null,
+    "fallback": null
   }
 ]

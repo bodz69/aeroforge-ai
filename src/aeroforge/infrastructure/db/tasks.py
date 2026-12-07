@@ -4,7 +4,13 @@ import json
 import sqlite3
 from contextlib import AbstractContextManager
 
-from aeroforge.application.tasks import TaskNotFound, TaskRepository
+from aeroforge.application.tasks import (
+    FrozenRequirement,
+    FrozenRequirementNotFound,
+    TaskDefinition,
+    TaskNotFound,
+    TaskRepository,
+)
 from aeroforge.domain.task import InvalidTransition, Task, TaskState
 from aeroforge.infrastructure.db import write_transaction
 
@@ -15,6 +21,23 @@ class SqliteTaskRepository(TaskRepository):
 
     def transaction(self) -> AbstractContextManager[None]:
         return write_transaction(self.connection)
+
+    def create(self, definition: TaskDefinition) -> None:
+        self.connection.execute(
+            "INSERT INTO tasks (id, project_id, requirement_version_id, idempotency_key) "
+            "VALUES (?, ?, ?, ?)",
+            (definition.id, definition.project_id, definition.requirement_version_id,
+             f"orchestrator:{definition.kind}:{definition.id}"),
+        )
+
+    def frozen_requirement(self, requirement_version_id: str) -> FrozenRequirement:
+        row = self.connection.execute(
+            "SELECT project_id, sha256 FROM requirement_versions WHERE id = ? AND frozen = 1",
+            (requirement_version_id,),
+        ).fetchone()
+        if row is None:
+            raise FrozenRequirementNotFound(requirement_version_id)
+        return FrozenRequirement(requirement_version_id, row[0], row[1])
 
     def get(self, task_id: str) -> Task:
         row = self.connection.execute("SELECT state FROM tasks WHERE id = ?", (task_id,)).fetchone()
