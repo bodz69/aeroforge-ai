@@ -9,6 +9,7 @@ from aeroforge.application.tasks import (
     FrozenRequirementNotFound,
     TaskDefinition,
     TaskNotFound,
+    TaskReason,
     TaskRepository,
 )
 from aeroforge.domain.task import InvalidTransition, Task, TaskState
@@ -65,18 +66,29 @@ class SqliteTaskRepository(TaskRepository):
         if not result.rowcount:
             raise InvalidTransition(f"Task {task.id} requires a fenced worker command")
 
-    def record_state_change(self, before: Task, after: Task, actor: str) -> None:
-        self.connection.execute(
-            "INSERT INTO audit_events (task_id, from_state, to_state, actor) VALUES (?, ?, ?, ?)",
-            (after.id, before.state, after.state, actor),
-        )
-        payload = json.dumps({
+    def record_state_change(
+        self, before: Task, after: Task, actor: str, *, reason: TaskReason | None = None,
+    ) -> None:
+        values = (after.id, before.state, after.state, actor)
+        payload: dict[str, object] = {
             "task_id": after.id,
             "from_state": before.state,
             "to_state": after.state,
             "actor": actor,
-        })
+        }
+        if reason is None:
+            self.connection.execute(
+                "INSERT INTO audit_events (task_id, from_state, to_state, actor) VALUES (?, ?, ?, ?)",
+                values,
+            )
+        else:
+            self.connection.execute(
+                "INSERT INTO audit_events (task_id, from_state, to_state, actor, outcome, output) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (*values, reason.code, reason.detail),
+            )
+            payload["reason"] = {"code": reason.code, "detail": reason.detail}
         self.connection.execute(
             "INSERT INTO outbox (event_type, payload_json) VALUES (?, ?)",
-            ("task.state_changed", payload),
+            ("task.state_changed", json.dumps(payload)),
         )

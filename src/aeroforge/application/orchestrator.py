@@ -13,6 +13,7 @@ from aeroforge.application.artifacts import ArtifactCAS, ArtifactRevision, Artif
 from aeroforge.application.role_runner import RoleRunner
 from aeroforge.application.slice import canonical_json, require_independent_reviewer, sha256
 from aeroforge.application.tasks import FrozenRequirement, TaskDefinition, TaskKind, TaskService
+from aeroforge.application.uav_pipeline import UavPipeline, UavRunResult
 from aeroforge.domain.artifact import ArtifactManifest, IntegrityError
 from aeroforge.domain.model import BudgetExceeded, ModelTimeout, ProviderError
 from aeroforge.domain.task import TaskState
@@ -47,28 +48,31 @@ class TestEvidence:
 
 @dataclass(frozen=True)
 class OrchestrationResult:
-    status: Literal["PASS", "FAIL", "RETRY_WAIT"]
+    status: Literal["PASS", "FAIL", "RETRY_WAIT", "INTERRUPTED"]
     task_ids: tuple[str, ...]
     artifact: ArtifactRevision | None = None
     test_evidence: TestEvidence | None = None
     review: ArtifactRevision | None = None
     reviewer_verdict: str | None = None
     reason: str | None = None
+    uav: UavRunResult | None = None
 
 
 class Orchestrator:
     def __init__(
-        self, tasks: TaskService, roles: RoleRunner, artifacts: ArtifactService,
-        requirement_cas: ArtifactCAS, *, test_argv: Sequence[str],
-        model_profile: str, producer_id: str, reviewer_id: str,
+        self, tasks: TaskService, roles: RoleRunner | None, artifacts: ArtifactService,
+        requirement_cas: ArtifactCAS, *, model_profile: str, test_argv: Sequence[str] = (),
+        producer_id: str = "code", reviewer_id: str = "reviewer",
         reviewer_model_profile: str | None = None,
         retrieve: Callable[[FrozenRequirement, int], Iterable[str]] | None = None,
+        uav_pipeline: UavPipeline | None = None,
     ) -> None:
-        require_independent_reviewer(producer_id, reviewer_id)
-        if isinstance(test_argv, str) or not test_argv or any(
-            not isinstance(arg, str) or not arg for arg in test_argv
-        ):
-            raise ValueError("Code change workflow requires a configured test command")
+        if roles is not None:
+            require_independent_reviewer(producer_id, reviewer_id)
+            if isinstance(test_argv, str) or not test_argv or any(
+                not isinstance(arg, str) or not arg for arg in test_argv
+            ):
+                raise ValueError("Code change workflow requires a configured test command")
         self.tasks = tasks
         self.roles = roles
         self.artifacts = artifacts
@@ -79,6 +83,7 @@ class Orchestrator:
         self.producer_id = producer_id
         self.reviewer_id = reviewer_id
         self.retrieve = retrieve
+        self.uav_pipeline = uav_pipeline
 
     def run(self, requirement_version_id: str) -> OrchestrationResult:
         """Run the workflow selected by the frozen requirement's workflow field."""
@@ -88,8 +93,13 @@ class Orchestrator:
             raise IntegrityError("Frozen requirement content does not match its digest")
         requirement = json.loads(raw)
         workflow_name = requirement.get("workflow") if isinstance(requirement, dict) else None
+        if workflow_name == "uav_experiment":
+            return self._run_uav(frozen, requirement.get("goal"))
         if not isinstance(workflow_name, str) or workflow_name not in _WORKFLOWS:
             raise ValueError(f"Unsupported workflow: {workflow_name!r}")
+        roles = self.roles
+        if roles is None:
+            raise ValueError("Code change workflow is unconfigured")
         workflow = _WORKFLOWS[workflow_name]
         task_ids: list[str] = []
         next_attempt = count(1).__next__
@@ -97,28 +107,28 @@ class Orchestrator:
         tests = None
         try:
             with self._task(frozen, workflow.planner, "planner", task_ids) as planner:
-                plan = self.roles.run(
+                plan = roles.run(
                     planner, model_profile=self.model_profile, next_attempt=next_attempt,
                     requirement=requirement, evidence={},
-                    retrieved_chunks=self._retrieve(frozen, workflow.planner),
+                    retrieved_chunks=self._retrieve(roles, frozen, workflow.planner),
                 )
                 self.tasks.finish(planner.id, "planner", passed=True)
 
             with self._task(frozen, workflow.producer, self.producer_id, task_ids) as producer:
-                proposal = self.roles.run(
+                proposal = roles.run(
                     producer, model_profile=self.model_profile, next_attempt=next_attempt,
                     requirement=requirement, evidence={"plan": plan.parsed},
-                    retrieved_chunks=self._retrieve(frozen, workflow.producer),
+                    retrieved_chunks=self._retrieve(roles, frozen, workflow.producer),
                 )
                 patch = cast(dict[str, str], proposal.parsed)["patch"]
                 artifact = self._save(
-                    producer, "proposal.diff", patch.encode(), proposal.model_revision, [frozen.sha256],
+                    roles, producer, "proposal.diff", patch.encode(), proposal.model_revision, [frozen.sha256],
                 )
-                tests = self._test(producer, patch)
+                tests = self._test(roles, producer, patch)
                 self.tasks.finish(producer.id, self.producer_id, passed=tests.passed)
 
             with self._task(frozen, workflow.reviewer, self.reviewer_id, task_ids) as reviewer:
-                response = self.roles.run(
+                response = roles.run(
                     reviewer, model_profile=self.reviewer_model_profile, next_attempt=next_attempt,
                     requirement=requirement,
                     evidence={
@@ -129,7 +139,7 @@ class Orchestrator:
                 verdict = cast(dict[str, object], response.parsed)
                 decision = cast(str, verdict["verdict"])
                 passed = tests.passed and decision == "APPROVE"
-                review = self._save(reviewer, "review.json", canonical_json({
+                review = self._save(roles, reviewer, "review.json", canonical_json({
                     "producer_id": self.producer_id,
                     "producer_task_id": producer.id,
                     "reviewer_id": self.reviewer_id,
@@ -149,8 +159,29 @@ class Orchestrator:
             "PASS" if passed else "FAIL", tuple(task_ids), artifact, tests, review, decision,
         )
 
-    def _retrieve(self, frozen: FrozenRequirement, role: TaskKind) -> Iterable[str]:
-        limit = self.roles.profiles.entries[role].context_policy.max_retrieved_chunks
+    def _run_uav(self, frozen: FrozenRequirement, goal: object) -> OrchestrationResult:
+        if self.uav_pipeline is None:
+            raise ValueError("UAV experiment workflow is unconfigured")
+        if not isinstance(goal, str) or not goal.strip():
+            raise ValueError("UAV experiment workflow requires a goal")
+        task = TaskDefinition(uuid4().hex, frozen.project_id, frozen.id, TaskKind.UAV_EXPERIMENT)
+        result = self.uav_pipeline.run(task, goal, self.model_profile)
+        status: Literal["PASS", "FAIL", "RETRY_WAIT", "INTERRUPTED"]
+        match result.state:
+            case TaskState.COMPLETED:
+                status = "PASS"
+            case TaskState.RETRY_WAIT:
+                status = "RETRY_WAIT"
+            case TaskState.INTERRUPTED:
+                status = "INTERRUPTED"
+            case _:
+                status = "FAIL"
+        return OrchestrationResult(
+            status, (task.id,), reason=result.reason.detail if result.reason else None, uav=result,
+        )
+
+    def _retrieve(self, roles: RoleRunner, frozen: FrozenRequirement, role: TaskKind) -> Iterable[str]:
+        limit = roles.profiles.entries[role].context_policy.max_retrieved_chunks
         if self.retrieve is None or not limit:
             return ()
         return self.retrieve(frozen, limit)
@@ -168,26 +199,26 @@ class Orchestrator:
             self.tasks.change_state(task.id, TaskState.RETRY_WAIT, actor)
             raise
 
-    def _test(self, producer: TaskDefinition, patch: str) -> TestEvidence:
+    def _test(self, roles: RoleRunner, producer: TaskDefinition, patch: str) -> TestEvidence:
         # The controller tests the exact finalized proposal with the configured command.
-        applied = self.roles.tools.call(ToolRequest(
+        applied = roles.tools.call(ToolRequest(
             "repo.patch", {"diff": patch}, producer.kind.value, producer.project_id,
             producer.id, "apply-proposal",
         ))
         test = None
         if applied.ok:
-            test = self.roles.tools.call(ToolRequest(
+            test = roles.tools.call(ToolRequest(
                 "test.run", {"argv": list(self.test_argv)}, producer.kind.value, producer.project_id,
                 producer.id, "required-tests",
             ))
         return TestEvidence(self.test_argv, applied, test)
 
     def _save(
-        self, task: TaskDefinition, name: str, content: bytes,
+        self, roles: RoleRunner, task: TaskDefinition, name: str, content: bytes,
         model_revision: str, inputs: list[str],
     ) -> ArtifactRevision:
         manifest = ArtifactManifest(
-            1, sha256(content), task.id, inputs, {"tool_policy": self.roles.tools.policy_sha256},
+            1, sha256(content), task.id, inputs, {"tool_policy": roles.tools.policy_sha256},
             model_revision, datetime.now(UTC).isoformat(),
         )
         draft = self.artifacts.create_revision(

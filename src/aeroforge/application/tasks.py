@@ -41,6 +41,12 @@ class FrozenRequirement:
     sha256: str
 
 
+@dataclass(frozen=True)
+class TaskReason:
+    code: str
+    detail: str
+
+
 class TaskRepository(Protocol):
     """Persistence operations for the task state command."""
 
@@ -58,7 +64,9 @@ class TaskRepository(Protocol):
 
     def update_state(self, task: Task) -> None: ...
 
-    def record_state_change(self, before: Task, after: Task, actor: str) -> None:
+    def record_state_change(
+        self, before: Task, after: Task, actor: str, *, reason: TaskReason | None = None,
+    ) -> None:
         """Append the audit and outbox records for the same state change."""
         ...
 
@@ -70,9 +78,11 @@ class TaskService:
     def frozen_requirement(self, requirement_version_id: str) -> FrozenRequirement:
         return self.repository.frozen_requirement(requirement_version_id)
 
-    def change_state(self, task_id: str, to: TaskState, actor: str) -> Task:
+    def change_state(
+        self, task_id: str, to: TaskState, actor: str, *, reason: TaskReason | None = None,
+    ) -> Task:
         with self.repository.transaction():
-            return self._change_state(task_id, to, actor)
+            return self._change_state(task_id, to, actor, reason=reason)
 
     def start(self, definition: TaskDefinition, actor: str) -> Task:
         """Create a typed task and start it inline in one transaction."""
@@ -82,17 +92,24 @@ class TaskService:
             self._change_state(definition.id, TaskState.LEASED, actor)
             return self._change_state(definition.id, TaskState.RUNNING, actor)
 
-    def finish(self, task_id: str, actor: str, *, passed: bool) -> Task:
+    def finish(
+        self, task_id: str, actor: str, *, passed: bool, reason: TaskReason | None = None,
+    ) -> Task:
         with self.repository.transaction():
             self._change_state(task_id, TaskState.VERIFYING, actor)
             terminal = TaskState.COMPLETED if passed else TaskState.FAILED
-            return self._change_state(task_id, terminal, actor)
+            return self._change_state(task_id, terminal, actor, reason=reason)
 
-    def _change_state(self, task_id: str, to: TaskState, actor: str) -> Task:
+    def _change_state(
+        self, task_id: str, to: TaskState, actor: str, *, reason: TaskReason | None = None,
+    ) -> Task:
         before = self.repository.get(task_id)
         after = transition(before, to)
         if to is TaskState.READY and not self.repository.requirement_is_frozen(task_id):
             raise InvalidTransition(f"Task {task_id} requires a frozen requirement to move to ready")
         self.repository.update_state(after)
-        self.repository.record_state_change(before, after, actor)
+        if reason is None:
+            self.repository.record_state_change(before, after, actor)
+        else:
+            self.repository.record_state_change(before, after, actor, reason=reason)
         return after
