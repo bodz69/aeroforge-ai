@@ -7,8 +7,9 @@ from pathlib import Path
 
 _MIGRATIONS = (
     "001_init", "002_durable_worker", "003_artifacts", "004_knowledge", "005_slice", "006_model_traces",
-    "007_tool_gateway", "008_sim_leases", "009_lessons",
+    "007_tool_gateway", "008_sim_leases", "009_lessons", "010_ops",
 )
+LATEST_SCHEMA_VERSION = len(_MIGRATIONS)
 _MIGRATIONS_DIR = Path(__file__).with_name("migrations")
 
 
@@ -44,16 +45,19 @@ def _apply_sql(connection: sqlite3.Connection, filename: str) -> None:
         raise ValueError(f"Incomplete SQL statement in {filename}")
 
 
-def migrate(connection: sqlite3.Connection, target_version: int = len(_MIGRATIONS)) -> None:
+def schema_version(connection: sqlite3.Connection) -> int:
+    (version,) = connection.execute("SELECT COALESCE(MAX(version), 0) FROM schema_version").fetchone()
+    return int(version)
+
+
+def migrate(connection: sqlite3.Connection, target_version: int = LATEST_SCHEMA_VERSION) -> None:
     """Migrate to the requested schema version. Version zero removes application tables."""
     if not 0 <= target_version <= len(_MIGRATIONS):
         raise ValueError(f"Unknown target schema version {target_version}")
 
     with write_transaction(connection):
         connection.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)")
-        (current_version,) = connection.execute(
-            "SELECT COALESCE(MAX(version), 0) FROM schema_version"
-        ).fetchone()
+        current_version = schema_version(connection)
         if current_version > len(_MIGRATIONS):
             raise ValueError(f"Database schema version {current_version} is newer than supported")
 

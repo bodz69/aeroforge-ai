@@ -58,7 +58,8 @@ class SqliteWorkerQueue(SqliteTaskRepository):
                 FROM tasks
                 JOIN requirement_versions ON requirement_versions.id = tasks.requirement_version_id
                 WHERE tasks.state = 'READY' AND tasks.available_at <= ?
-                    AND tasks.cancel_requested = 0 AND requirement_versions.frozen = 1
+                    AND tasks.cancel_requested = 0 AND tasks.quarantined = 0
+                    AND requirement_versions.frozen = 1
                 ORDER BY tasks.rowid LIMIT 1
                 """,
                 (now,),
@@ -154,7 +155,9 @@ class SqliteWorkerQueue(SqliteTaskRepository):
                 self._release(task_id, self.clock())
             return result
 
-    def reap_expired(self, now: float | datetime | None = None) -> int:
+    def reap_expired(
+        self, now: float | datetime | None = None, *, resume_retryable: bool = True,
+    ) -> int:
         with self.transaction():
             if now is None:
                 now = self.clock()
@@ -166,12 +169,13 @@ class SqliteWorkerQueue(SqliteTaskRepository):
                 """
                 SELECT id, state, attempt, max_attempts
                 FROM tasks
-                WHERE (state IN ('LEASED', 'RUNNING', 'CANCELLING') AND lease_until <= ?)
-                    OR (state = 'RETRY_WAIT' AND available_at <= ?)
-                    OR state = 'INTERRUPTED'
+                WHERE (state IN ('LEASED', 'RUNNING', 'CANCELLING')
+                       AND lease_owner IS NOT NULL AND lease_owner != '' AND lease_until <= ?)
+                    OR (? AND quarantined = 0 AND
+                        ((state = 'RETRY_WAIT' AND available_at <= ?) OR state = 'INTERRUPTED'))
                 ORDER BY rowid
                 """,
-                (_timestamp(now), now),
+                (_timestamp(now), resume_retryable, now),
             ).fetchall()
             for task_id, state, attempt, max_attempts in rows:
                 task = Task(task_id, TaskState(state))
@@ -179,12 +183,29 @@ class SqliteWorkerQueue(SqliteTaskRepository):
                     self._release(task_id, now)
                 if task.state is TaskState.RUNNING:
                     task = self._move(task, TaskState.INTERRUPTED, "reaper")
+                    if not resume_retryable:
+                        continue
                 target = TaskState.READY
                 if task.state is TaskState.CANCELLING:
                     target = TaskState.CANCELLED
                 elif task.state is TaskState.INTERRUPTED and attempt >= max_attempts:
                     target = TaskState.FAILED
                 self._move(task, target, "reaper")
+            return len(rows)
+
+    def quarantine_inconsistent(self) -> int:
+        with self.transaction():
+            rows = self.connection.execute(
+                """
+                SELECT id FROM tasks WHERE state = 'RUNNING'
+                    AND (lease_owner IS NULL OR lease_owner = '' OR lease_until IS NULL)
+                """,
+            ).fetchall()
+            now = self.clock()
+            for (task_id,) in rows:
+                self._move(Task(task_id, TaskState.RUNNING), TaskState.INTERRUPTED, "startup-quarantine")
+                self._release(task_id, now)
+                self.connection.execute("UPDATE tasks SET quarantined = 1 WHERE id = ?", (task_id,))
             return len(rows)
 
     def record_effect(

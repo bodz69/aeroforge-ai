@@ -7,7 +7,6 @@ import re
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager, suppress
 from pathlib import Path
-from typing import BinaryIO
 from uuid import uuid4
 
 from aeroforge.domain.artifact import IntegrityError as IntegrityError
@@ -52,32 +51,52 @@ class FileSystemCAS:
     def put(self, content: bytes | str | os.PathLike[str]) -> Path:
         """Stream content into the store and return its immutable object path."""
         with io.BytesIO(content) if isinstance(content, bytes) else open(content, "rb") as source:
-            path = self.path_for(hashlib.file_digest(source, "sha256").hexdigest())
-            source.seek(0)
-            with self._directory(path, create=True) as directory:
-                try:
-                    with self._open_object(directory, path.name) as existing:
-                        _check_digest(hashlib.file_digest(existing, "sha256").hexdigest(), path.name)
-                except FileNotFoundError:
-                    self._publish(source, directory, path.name)
-                os.fsync(directory)
+            return self.put_stream(source)
+
+    def put_stream(self, source: io.BufferedIOBase, expected: str | None = None) -> Path:
+        """Store a seekable stream, optionally requiring a known content hash."""
+        actual = hashlib.file_digest(source, "sha256").hexdigest()
+        if expected is not None:
+            _check_digest(actual, expected)
+        path = self.path_for(actual)
+        source.seek(0)
+        with self._directory(path, create=True) as directory:
+            try:
+                with self._open_object(directory, path.name) as existing:
+                    _check_digest(hashlib.file_digest(existing, "sha256").hexdigest(), path.name)
+            except FileNotFoundError:
+                self._publish(source, directory, path.name)
+            os.fsync(directory)
         return path
 
+    @contextmanager
+    def open_object(self, content_sha256: str) -> Iterator[io.BufferedIOBase]:
+        """Open an object without following symlinks. The caller verifies its hash."""
+        path = self.path_for(content_sha256)
+        with self._directory(path) as directory, self._open_object(directory, path.name) as source:
+            yield source
+
     @staticmethod
-    def _publish(source: BinaryIO, directory: int, name: str) -> None:
+    def _publish(source: io.BufferedIOBase, directory: int, name: str) -> None:
         temporary = f".{uuid4().hex}.tmp"
         fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
         try:
-            with os.fdopen(fd, "wb") as destination:
+            try:
                 digest = hashlib.sha256()
                 while chunk := source.read(_CHUNK_SIZE):
-                    destination.write(chunk)
+                    pending = memoryview(chunk)
+                    while pending:
+                        written = os.write(fd, pending)
+                        if not written:
+                            raise OSError("CAS write made no progress")
+                        pending = pending[written:]
                     digest.update(chunk)
                 # A source path can change between the hashing and writing passes.
                 _check_digest(digest.hexdigest(), name)
-                destination.flush()
-                os.fchmod(destination.fileno(), 0o444)
-                os.fsync(destination.fileno())
+                os.fchmod(fd, 0o444)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
             os.replace(temporary, name, src_dir_fd=directory, dst_dir_fd=directory)
         finally:
             with suppress(FileNotFoundError):
@@ -88,14 +107,12 @@ class FileSystemCAS:
         return os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=directory), "rb")
 
     def get(self, content_sha256: str) -> bytes:
-        path = self.path_for(content_sha256)
-        with self._directory(path) as directory, self._open_object(directory, path.name) as source:
+        with self.open_object(content_sha256) as source:
             content = source.read()
         _check_digest(hashlib.sha256(content).hexdigest(), content_sha256)
         return content
 
     def verify(self, content_sha256: str) -> None:
         """Verify an object without loading its bytes into memory."""
-        path = self.path_for(content_sha256)
-        with self._directory(path) as directory, self._open_object(directory, path.name) as source:
+        with self.open_object(content_sha256) as source:
             _check_digest(hashlib.file_digest(source, "sha256").hexdigest(), content_sha256)
