@@ -7,3 +7,4 @@ M4: implemented
 M5: implemented
 M6: implemented
 M7: implemented (real-model smoke pending host)
+M8: implemented

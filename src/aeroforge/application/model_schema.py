@@ -66,6 +66,10 @@ def validate(value: object, schema: object, path: str = "$") -> None:
         raise InvalidStructuredOutput(f"{path}: expected {' or '.join(types)}")
     if "enum" in schema and not any(_json_equal(value, item) for item in schema["enum"]):
         raise InvalidStructuredOutput(f"{path}: value is outside the enum")
+    if isinstance(value, (str, list)):
+        lower, upper = ("minLength", "maxLength") if isinstance(value, str) else ("minItems", "maxItems")
+        if not schema.get(lower, 0) <= len(value) <= schema.get(upper, math.inf):
+            raise InvalidStructuredOutput(f"{path}: length is out of bounds")
     if isinstance(value, dict):
         for key in schema.get("required", []):
             if key not in value:

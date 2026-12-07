@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "roles": {
+    "research": [
+      "knowledge.search"
+    ],
+    "planner": [
+      "repo.read",
+      "repo.list",
+      "knowledge.search",
+      "artifact.read"
+    ],
+    "code": [
+      "repo.read",
+      "repo.list",
+      "repo.patch",
+      "test.run"
+    ],
+    "design": [
+      "artifact.read"
+    ],
+    "uav_experiment": [],
+    "reviewer": [
+      "repo.read",
+      "repo.list",
+      "test.run",
+      "knowledge.search",
+      "artifact.read"
+    ],
+    "knowledge_curator": [
+      "repo.read",
+      "repo.list",
+      "knowledge.search",
+      "artifact.read"
+    ]
+  },
+  "tools": {
+    "repo.read": {
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "needs_approval": false,
+      "quota": {
+        "calls_per_task": 100,
+        "timeout_s": 5,
+        "mem_mb": 128,
+        "cpu_s": 3,
+        "max_output_bytes": 65536
+      }
+    },
+    "repo.list": {
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "needs_approval": false,
+      "quota": {
+        "calls_per_task": 100,
+        "timeout_s": 5,
+        "mem_mb": 128,
+        "cpu_s": 3,
+        "max_output_bytes": 65536
+      }
+    },
+    "repo.patch": {
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "diff": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 262144
+          }
+        },
+        "required": [
+          "diff"
+        ],
+        "additionalProperties": false
+      },
+      "needs_approval": true,
+      "quota": {
+        "calls_per_task": 20,
+        "timeout_s": 5,
+        "mem_mb": 128,
+        "cpu_s": 3,
+        "max_output_bytes": 65536
+      }
+    },
+    "test.run": {
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "argv": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "minItems": 1,
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "argv"
+        ],
+        "additionalProperties": false
+      },
+      "needs_approval": false,
+      "quota": {
+        "calls_per_task": 20,
+        "timeout_s": 30,
+        "mem_mb": 512,
+        "cpu_s": 20,
+        "max_output_bytes": 65536
+      }
+    },
+    "knowledge.search": {
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "needs_approval": false,
+      "quota": {
+        "calls_per_task": 100,
+        "timeout_s": 5,
+        "mem_mb": 128,
+        "cpu_s": 3,
+        "max_output_bytes": 65536
+      }
+    },
+    "artifact.read": {
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "needs_approval": false,
+      "quota": {
+        "calls_per_task": 100,
+        "timeout_s": 5,
+        "mem_mb": 128,
+        "cpu_s": 3,
+        "max_output_bytes": 65536
+      }
+    }
+  }
+}
