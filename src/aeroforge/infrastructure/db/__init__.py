@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-_MIGRATIONS = ("001_init",)
+_MIGRATIONS = ("001_init", "002_durable_worker")
 _MIGRATIONS_DIR = Path(__file__).with_name("migrations")
 
 

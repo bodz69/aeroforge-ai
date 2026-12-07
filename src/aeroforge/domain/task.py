@@ -52,6 +52,25 @@ class Task:
     state: TaskState
 
 
+@dataclass(frozen=True, slots=True)
+class Lease:
+    task_id: str
+    token: int
+    worker_id: str
+    duration_s: float
+
+
+@dataclass(frozen=True, slots=True)
+class RecordedEffect:
+    task_id: str
+    idempotency_key: str
+    token: int
+
+
+class StaleLease(RuntimeError):
+    """The lease has expired or no longer grants ownership of the task."""
+
+
 class InvalidTransition(ValueError):
     """The requested change is unavailable from the task's current state."""
 

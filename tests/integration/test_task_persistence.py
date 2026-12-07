@@ -134,9 +134,15 @@ def test_migrate_up_down_up(database):
     assert connection.execute("PRAGMA synchronous").fetchone() == (2,)
     assert connection.execute("PRAGMA foreign_keys").fetchone() == (1,)
     assert connection.execute("PRAGMA busy_timeout").fetchone() == (5000,)
+    migrate(connection, target_version=1)
     seed(connection)
     TaskService(SqliteTaskRepository(connection)).change_state("task-1", TaskState.READY, "operator")
     migrate(connection)
+    assert connection.execute("SELECT version FROM schema_version ORDER BY version").fetchall() == [(1,), (2,)]
+    assert connection.execute(
+        "SELECT available_at, max_attempts, last_error, cancel_requested FROM tasks WHERE id = 'task-1'"
+    ).fetchone() == (0, 3, None, 0)
+    migrate(connection, target_version=1)
     assert connection.execute("SELECT version FROM schema_version").fetchall() == [(1,)]
     assert SqliteTaskRepository(connection).get("task-1").state == TaskState.READY
 
@@ -148,7 +154,7 @@ def test_migrate_up_down_up(database):
     ).fetchall() == [("schema_version",)]
 
     migrate(connection)
-    assert connection.execute("SELECT version FROM schema_version").fetchall() == [(1,)]
+    assert connection.execute("SELECT version FROM schema_version ORDER BY version").fetchall() == [(1,), (2,)]
     assert connection.execute("SELECT COUNT(*) FROM tasks").fetchone() == (0,)
     assert audit_rows(connection) == outbox_rows(connection) == []
     seed(connection)

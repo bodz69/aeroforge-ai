@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import AbstractContextManager
 
 from aeroforge.application.tasks import TaskNotFound, TaskRepository
-from aeroforge.domain.task import Task, TaskState
+from aeroforge.domain.task import InvalidTransition, Task, TaskState
 from aeroforge.infrastructure.db import write_transaction
 
 
@@ -35,7 +35,12 @@ class SqliteTaskRepository(TaskRepository):
         return row is not None and row[0] == 1
 
     def update_state(self, task: Task) -> None:
-        self.connection.execute("UPDATE tasks SET state = ? WHERE id = ?", (task.state, task.id))
+        result = self.connection.execute(
+            "UPDATE tasks SET state = ? WHERE id = ? AND lease_owner IS NULL",
+            (task.state, task.id),
+        )
+        if not result.rowcount:
+            raise InvalidTransition(f"Task {task.id} requires a fenced worker command")
 
     def record_state_change(self, before: Task, after: Task, actor: str) -> None:
         self.connection.execute(
