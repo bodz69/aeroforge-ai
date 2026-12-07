@@ -58,8 +58,8 @@ def _evidence(case):
     return {"artifact": {"patch": patch}, "deterministic_tests": {"passed": passed, "checks": tests}}
 
 
-def evaluate(profile: str) -> ReviewMetrics:
-    cases = [json.loads(line) for line in _CASES.read_text(encoding="utf-8").splitlines() if line]
+def evaluate(profile: str, cases_path: Path = _CASES) -> ReviewMetrics:
+    cases = [json.loads(line) for line in cases_path.read_text(encoding="utf-8").splitlines() if line]
     if profile == "fake":
         entry = ModelProfile(
             "fake", "fake", "review-fixture", "fixture-v1", "", "", "", 32768, "native", None, None,
@@ -106,9 +106,10 @@ def evaluate(profile: str) -> ReviewMetrics:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", required=True, help="Model registry profile, or fake for CI")
+    parser.add_argument("--cases", type=Path, default=_CASES, help="JSONL case file (dev or holdout)")
     args = parser.parse_args()
     try:
-        metrics = evaluate(args.profile)
+        metrics = evaluate(args.profile, args.cases)
     except ValueError as exc:
         parser.error(str(exc))
     print(f"False PASS: {metrics.false_pass}/{metrics.defective}")

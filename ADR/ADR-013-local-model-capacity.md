@@ -18,3 +18,13 @@ Model serving runs there (Ollama 0.32.13), reached by SSH tunnel; `AEROFORGE_OLL
 Registry pins `qwen3.5:latest` digest 6488c96f…; real smoke passed (Answer.v1 schema-valid, ~1.2 s).
 Thinking-capable models need `"thinking": false` for structured output, otherwise thinking consumes
 `num_predict` and content is empty (observed). Shortlist candidate qwen3-coder:30b (Q4) to benchmark.
+
+## Reviewer model selection (2026-12-08, measured)
+Holdout authored independently by Gemini 4 Neon via Antigravity (evals/holdout/, validated mechanically: 20/20 cases consistent).
+| Profile | Dev false PASS | Dev false FAIL | Holdout false PASS | Holdout false FAIL |
+|---|---|---|---|---|
+| reviewer_qwen35 (qwen3.5 9.7B Q4) | 0/5 | 0/5 | 1/10 | 0/10 |
+| coder_qwen3_30b (qwen3-coder 30B-A3B Q4) | 0/5 | 0/5 | 0/10 | 0/10 |
+Decision: reviewer = coder_qwen3_30b. qwen3.5 misses the ≤1% reviewer false-PASS target. System PASS still
+requires deterministic tests, so system-level false PASS stayed 0 in both. Sample is small (n=10); widen before release.
+Citation holdout: recall@10 1.000 (20/20), citation correctness 1.000 (181/181).

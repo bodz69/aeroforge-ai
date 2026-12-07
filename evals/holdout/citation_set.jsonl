@@ -1,0 +1,20 @@
+{"query": "How does PX4 SITL exchange virtual sensor inputs and motor commands with the autopilot?", "source": "px4-simulation.txt", "chunk_ordinal": 0}
+{"query": "Can I freeze simulated time while stepping through autopilot code in a debugger?", "source": "px4-simulation.txt", "chunk_ordinal": 1}
+{"query": "Làm sao đối chiếu mốc thời gian giữa nhiều lần chạy mô phỏng khi phân tích file ULog?", "source": "px4-simulation.txt", "chunk_ordinal": 2}
+{"query": "Cần lưu những thông tin nào của bài test cảm biến giả lập để chạy lại ra đúng kết quả cũ?", "source": "px4-simulation.txt", "chunk_ordinal": 3}
+{"query": "Why does the z coordinate become more negative as a drone climbs in PX4 NED?", "source": "px4-frames.txt", "chunk_ordinal": 0}
+{"query": "Which axes need to be flipped or exchanged when transforming coordinates from ENU into NED?", "source": "px4-frames.txt", "chunk_ordinal": 1}
+{"query": "Hệ trục tọa độ gắn trên thân máy bay FRD khác gì so với hệ trục cục bộ?", "source": "px4-frames.txt", "chunk_ordinal": 2}
+{"query": "Cần lưu ý gì trước khi đọc các giá trị của quaternion mô tả góc nghiêng 3D?", "source": "px4-frames.txt", "chunk_ordinal": 3}
+{"query": "How do committed SQLite WAL writes eventually get merged into the primary database file?", "source": "sqlite-storage.txt", "chunk_ordinal": 0}
+{"query": "Why aren't foreign key constraints checked automatically on a new SQLite database handle?", "source": "sqlite-storage.txt", "chunk_ordinal": 1}
+{"query": "Xử lý lỗi SQLITE_BUSY thế nào khi mở giao dịch ghi đồng thời bằng BEGIN IMMEDIATE?", "source": "sqlite-storage.txt", "chunk_ordinal": 2}
+{"query": "Tại sao kết nối đang mở giao dịch đọc ở chế độ WAL chưa thấy dữ liệu mới vừa ghi?", "source": "sqlite-storage.txt", "chunk_ordinal": 3}
+{"query": "How do I keep an FTS5 external-content table updated when rows in the base table change?", "source": "sqlite-search.txt", "chunk_ordinal": 0}
+{"query": "Should FTS5 results ranked by bm25 be ordered ascending or descending for best relevance?", "source": "sqlite-search.txt", "chunk_ordinal": 1}
+{"query": "Cấu hình bộ tách từ unicode61 ra sao để kiểm soát việc chuẩn hóa dấu tiếng Việt khi tìm kiếm?", "source": "sqlite-search.txt", "chunk_ordinal": 2}
+{"query": "Nếu bảng gốc đã có sẵn bản ghi trước khi gắn trigger FTS5 thì đồng bộ lại chỉ mục bằng cách nào?", "source": "sqlite-search.txt", "chunk_ordinal": 3}
+{"query": "Which physical measurements are provided by an IMU and its onboard gyro?", "source": "uav-sensors.txt", "chunk_ordinal": 0}
+{"query": "Why can barometric height readings gradually wander over time during a flight?", "source": "uav-sensors.txt", "chunk_ordinal": 1}
+{"query": "Điều gì ở gần cảm biến từ kế có thể khiến số đo hướng từ trường bị lệch?", "source": "uav-sensors.txt", "chunk_ordinal": 2}
+{"query": "Cách kiểm tra giao diện báo trạng thái định vị khi mô phỏng tình huống mất sóng GNSS?", "source": "uav-sensors.txt", "chunk_ordinal": 3}

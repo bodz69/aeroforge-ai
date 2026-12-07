@@ -1,6 +1,7 @@
 """Evaluate lexical recall and CAS-backed citation correctness."""
 
 import json
+import sys
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,7 +18,8 @@ CASES = ROOT / "evals" / "knowledge" / "citation_set.jsonl"
 
 
 def main() -> int:
-    cases = [json.loads(line) for line in CASES.read_text(encoding="utf-8").splitlines() if line.strip()]
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else CASES
+    cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     matched = checked = correct = 0
     with TemporaryDirectory() as temp, closing(connect(Path(temp) / "kb.db")) as db:
         migrate(db)
