@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 from tempfile import mkstemp
 from time import monotonic, time
@@ -11,14 +12,17 @@ from typing import TextIO
 from aeroforge.domain.uav import ExperimentContract
 
 ARTIFACTS = ("telemetry.jsonl", "events.jsonl", "ground_truth.json")
+EvidenceWriter = Callable[[dict[str, object]], None]
 
 
-def record(stream: TextIO, data: dict[str, object]) -> None:
+def record(stream: TextIO, data: dict[str, object], *, identity: dict[str, str] | None = None) -> None:
+    if identity is not None:
+        data = {**data, **identity}
     stream.write(json.dumps(data, separators=(",", ":"), allow_nan=False) + "\n")
 
 
-def event(stream: TextIO, step: str, state: str, **details: object) -> None:
-    record(stream, {"step": step, "state": state, "monotonic_s": monotonic(), "wall_time": time(), **details})
+def event(write: EvidenceWriter, step: str, state: str, **details: object) -> None:
+    write({"step": step, "state": state, "monotonic_s": monotonic(), "wall_time": time(), **details})
 
 
 def sync(stream: TextIO) -> None:
@@ -55,6 +59,7 @@ def finalize(
         "artifacts": artifacts,
         "lifecycle": lifecycle,
         "status": "FINALIZED",
+        "finalized_wall_time": time(),
     }
     temporary_fd, temporary_name = mkstemp(dir=out)
     temp = Path(temporary_name)

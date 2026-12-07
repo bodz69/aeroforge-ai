@@ -1,0 +1,13 @@
+{
+  "id": "uav.verifier.v1",
+  "min_samples": 100,
+  "min_rate_hz": 5,
+  "max_gap_s": 1.0,
+  "takeoff_alt_tolerance_m": 1.0,
+  "waypoint_reach_m": 2.0,
+  "home_tolerance_cap_m": 2.0,
+  "max_alt_m": 40,
+  "geofence_m": 250,
+  "max_freshness_s": 3600,
+  "required_sequence": ["takeoff", "waypoint_{n}", "return_to_launch", "landed_and_disarmed"]
+}

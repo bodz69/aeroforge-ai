@@ -6,10 +6,10 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import aclosing
 from functools import partial
 from time import monotonic
-from typing import Any, TextIO
+from typing import Any
 
 from aeroforge.domain.uav import MissionInputs
-from aeroforge.uav_runner.evidence import record
+from aeroforge.uav_runner.evidence import EvidenceWriter
 
 _EARTH_RADIUS_M = 6_371_000
 _SAMPLE_INTERVAL_S = 0.1
@@ -53,9 +53,9 @@ async def _wait(condition: Callable[[], bool]) -> None:
 
 
 class Flight:
-    def __init__(self, drone: Any, telemetry_file: TextIO) -> None:
+    def __init__(self, drone: Any, write_telemetry: EvidenceWriter) -> None:
         self.drone = drone
-        self.telemetry_file = telemetry_file
+        self.write_telemetry = write_telemetry
         self.values: dict[str, Any] = {}
         self.tasks: list[asyncio.Task[None]] = []
         self.home: Any = None
@@ -85,10 +85,13 @@ class Flight:
             return bool(
                 health is not None and health.is_global_position_ok and health.is_home_position_ok
                 and "home" in self.values and "position" in self.values
+                and "position_velocity_ned" in self.values and self.values.get("in_air") is False
+                and getattr(self.values.get("landed_state"), "name", None) == "ON_GROUND"
             )
 
         await _wait(healthy)
         self.home = self.values["home"]
+        self._write_sample()
 
     async def takeoff(self, alt_m: float) -> None:
         await self.drone.action.set_takeoff_altitude(alt_m)
@@ -96,6 +99,7 @@ class Flight:
         await _wait(lambda: bool(
             self.values.get("in_air") and self.values["position"].relative_altitude_m >= alt_m - 0.5
         ))
+        self._write_sample()
 
     async def navigate(self, north: float, east: float, alt_m: float) -> None:
         lat, lon = _destination(self.home, north, east)
@@ -105,6 +109,7 @@ class Flight:
             _distance(self.values["position"], lat, lon),
             self.values["position"].absolute_altitude_m - altitude,
         ) <= 1.5)
+        self._write_sample()
 
     async def return_home(self) -> None:
         await self.drone.action.return_to_launch()
@@ -177,12 +182,14 @@ class Flight:
             await asyncio.sleep(_SAMPLE_INTERVAL_S)
 
     def _write_sample(self) -> None:
+        now = monotonic()
         position = self.values.get("position")
         pv = self.values.get("position_velocity_ned")
         local = pv.position if pv is not None else None
         velocity = pv.velocity if pv is not None else None
         sample = {
-            "t": monotonic() - self.started_at,
+            "t": now - self.started_at,
+            "monotonic_s": now,
             "lat": getattr(position, "latitude_deg", None),
             "lon": getattr(position, "longitude_deg", None),
             "rel_alt": getattr(position, "relative_altitude_m", None),
@@ -198,7 +205,7 @@ class Flight:
             "landed_state": getattr(self.values.get("landed_state"), "name", None),
             "battery": getattr(self.values.get("battery"), "remaining_percent", None),
         }
-        record(self.telemetry_file, {
+        self.write_telemetry({
             key: None if isinstance(value, float) and not math.isfinite(value) else value
             for key, value in sample.items()
         })

@@ -12,6 +12,14 @@ forbidden_modules =
     aeroforge.api
     aeroforge.workers
 
+[importlinter:contract:uav-verifier]
+name = UAV verification stays independent of the runner
+type = forbidden
+source_modules =
+    aeroforge.verification
+forbidden_modules =
+    aeroforge.uav_runner
+
 [importlinter:contract:application]
 name = Application stays independent of infrastructure and API
 type = forbidden

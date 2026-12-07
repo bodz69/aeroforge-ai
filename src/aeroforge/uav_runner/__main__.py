@@ -31,7 +31,7 @@ def main() -> int:
     signal.signal(signal.SIGINT, request_cancel)
     signal.signal(signal.SIGTERM, request_cancel)
     try:
-        experiment = admit(json.loads(args.contract.read_bytes()))
+        experiment = admit(json.loads(args.contract.read_bytes()), run_id=args.run_id)
         manifest = asyncio.run(run_experiment(
             experiment, args.out, args.run_id, args.token, cancelled=cancelled.is_set,
         ))

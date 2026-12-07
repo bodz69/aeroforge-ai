@@ -10,7 +10,7 @@ from typing import Any, cast
 
 from aeroforge.application.model_schema import SchemaViolation, load_schema, validate
 from aeroforge.domain.model import InvalidStructuredOutput
-from aeroforge.domain.uav import ContentRef, ExperimentContract, MissionInputs, Simulator, Waypoint
+from aeroforge.domain.uav import ContentRef, ExperimentContract, MissionInputs, Simulator, Waypoint, valid_uav_id
 
 _ROOT = Path(__file__).resolve().parents[3]
 _SCHEMA = _ROOT / "contracts/uav"
@@ -27,6 +27,8 @@ class RejectionCode(StrEnum):
     POLICY_ID = "policy_id"
     IMAGE_DIGEST = "image_digest"
     PX4_RELEASE = "px4_release"
+    WORLD = "world"
+    IDENTIFIER = "identifier"
 
 
 class AdmissionRejected(ValueError):
@@ -41,6 +43,7 @@ class UavPolicy:
     allowed_image_digest: str
     px4_release: str
     world: str
+    world_sha256: str
     max_duration_s: int
 
 
@@ -51,7 +54,7 @@ class AdmittedExperiment:
 
 
 def admit(
-    proposal: object, *, policy_path: Path = _POLICY, schema_dir: Path = _SCHEMA,
+    proposal: object, *, policy_path: Path = _POLICY, schema_dir: Path = _SCHEMA, run_id: str | None = None,
 ) -> AdmittedExperiment:
     try:
         validate(proposal, load_schema(schema_dir, "experiment.v1"))
@@ -66,6 +69,10 @@ def admit(
         raise AdmissionRejected(RejectionCode.SCHEMA, str(exc)) from exc
 
     data = cast(dict[str, Any], proposal)
+    if not valid_uav_id(data["experiment_id"]):
+        raise AdmissionRejected(RejectionCode.IDENTIFIER, "Invalid experiment ID")
+    if run_id is not None and not valid_uav_id(run_id, ascii_only=True):
+        raise AdmissionRejected(RejectionCode.IDENTIFIER, "Invalid run ID")
     raw_policy = policy_path.read_bytes()
     policy_ref = ContentRef(**data["policy_ref"])
     if policy_ref.sha256 != hashlib.sha256(raw_policy).hexdigest():
@@ -79,6 +86,8 @@ def admit(
         raise AdmissionRejected(RejectionCode.IMAGE_DIGEST, "Image digest is outside the pinned policy")
     if simulator.px4_release != policy.px4_release:
         raise AdmissionRejected(RejectionCode.PX4_RELEASE, "PX4 release is outside the pinned policy")
+    if simulator.world_sha256 != policy.world_sha256:
+        raise AdmissionRejected(RejectionCode.WORLD, "World SHA-256 is outside the pinned policy")
 
     inputs = data["inputs"]
     waypoints = tuple(Waypoint(**waypoint) for waypoint in inputs["waypoints"])

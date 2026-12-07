@@ -2,8 +2,21 @@
 
 import hashlib
 import json
+import re
 from dataclasses import asdict, dataclass
 from typing import Literal
+
+_IDENTIFIER = r"[^\W_][\w.-]{0,63}"
+
+
+def valid_uav_id(value: str, *, ascii_only: bool = False) -> bool:
+    return re.fullmatch(_IDENTIFIER, value, re.ASCII if ascii_only else 0) is not None
+
+
+def canonical_contract_json(data: object) -> bytes:
+    return json.dumps(
+        data, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")
 
 
 @dataclass(frozen=True)
@@ -43,9 +56,7 @@ class ExperimentContract:
     verifier_ref: ContentRef
 
     def canonical_json(self) -> bytes:
-        return json.dumps(
-            asdict(self), sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False,
-        ).encode("utf-8")
+        return canonical_contract_json(asdict(self))
 
     @property
     def sha256(self) -> str:

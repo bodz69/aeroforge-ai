@@ -24,7 +24,7 @@ def proposal():
         "simulator": {
             "px4_release": policy["px4_release"],
             "image_digest": policy["allowed_image_digest"],
-            "world_sha256": "a" * 64,
+            "world_sha256": policy["world_sha256"],
         },
         "mission_profile": "takeoff_navigate_rth_land.v1",
         "inputs": {
@@ -62,6 +62,7 @@ def test_admission_and_canonical_contract():
     (("simulator", "image_digest"), "sha256:" + "c" * 64, RejectionCode.IMAGE_DIGEST),
     (("simulator", "image_digest"), "anything", RejectionCode.SCHEMA),
     (("simulator", "px4_release"), "unapproved", RejectionCode.PX4_RELEASE),
+    (("simulator", "world_sha256"), "a" * 64, RejectionCode.WORLD),
     (("policy_ref", "sha256"), "f" * 64, RejectionCode.POLICY_HASH),
     (("policy_ref", "id"), "unapproved", RejectionCode.POLICY_ID),
     (("mission_profile",), "unknown.v1", RejectionCode.PROFILE),
@@ -229,6 +230,7 @@ def run_fake(tmp_path, *, drone=None, stop_allowed=None, **docker_options):
     assert manifest["policy_sha256"] == experiment.contract.policy_ref.sha256
     assert manifest["verifier_sha256"] == experiment.contract.verifier_ref.sha256
     assert manifest["simulator_image_digest"] == experiment.contract.simulator.image_digest
+    assert isinstance(manifest["finalized_wall_time"], float)
     sources = sorted(Path(runner_module.__file__).parent.glob("*.py"))
     source = b"".join(f"{p.name}\0{p.stat().st_size}\0".encode() + p.read_bytes() for p in sources)
     assert manifest["runner_sha256"] == hashlib.sha256(source).hexdigest()
@@ -262,6 +264,7 @@ def test_runner_completed_with_telemetry_and_evidence(tmp_path):
     assert set(samples[-1]) == {
         "t", "lat", "lon", "rel_alt", "north", "east", "down", "vx", "vy", "vz",
         "armed", "in_air", "flight_mode", "landed_state", "battery",
+        "monotonic_s", "run_id", "experiment_contract_sha256",
     }
     assert any(sample["in_air"] is True and sample["rel_alt"] == 5 for sample in samples)
     assert samples[-1]["landed_state"] == "ON_GROUND" and samples[-1]["armed"] is False
@@ -270,6 +273,9 @@ def test_runner_completed_with_telemetry_and_evidence(tmp_path):
     assert any(row["step"] == "start_container" and row.get("result") == docker.cid for row in events)
     assert events[-1]["step"] == "stop_container" and events[-1]["state"] == "end"
     ground = json.loads((out / "ground_truth.json").read_bytes())
+    for row in [*samples, *events, ground]:
+        assert row["run_id"] == manifest["run_id"]
+        assert row["experiment_contract_sha256"] == manifest["experiment_contract_sha256"]
     assert ground["final_position"] == ground["home_position"]
     assert ground["distance_to_home_m"] == 0
 
