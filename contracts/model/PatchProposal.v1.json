@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "required": ["summary", "patch"],
+  "properties": {
+    "summary": {"type": "string"},
+    "patch": {"type": "string"}
+  },
+  "additionalProperties": false
+}

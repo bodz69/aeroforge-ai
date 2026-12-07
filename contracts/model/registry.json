@@ -1,0 +1,15 @@
+[
+  {
+    "profile": "coder_primary",
+    "provider": "ollama",
+    "model_id": "qwen3.5:latest",
+    "revision": "6488c96fa5faab64bb65cbd30d4289e20e6130ef535a93ef9a49f42eda893ea7",
+    "quantization": "Q4_K_M",
+    "runtime_version": "ollama 0.32.13",
+    "license": "Apache-2.0 (verify)",
+    "context_cap": 32768,
+    "tool_call_mode": "native",
+    "eval_snapshot": null,
+    "fallback": null
+  }
+]
