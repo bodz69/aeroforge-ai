@@ -80,6 +80,13 @@ def validate(value: object, schema: object, path: str = "$") -> None:
         raise SchemaViolation(path, "range", "number is out of range")
     if isinstance(value, str) and "pattern" in schema and re.search(schema["pattern"], value) is None:
         raise SchemaViolation(path, "pattern", "string does not match the pattern")
+    if isinstance(value, str) and "maxUtf8Bytes" in schema:
+        try:
+            size = len(value.encode("utf-8"))
+        except UnicodeEncodeError as exc:
+            raise SchemaViolation(path, "maxUtf8Bytes", "string is not valid UTF-8") from exc
+        if size > schema["maxUtf8Bytes"]:
+            raise SchemaViolation(path, "maxUtf8Bytes", "string exceeds its UTF-8 byte limit")
     if isinstance(value, (str, list)):
         lower, upper = ("minLength", "maxLength") if isinstance(value, str) else ("minItems", "maxItems")
         if not schema.get(lower, 0) <= len(value) <= schema.get(upper, math.inf):

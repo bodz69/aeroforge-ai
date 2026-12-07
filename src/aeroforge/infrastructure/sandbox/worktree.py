@@ -4,10 +4,13 @@ import fcntl
 import re
 import stat
 import subprocess
+from difflib import unified_diff
+from io import StringIO
 from collections import deque
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path, PureWindowsPath
+from typing import cast
 from urllib.parse import unquote
 
 from aeroforge.domain.tools import PathEscape, ToolRequest, ToolSpec
@@ -160,6 +163,47 @@ def _checked_patch(root: Path, diff: str) -> bytes:
     return ("\n".join(patch) + "\n").encode("utf-8")
 
 
+def _write_targets(root: Path, edits: list[dict[str, str]]) -> dict[Path, str]:
+    targets: dict[Path, str] = {}
+    for edit in edits:
+        name = edit["path"]
+        if any(ord(character) < 32 for character in name):
+            raise PathEscape("Unsafe edit path")
+        path = contained_path(root, name, follow_symlinks=False)
+        if (root / path).is_dir():
+            raise PathEscape("Edit paths must be regular files")
+        if path in targets:
+            raise ValueError(f"Duplicate edit path: {path}")
+        if "\0" in edit["new_content"]:
+            raise ValueError(f"Edit contents must be text: {path}")
+        targets[path] = edit["new_content"]
+    if any(parent in targets for path in targets for parent in path.parents):
+        raise ValueError("An edit path cannot be a parent directory of another edit")
+    return targets
+
+
+def _file_diff(root: Path, path: Path, new: str) -> Iterator[str]:
+    try:
+        old = (root / path).read_bytes().decode("utf-8")
+    except FileNotFoundError:
+        old = None
+    if old == new:
+        return
+    if old is not None and "\0" in old:
+        raise ValueError(f"Existing file must be text: {path}")
+    if old is None:
+        yield f"diff --git a/{path} b/{path}\n"
+        yield "new file mode 100644\n"
+    for line in unified_diff(
+        StringIO(old or "", newline="\n").readlines(), StringIO(new, newline="\n").readlines(),
+        "/dev/null" if old is None else f"a/{path}\t", f"b/{path}\t",
+    ):
+        if line.endswith("\n"):
+            yield line
+        else:
+            yield line + "\n\\ No newline at end of file\n"
+
+
 class Worktrees:
     """Manage worktrees under a trusted directory, separate from the base repository."""
 
@@ -218,12 +262,24 @@ class Worktrees:
                     else:
                         path = contained_path(root, requested)
                     target = str(Path("/work") / path)
-                    argv = (["/usr/bin/ls", "-1", "--", target] if request.tool == "repo.list"
-                            else ["/usr/bin/cat", "--", target])
-                    yield lambda: self._run(root, spec, argv, readonly=True)
+                    if request.tool == "repo.list" and request.args.get("recursive"):
+                        argv = [
+                            "/usr/bin/find", target, "-iname", ".git", "-prune", "-o",
+                            "-type", "f", "-printf", r"%P\0",
+                        ]
+                    elif request.tool == "repo.list":
+                        argv = ["/usr/bin/ls", "-1", "--", target]
+                    else:
+                        argv = ["/usr/bin/cat", "--", target]
+                    limit = request.args.get("max_bytes")
+                    max_bytes = int(cast(int, limit)) if limit is not None else None
+                    yield lambda: self._run(root, spec, argv, readonly=True, max_bytes=max_bytes)
                 case "repo.patch":
                     patch = _checked_patch(root, str(request.args["diff"]))
                     yield lambda: self._apply_patch(root, spec, patch)
+                case "repo.write_files":
+                    targets = _write_targets(root, cast(list[dict[str, str]], request.args["edits"]))
+                    yield lambda: self._write_files(root, spec, targets)
                 case "test.run":
                     commands = request.args["argv"]
                     if not isinstance(commands, list) or any("\x00" in arg for arg in commands):
@@ -242,16 +298,26 @@ class Worktrees:
     @staticmethod
     def _run(
         root: Path, spec: ToolSpec, argv: list[str], *, readonly: bool,
-        stdin: bytes = b"",
+        stdin: bytes = b"", max_bytes: int | None = None,
     ) -> str:
         quota = spec.quota
         result = bwrap.run(
-            argv, root, quota.timeout_s, quota.mem_mb, quota.cpu_s, quota.max_output_bytes,
+            argv, root, quota.timeout_s, quota.mem_mb, quota.cpu_s, max_bytes or quota.max_output_bytes,
             stdin=stdin, readonly=readonly,
         )
         if result.timed_out or result.returncode != 0:
-            raise RuntimeError("Sandbox command failed")
+            fallback = "Sandbox command timed out" if result.timed_out else f"Command exited with {result.returncode}"
+            raise RuntimeError(result.output.strip() or fallback)
+        if max_bytes is not None and result.truncated:
+            raise ValueError(f"File exceeds the {max_bytes}-byte context limit")
         return result.output
+
+    def _write_files(self, root: Path, spec: ToolSpec, targets: dict[Path, str]) -> str:
+        patch = "".join(line for path in sorted(targets) for line in _file_diff(root, path, targets[path]))
+        if not patch:
+            raise ValueError("The proposed contents make no changes")
+        self._apply_patch(root, spec, patch.encode("utf-8"))
+        return patch
 
     def _apply_patch(self, root: Path, spec: ToolSpec, patch: bytes) -> str:
         # Git must never interpret the linked worktree's checkout-controlled metadata.

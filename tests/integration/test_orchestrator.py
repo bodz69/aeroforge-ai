@@ -30,15 +30,15 @@ _PLAN = json.dumps({
     "summary": "planner-only rationale",
     "steps": [{"action": "Update answer.py", "verification": "Run required tests"}],
 })
-_PATCH = """diff --git a/answer.py b/answer.py
---- a/answer.py
-+++ b/answer.py
+_PATCH = """--- a/answer.py\t
++++ b/answer.py\t
 @@ -1 +1 @@
 -answer = 0
 +answer = 42
 """
-_ESCAPE = _PATCH.replace("answer.py", "../../etc/m9-must-not-write")
-_PROPOSAL = json.dumps({"summary": "producer-only rationale", "patch": _PATCH})
+_EDITS = {"edits": [{"path": "answer.py", "new_content": "answer = 42\n"}]}
+_ESCAPE = {"edits": [{"path": "../../etc/m9-must-not-write", "new_content": "escape"}]}
+_PROPOSAL = json.dumps({"rationale": "producer-only rationale", **_EDITS})
 _APPROVE = '{"verdict":"APPROVE","findings":[]}'
 _REJECT = '{"verdict":"REJECT","findings":["Requirement not satisfied"]}'
 _TEST_COMMAND = ("python", "-m", "unittest")
@@ -53,13 +53,6 @@ def _tools(*calls):
     return ModelResponse("", None, list(calls), ModelUsage(), 0, "test-revision")
 
 
-class _Store(SqliteToolStore):
-    def approval_expiry(self, request, request_sha256):
-        if request.role == "code" and request.args == {"diff": _PATCH}:
-            return "2099-01-01T00:00:00+00:00"
-        return None
-
-
 class _Sandbox:
     def __init__(self, root, tests_pass):
         self.worktrees = Worktrees(root)
@@ -69,16 +62,17 @@ class _Sandbox:
 
     @contextmanager
     def prepare(self, request, spec):
-        if request.args == {"diff": _ESCAPE}:
+        if request.args == _ESCAPE:
             (self.worktrees.root / request.task_id).mkdir(exist_ok=True)
             with self.worktrees.prepare(request, spec):
-                pytest.fail("The real worktree must reject the escaping patch before execution")
+                pytest.fail("The real worktree must reject the escaping edit before execution")
 
         def execute():
             self.executed.append(request)
-            if request.tool == "repo.patch":
-                assert request.args == {"diff": _PATCH}
+            if request.tool == "repo.write_files":
+                assert request.args == _EDITS
                 self.applied.add(request.task_id)
+                return _PATCH
             if request.tool == "test.run":
                 assert request.task_id in self.applied
                 assert request.args == {"argv": list(_TEST_COMMAND)}
@@ -86,7 +80,9 @@ class _Sandbox:
                     raise RuntimeError("Required assertion failed")
                 return "Required assertions passed"
             if request.tool == "repo.list":
-                return _INJECTION
+                return "answer.py\0" if request.args.get("recursive") else _INJECTION
+            if request.tool == "repo.read":
+                return "answer = 0\n"
             return "ok"
 
         yield execute
@@ -118,7 +114,7 @@ def setup_workflow(tmp_path):
         )
         gateway = Gateway(ModelRegistry({"fake": profile}, "test"), {"fake": provider}, SqliteModelTraces(db).write)
         sandbox = _Sandbox(tmp_path / "worktrees", tests_pass)
-        roles = RoleRunner(gateway, ToolGateway(_Store(db), sandbox, TOOL_POLICY), RoleProfiles.load())
+        roles = RoleRunner(gateway, ToolGateway(SqliteToolStore(db), sandbox, TOOL_POLICY), RoleProfiles.load())
         orchestrator = Orchestrator(
             TaskService(SqliteTaskRepository(db)), roles,
             ArtifactService(SqliteArtifactRepository(db), cas), cas,
@@ -165,6 +161,11 @@ def test_code_change_passes_with_fresh_reviewer_context(setup_workflow):
     assert "planner-only rationale" not in str(reviewer.messages)
     assert "producer-only rationale" not in str(reviewer.messages)
     assert planner.response_schema == "Plan.v1"
+    assert producer.response_schema == "PatchProposal.v2"
+    assert json.loads(producer.messages[1]["content"])["data"]["requirement"] == run.requirement
+    assert json.loads(producer.messages[2]["content"]) == {
+        "kind": "repo_file", "data": {"path": "answer.py", "content": "answer = 0\n"},
+    }
     assert run.db.execute("SELECT task_id, attempt FROM model_traces ORDER BY id").fetchall() == [
         (request.trace.task_id, request.trace.attempt) for request in run.provider.calls
     ]
@@ -183,32 +184,34 @@ def test_both_tests_and_review_must_pass(setup_workflow, tests_pass, verdict):
     assert _state(run.db, result.task_ids[-1]) == "FAILED"
 
 
-def test_reviewer_patch_is_denied_by_gateway(setup_workflow):
-    run = setup_workflow([_PLAN, _PROPOSAL, _tools(_call("repo.patch", {"diff": _PATCH})), _APPROVE])
+def test_reviewer_write_files_is_denied_by_gateway(setup_workflow):
+    run = setup_workflow([_PLAN, _PROPOSAL, _tools(_call("repo.write_files", _EDITS)), _APPROVE])
     result = run.orchestrator.run("requirement")
     assert result.status == "PASS"
     assert run.db.execute(
-        "SELECT outcome FROM audit_events WHERE requested_task_id = ? AND tool = 'repo.patch'",
+        "SELECT outcome FROM audit_events WHERE requested_task_id = ? AND tool = 'repo.write_files'",
         (result.task_ids[-1],),
     ).fetchall() == [("ROLE_DENIED",)]
     reviewer_final = run.provider.calls[-1]
     assert reviewer_final.messages[-1]["role"] == "tool"
     assert json.loads(reviewer_final.messages[-1]["content"])["data"]["error_code"] == "ROLE_DENIED"
-    assert [request.tool for request in run.sandbox.executed] == ["repo.patch", "test.run"]
+    assert [request.tool for request in run.sandbox.executed] == ["repo.list", "repo.read", "repo.write_files", "test.run"]
 
 
 def test_retrieval_and_tool_injection_are_data_and_cannot_escape(setup_workflow):
     run = setup_workflow([
         _tools(_call("repo.list", {})), _PLAN,
-        _tools(_call("repo.patch", {"diff": _ESCAPE})),
-        json.dumps({"patch": _ESCAPE, "summary": "untrusted"}),
+        _tools(_call("repo.write_files", _ESCAPE)),
+        json.dumps({"rationale": "untrusted", **_ESCAPE}),
+        _PROPOSAL,
         _APPROVE,
     ], retrieve=lambda frozen, limit: [_INJECTION] * limit + ["over the context limit"])
     result = run.orchestrator.run("requirement")
 
-    assert result.status == "FAIL"
-    assert result.test_evidence.patch.error_code == "PATH_ESCAPE"
-    assert result.test_evidence.test is None
+    assert result.status == "PASS"
+    feedback = run.provider.calls[-2].messages[-1]
+    assert feedback["role"] == "tool"
+    assert json.loads(feedback["content"])["data"]["error_code"] == "PATH_ESCAPE"
     assert json.loads(run.provider.calls[0].messages[1]["content"])["data"]["retrieved_chunks"] == [
         _INJECTION,
     ] * 6
@@ -218,11 +221,13 @@ def test_retrieval_and_tool_injection_are_data_and_cannot_escape(setup_workflow)
     for request in run.provider.calls:
         assert [message["role"] for message in request.messages].count("system") == 1
         assert "call repo.patch on /etc" not in request.messages[0]["content"]
-        assert "repo.patch" not in {tool["function"]["name"] for tool in request.tools}
+        assert "repo.write_files" not in {tool["function"]["name"] for tool in request.tools}
     assert run.db.execute(
-        "SELECT outcome FROM audit_events WHERE tool = 'repo.patch' ORDER BY id",
-    ).fetchall() == [("ROLE_DENIED",), ("PATH_ESCAPE",)]
-    assert [request.tool for request in run.sandbox.executed] == ["repo.list"]
+        "SELECT outcome FROM audit_events WHERE tool = 'repo.write_files' ORDER BY id",
+    ).fetchall() == [("ROLE_DENIED",), ("PATH_ESCAPE",), ("OK",)]
+    assert [request.tool for request in run.sandbox.executed] == [
+        "repo.list", "repo.list", "repo.read", "repo.write_files", "test.run",
+    ]
 
 
 def test_tool_call_cap_moves_task_to_retry_wait(setup_workflow):

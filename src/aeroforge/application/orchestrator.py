@@ -3,7 +3,7 @@
 import json
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from itertools import count
 from typing import Literal, cast
@@ -115,16 +115,28 @@ class Orchestrator:
                 self.tasks.finish(planner.id, "planner", passed=True)
 
             with self._task(frozen, workflow.producer, self.producer_id, task_ids) as producer:
+                applied: ToolResult | None = None
+
+                def submit_edits(edits: object, attempt: int) -> ToolResult:
+                    nonlocal applied
+                    applied = roles.tools.call(ToolRequest(
+                        "repo.write_files", {"edits": edits}, producer.kind.value, producer.project_id,
+                        producer.id, f"apply-proposal-{attempt}",
+                    ))
+                    return applied
+
                 proposal = roles.run(
                     producer, model_profile=self.model_profile, next_attempt=next_attempt,
                     requirement=requirement, evidence={"plan": plan.parsed},
                     retrieved_chunks=self._retrieve(roles, frozen, workflow.producer),
+                    submit_edits=submit_edits,
                 )
-                patch = cast(dict[str, str], proposal.parsed)["patch"]
+                assert applied is not None and applied.output is not None
+                patch = applied.output
                 artifact = self._save(
                     roles, producer, "proposal.diff", patch.encode(), proposal.model_revision, [frozen.sha256],
                 )
-                tests = self._test(roles, producer, patch)
+                tests = self._test(roles, producer, applied, artifact.content_sha256)
                 self.tasks.finish(producer.id, self.producer_id, passed=tests.passed)
 
             with self._task(frozen, workflow.reviewer, self.reviewer_id, task_ids) as reviewer:
@@ -199,19 +211,14 @@ class Orchestrator:
             self.tasks.change_state(task.id, TaskState.RETRY_WAIT, actor)
             raise
 
-    def _test(self, roles: RoleRunner, producer: TaskDefinition, patch: str) -> TestEvidence:
-        # The controller tests the exact finalized proposal with the configured command.
-        applied = roles.tools.call(ToolRequest(
-            "repo.patch", {"diff": patch}, producer.kind.value, producer.project_id,
-            producer.id, "apply-proposal",
+    def _test(
+        self, roles: RoleRunner, producer: TaskDefinition, applied: ToolResult, patch_sha256: str,
+    ) -> TestEvidence:
+        test = roles.tools.call(ToolRequest(
+            "test.run", {"argv": list(self.test_argv)}, producer.kind.value, producer.project_id,
+            producer.id, "required-tests",
         ))
-        test = None
-        if applied.ok:
-            test = roles.tools.call(ToolRequest(
-                "test.run", {"argv": list(self.test_argv)}, producer.kind.value, producer.project_id,
-                producer.id, "required-tests",
-            ))
-        return TestEvidence(self.test_argv, applied, test)
+        return TestEvidence(self.test_argv, replace(applied, output=patch_sha256), test)
 
     def _save(
         self, roles: RoleRunner, task: TaskDefinition, name: str, content: bytes,

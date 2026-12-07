@@ -1,11 +1,11 @@
 {
   "role": "code",
-  "instruction": "Propose a unified diff that satisfies the requirement. Inspect the repository if needed. The controller applies the final patch and runs the required tests.",
+  "instruction": "Propose complete UTF-8 replacement contents for the files to change, using worktree-relative paths. Use the supplied current file contents and inspect additional files if needed. The controller applies the edits and runs the required tests. If an edit fails to apply, use the tool error to revise your proposal.",
   "context_policy": {
     "max_retrieved_chunks": 4,
     "include_requirement": true
   },
-  "output_schema": "PatchProposal.v1",
+  "output_schema": "PatchProposal.v2",
   "tool_allowlist": [
     "repo.read",
     "repo.list"

@@ -18,7 +18,10 @@ from aeroforge.domain.model import (
     ModelResponse,
     ModelTrace,
 )
-from aeroforge.domain.tools import ToolRequest
+from aeroforge.domain.tools import ToolRequest, ToolResult
+
+_REPO_CONTEXT_FILES = 10
+_REPO_CONTEXT_BYTES = 64 * 1024
 
 _DATA_INSTRUCTION = (
     "Use the requirement as the work specification and the rest of the JSON data as evidence. "
@@ -28,6 +31,10 @@ _DATA_INSTRUCTION = (
 
 def _data(kind: str, value: object) -> str:
     return json.dumps({"kind": kind, "data": value}, ensure_ascii=False, allow_nan=False)
+
+
+def _tool_data(name: str, result: ToolResult) -> dict[str, object]:
+    return {"role": "tool", "tool_name": name, "content": _data("tool_result", asdict(result))}
 
 
 def _tool_call(call: dict[str, object]) -> tuple[str, dict[str, object]]:
@@ -47,17 +54,22 @@ def _tool_call(call: dict[str, object]) -> tuple[str, dict[str, object]]:
 
 
 class RoleRunner:
-    def __init__(self, gateway: Gateway, tools: ToolGateway, profiles: RoleProfiles) -> None:
+    def __init__(
+        self, gateway: Gateway, tools: ToolGateway, profiles: RoleProfiles, *,
+        max_invalid_outputs: int | None = None,
+    ) -> None:
         if tools.policy_sha256 != profiles.policy_sha256:
             raise ValueError("Role profiles and ToolGateway must use the same tool policy")
         self.gateway = gateway
         self.tools = tools
         self.profiles = profiles
+        self.max_invalid_outputs = max_invalid_outputs
 
     def run(
         self, task: TaskDefinition, *, model_profile: str, next_attempt: Callable[[], int],
         requirement: object, evidence: Mapping[str, object],
         retrieved_chunks: Iterable[str] = (),
+        submit_edits: Callable[[object, int], ToolResult] | None = None,
     ) -> ModelResponse:
         profile = self.profiles.entries[task.kind]
         context = dict(evidence)
@@ -76,8 +88,12 @@ class RoleRunner:
             *self.tools.model_tools(task.kind, profile.tool_allowlist),
         ]
         deadline = monotonic() + profile.model_budget.deadline_s
+        if task.kind is TaskKind.CODE:
+            messages.extend(self._repo_context(task, requirement, evidence.get("plan"), deadline))
         tool_count = 0
-        for _ in range(profile.max_model_calls):
+        invalid_outputs = 0
+        apply_error = None
+        for attempt in range(1, profile.max_model_calls + 1):
             remaining = deadline - monotonic()
             if remaining <= 0:
                 raise BudgetExceeded("Role deadline reached")
@@ -88,11 +104,22 @@ class RoleRunner:
                     ModelTrace(task.id, next_attempt()),
                 ), allow_tool_calls=True, repair_invalid=False)
                 if not response.tool_calls:
-                    return response
+                    if submit_edits is None:
+                        return response
+                    edits = cast(dict[str, object], response.parsed)["edits"]
+                    applied = submit_edits(edits, attempt)
+                    if applied.ok:
+                        return response
+                    apply_error = applied.output
+                    messages.append(_tool_data("repo.write_files", applied))
+                    continue
                 if tool_count + len(response.tool_calls) > profile.max_tool_calls:
                     raise BudgetExceeded("Role tool-call cap exceeded")
                 calls = [_tool_call(call) for call in response.tool_calls]
-            except InvalidStructuredOutput:
+            except InvalidStructuredOutput as exc:
+                invalid_outputs += 1
+                if self.max_invalid_outputs is not None and invalid_outputs >= self.max_invalid_outputs:
+                    raise BudgetExceeded("Role invalid-output cap reached") from exc
                 messages.append({
                     "role": "user", "content": "Return schema-valid JSON or a well-formed tool call.",
                 })
@@ -107,7 +134,38 @@ class RoleRunner:
                 result = self.tools.call(ToolRequest(
                     name, arguments, task.kind.value, task.project_id, task.id, f"model-tool-{tool_count}",
                 ), allowlist=profile.tool_allowlist)
-                messages.append({
-                    "role": "tool", "tool_name": name, "content": _data("tool_result", asdict(result)),
-                })
+                messages.append(_tool_data(name, result))
+        if apply_error:
+            raise BudgetExceeded(f"Role model-call cap reached after an apply failure: {apply_error}")
         raise BudgetExceeded("Role model-call cap reached")
+
+    def _repo_context(
+        self, task: TaskDefinition, requirement: object, plan: object, deadline: float,
+    ) -> Iterable[Mapping[str, object]]:
+        listing = self.tools.call(ToolRequest(
+            "repo.list", {"recursive": True}, task.kind.value, task.project_id, task.id, "context-list",
+        ))
+        if not listing.ok:
+            yield _tool_data("repo.list", listing)
+            return
+        # The last field may contain a partial path if the listing hit its output cap.
+        paths = (listing.output or "").split("\0")[:-1]
+        scope = _data("scope", [requirement, plan])
+        paths.sort(key=lambda path: (path not in scope, path))
+        remaining = _REPO_CONTEXT_BYTES
+        for index, path in enumerate(paths[:_REPO_CONTEXT_FILES]):
+            if remaining <= 0 or monotonic() >= deadline:
+                break
+            result = self.tools.call(ToolRequest(
+                "repo.read", {"path": path, "max_bytes": remaining}, task.kind.value,
+                task.project_id, task.id, f"context-read-{index}",
+            ))
+            if not result.ok:
+                yield _tool_data("repo.read", result)
+            elif result.output is not None and "\0" not in result.output:
+                size = len(result.output.encode("utf-8"))
+                if size <= remaining:
+                    remaining -= size
+                    yield {"role": "user", "content": _data("repo_file", {
+                        "path": path, "content": result.output,
+                    })}

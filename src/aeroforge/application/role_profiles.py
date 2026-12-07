@@ -90,7 +90,7 @@ class RoleProfiles:
                     or len(set(allowlist)) != len(allowlist)
                     or set(allowlist) - set(permitted)
                     or set(allowlist) - tool_policy["tools"].keys()
-                    or (role is TaskKind.REVIEWER and "repo.patch" in allowlist)
+                    or (role is TaskKind.REVIEWER and {"repo.patch", "repo.write_files"}.intersection(allowlist))
                 ):
                     raise ValueError("Role or tool allowlist is outside policy")
                 budget = profile["budget"]

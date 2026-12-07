@@ -14,6 +14,7 @@
       "repo.read",
       "repo.list",
       "repo.patch",
+      "repo.write_files",
       "test.run"
     ],
     "design": [
@@ -43,6 +44,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4096
+          },
+          "max_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536
           }
         },
         "required": [
@@ -67,6 +73,9 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4096
+          },
+          "recursive": {
+            "type": "boolean"
           }
         },
         "required": [],
@@ -97,6 +106,50 @@
         "additionalProperties": false
       },
       "needs_approval": true,
+      "quota": {
+        "calls_per_task": 20,
+        "timeout_s": 5,
+        "mem_mb": 128,
+        "cpu_s": 3,
+        "max_output_bytes": 65536
+      }
+    },
+    "repo.write_files": {
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "edits": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                },
+                "new_content": {
+                  "type": "string",
+                  "maxLength": 65536,
+                  "maxUtf8Bytes": 65536
+                }
+              },
+              "required": [
+                "path",
+                "new_content"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "edits"
+        ],
+        "additionalProperties": false
+      },
+      "needs_approval": false,
       "quota": {
         "calls_per_task": 20,
         "timeout_s": 5,

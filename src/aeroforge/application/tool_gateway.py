@@ -14,6 +14,11 @@ from aeroforge.domain.model import InvalidStructuredOutput
 from aeroforge.domain.tools import PathEscape, ToolError, ToolQuota, ToolRequest, ToolResult, ToolSpec
 
 
+def _error_output(error: ToolError, detail: str | None) -> str:
+    message = (detail or "").strip() or error.value
+    return message.encode("utf-8", "replace")[:2048].decode("utf-8", "ignore")
+
+
 class ToolStore(Protocol):
     def transaction(self) -> AbstractContextManager[None]: ...
     def can_access(self, request: ToolRequest) -> bool: ...
@@ -103,8 +108,8 @@ class ToolGateway:
                 )
                 request = replace(request, args=json.loads(json.dumps(request.args, allow_nan=False)))
                 digest = request_digest(request, self.policy_sha256)
-            except (InvalidStructuredOutput, ValueError, TypeError, RecursionError):
-                return self._record(request, ToolError.SCHEMA_INVALID)
+            except (InvalidStructuredOutput, ValueError, TypeError, RecursionError) as exc:
+                return self._record(request, ToolError.SCHEMA_INVALID, output=str(exc))
             if request.role not in spec.roles or (allowlist is not None and request.tool not in allowlist):
                 return self._record(request, ToolError.ROLE_DENIED, digest)
             if not self._store.can_access(request):
@@ -137,24 +142,28 @@ class ToolGateway:
                     audit_id = reserved_id
                     output = execute()
                     self._store.finish(audit_id, "OK", output)
-            except PathEscape:
+            except PathEscape as exc:
                 if audit_id is None:
-                    return self._record(request, ToolError.PATH_ESCAPE, digest)
+                    return self._record(request, ToolError.PATH_ESCAPE, digest, str(exc))
                 raise
             return ToolResult(True, output, None, audit_id)
-        except Exception:
+        except Exception as exc:
+            error = ToolError.SANDBOX_ERROR
+            output = _error_output(error, str(exc))
             try:
                 if audit_id is None:
-                    return self._record(request, ToolError.SANDBOX_ERROR, digest)
-                self._store.finish(audit_id, ToolError.SANDBOX_ERROR, None)
+                    return self._record(request, error, digest, output)
+                self._store.finish(audit_id, error, output)
             except Exception:
                 # A failed audit store cannot authorize execution.
                 pass
-            return ToolResult(False, None, ToolError.SANDBOX_ERROR, audit_id)
+            return ToolResult(False, output, error, audit_id)
 
     def _record(
         self, request: ToolRequest, error: ToolError | None, digest: str | None = None,
         output: str | None = None,
     ) -> ToolResult:
+        if error is not None:
+            output = _error_output(error, output)
         audit_id = self._store.audit(request, self.policy_sha256, digest, error or "OK", output)
         return ToolResult(error is None, output, error, audit_id)
