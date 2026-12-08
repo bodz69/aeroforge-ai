@@ -28,6 +28,7 @@ ALLOWED_TRANSITIONS: Mapping[TaskState, frozenset[TaskState]] = MappingProxyType
     TaskState.LEASED: frozenset({TaskState.RUNNING, TaskState.READY}),
     TaskState.RUNNING: frozenset({
         TaskState.VERIFYING,
+        TaskState.FAILED,
         TaskState.WAITING_APPROVAL,
         TaskState.RETRY_WAIT,
         TaskState.DEAD_LETTER,

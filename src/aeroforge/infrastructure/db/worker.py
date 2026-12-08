@@ -112,21 +112,29 @@ class SqliteWorkerQueue(SqliteTaskRepository):
     def complete(self, lease: Lease) -> Task:
         return self.finish(lease)
 
-    def finish(self, lease: Lease, error: str | None = None, *, resource_busy: bool = False) -> Task:
+    def finish(
+        self, lease: Lease, error: str | None = None, *, resource_busy: bool = False,
+        terminal_failure: TaskReason | None = None,
+    ) -> Task:
         with self.transaction():
             now = self.clock()
             row = self._fenced(lease.task_id, lease.token, now, lease.worker_id)
             task = Task(lease.task_id, row.state)
             if task.state is TaskState.CANCELLING:
                 target = TaskState.CANCELLED
+            elif terminal_failure is not None:
+                target = TaskState.FAILED
             elif error is None:
                 target = TaskState.VERIFYING
             elif row.attempt >= row.max_attempts and not resource_busy:
                 target = TaskState.DEAD_LETTER
             else:
                 target = TaskState.RETRY_WAIT
-            result = self._move(task, target, lease.worker_id)
-            if error is not None and target is not TaskState.CANCELLED:
+            reason = terminal_failure if target is TaskState.FAILED else None
+            result = self._move(task, target, lease.worker_id, reason=reason)
+            if reason is not None:
+                self.connection.execute("UPDATE tasks SET last_error = ? WHERE id = ?", (reason.detail, task.id))
+            elif error is not None and target is not TaskState.CANCELLED:
                 delay = 1 if resource_busy else min(2 ** min(row.attempt - 1, 12), 3600)
                 self.connection.execute(
                     "UPDATE tasks SET available_at = ?, last_error = ? WHERE id = ?",

@@ -423,6 +423,26 @@ def test_expired_worker_cannot_publish_artifact_revision(queued_experiment, monk
     assert context.db.execute("SELECT COUNT(*) FROM artifact_revisions").fetchone() == (0,)
 
 
+def test_worker_admission_rejection_fails_in_one_attempt(queued_experiment):
+    context = queued_experiment
+    inputs = {**_proposal()["inputs"], "takeoff_alt_m": 31}
+    remote, provider = context.configure(response=json.dumps(_proposal(inputs=inputs)))
+
+    context.run_until("FAILED")
+
+    assert len(provider.calls) == 1
+    assert not remote.calls
+    assert context.db.execute("SELECT attempt, lease_owner, lease_until FROM tasks").fetchone() == (1, None, None)
+    attempts = context.db.execute("SELECT attempt, finished_at FROM task_attempts").fetchall()
+    (attempt, finished_at), = attempts
+    assert attempt == 1 and finished_at is not None
+    audit = _audit(context.db, context.task_id)
+    assert [row[0] for row in audit] == ["READY", "LEASED", "RUNNING", "FAILED"]
+    assert audit[-1] == ("FAILED", "range", "$.inputs.takeoff_alt_m: number is out of range")
+    plane = ControlPlane(context.db, TaskService(context.queue), context.cas)
+    assert plane.experiment(context.task_id)["admission"] == "REJECTED"
+
+
 @pytest.mark.parametrize("error", ["busy", "model", "timeout"])
 def test_worker_uav_infrastructure_errors_remain_retryable(queued_experiment, error):
     context = queued_experiment

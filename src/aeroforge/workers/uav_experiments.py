@@ -8,6 +8,7 @@ from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import ModelRegistry
 from aeroforge.application.tasks import TaskService
+from aeroforge.application.uav_admission import AdmissionRejected, RejectionCode
 from aeroforge.application.uav_pipeline import UavPipeline
 from aeroforge.domain.uav import SimulatorBusy
 from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
@@ -48,6 +49,11 @@ def handle(context: HandlerContext) -> None:
         )
         if result.verdict is not None:
             return
-        if result.reason is not None and result.reason.code == "simulator_busy":
-            raise SimulatorBusy(result.reason.detail)
-        raise RuntimeError(result.reason.detail if result.reason else result.state)
+        reason = result.reason
+        if reason is not None:
+            if result.admission == "REJECTED":
+                raise AdmissionRejected(RejectionCode(reason.code), reason.detail)
+            if reason.code == "simulator_busy":
+                raise SimulatorBusy(reason.detail)
+            raise RuntimeError(reason.detail)
+        raise RuntimeError(result.state)

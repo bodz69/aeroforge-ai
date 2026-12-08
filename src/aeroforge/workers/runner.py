@@ -10,6 +10,8 @@ from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
 
+from aeroforge.application.tasks import TaskReason
+from aeroforge.application.uav_admission import AdmissionRejected
 from aeroforge.domain.task import Lease, RecordedEffect, StaleLease, TaskState
 from aeroforge.domain.uav import SimulatorBusy
 from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
@@ -167,10 +169,13 @@ def _run_attempt(
         if error is not None and not isinstance(error, Exception):
             queue.interrupt(context.lease)
             raise error
-        task = queue.finish(
-            context.lease, None if error is None else str(error),
-            resource_busy=isinstance(error, SimulatorBusy),
-        )
+        if isinstance(error, AdmissionRejected):
+            task = queue.finish(context.lease, terminal_failure=TaskReason(error.code, str(error)))
+        else:
+            task = queue.finish(
+                context.lease, None if error is None else str(error),
+                resource_busy=isinstance(error, SimulatorBusy),
+            )
     finally:
         context.stop_requested.set()
         stop_heartbeat.set()
