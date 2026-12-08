@@ -27,7 +27,7 @@ query parameters. List responses contain an empty array for zero matches.
 | `GET /api/lessons?status=CANDIDATE` | Optional exact status. Omit it to list all lessons. | `200` `{"lessons":[{"lesson_id":"l1","status":"CANDIDATE","claim":"Check source evidence.","citations":[{"version_id":"v1","sha256":"…"}],"scope":"uav","confidence":0.9,"created_by":"research","regression_suite":"uav"}]}` |
 | `GET /api/experiments` | UAV tasks, newest first | `200` `{"experiments":[{"task_id":"t1","state":"READY","run_id":"628b49d96dcde97a430dd4f597705899","admission":null,"verdict":null}]}` |
 | `GET /api/experiments/t1` | UAV task ID | `200` `{"task_id":"t1","state":"READY","run_id":"628b49d96dcde97a430dd4f597705899","admission":null,"verdict":null,"contract":null,"verification_checks":[],"telemetry":[]}` |
-| `POST /api/experiments` | `{"goal":"Measure hover stability in SITL","profile":"coder_qwen3_30b"}` | `202` `{"task_id":"t1"}` |
+| `POST /api/experiments` | `{"goal":"Measure hover stability in SITL","profile":"coder_primary"}` | `202` `{"task_id":"t1"}` |
 | `POST /api/tasks/t1/cancel` | Empty body | `200` `{"id":"t1","state":"CANCELLED"}` |
 | `POST /api/approvals/17` | `{"decision":"APPROVE"}` or `{"decision":"REJECT"}` | `200` `{"approval_id":17,"decision":"APPROVE","approver":"operator"}` |
 

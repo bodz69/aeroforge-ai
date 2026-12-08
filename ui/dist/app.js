@@ -9,7 +9,7 @@
   ];
   const TERMINAL_STATES = new Set(['COMPLETED', 'FAILED', 'DEAD_LETTER', 'CANCELLED']);
   const LESSON_STATUSES = ['CANDIDATE', 'VALIDATED', 'REJECTED', 'STALE', 'REVOKED'];
-  const DEFAULT_PROFILES = ['coder_qwen3_30b'];
+  const DEFAULT_PROFILES = ['coder_primary', 'coder_qwen3_30b'];
   const STATE_TONE = {
     COMPLETED: 'ok', FAILED: 'err', DEAD_LETTER: 'err', WAITING_APPROVAL: 'warn',
     RETRY_WAIT: 'warn', CANCELLING: 'warn', INTERRUPTED: 'warn',

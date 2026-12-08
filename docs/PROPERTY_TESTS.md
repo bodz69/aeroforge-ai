@@ -52,7 +52,7 @@ python3.12 -m aeroforge.code run \
   --data-dir /path/to/run-data \
   --repo /path/to/candidate \
   --requirement /path/to/requirement.md \
-  --producer-profile coder_qwen3_30b \
+  --producer-profile coder_primary \
   --test-cmd '/usr/bin/env PYTHONPATH=src:. /usr/bin/python3.12 -m aeroforge.verification.properties property_suite:SUITE --seed 0 --examples 500'
 ```
 

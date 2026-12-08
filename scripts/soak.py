@@ -32,7 +32,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=3)
-    parser.add_argument("--profile", default="coder_qwen3_30b")
+    parser.add_argument("--profile", default="coder_primary")
     parser.add_argument("--timeout-s", type=float, default=900)
     args = parser.parse_args()
     db_path = args.data_dir / "state.sqlite3"

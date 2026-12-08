@@ -52,3 +52,9 @@ Decision (owner request): default reviewer = reviewer_qwen35_think. Invalid outp
 Caveat: the reviewer still misses about half of the defects that tests do not catch; deterministic tests
 remain the primary gate. Thinking calls are slower; one 180 s deadline timeout was seen while another
 project's model shared the GPU.
+
+## Update 2026-12-08: single-GPU footprint (owner decision)
+The GPU server is shared; another project held ~19.5 GB VRAM and qwen3-coder:30b (17.3 GB weights, ~20 GB
+VRAM, needs both GPUs) could not load. Default producer is now coder_primary (qwen3.5, 6.1 GB, ~8-9 GB VRAM)
+for UAV proposals and code_change; reviewer stays reviewer_qwen35_think. AeroForge then fits one 12 GB GPU.
+coder_qwen3_30b stays in the registry as an option. Quality re-measurement with qwen3.5 as producer: see STATUS.
