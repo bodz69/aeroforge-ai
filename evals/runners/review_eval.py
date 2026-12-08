@@ -22,6 +22,7 @@ from aeroforge.infrastructure.model_gateway.fake import FakeProvider
 from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
 from aeroforge.infrastructure.sandbox.worktree import Worktrees
 from aeroforge.tool_gateway import build_tool_gateway
+from aeroforge.verification.clamp_properties import reference_clamp as _reference_clamp
 
 _CASES = Path(__file__).resolve().parents[1] / "dev" / "review_cases.jsonl"
 _BLIND_CASES = _CASES.with_name("review_blind_seed.jsonl")
@@ -108,10 +109,10 @@ def _outcome(clamp, args):
         return {"raises": type(exc).__name__}
 
 
-def _reference_clamp(value, lower, upper):
-    if lower > upper:
-        raise ValueError
-    return min(max(value, lower), upper)
+def _load_blind_clamp(code):
+    module = {"__builtins__": _BLIND_BUILTINS.copy()}
+    exec(code, module)
+    return module["clamp"]
 
 
 def _blind_checks(code, vectors, group):
@@ -131,9 +132,7 @@ def _blind_checks(code, vectors, group):
         expected = {key: value for key, value in vector.items() if key != "args"}
         if expected != _outcome(_reference_clamp, args):
             raise ValueError(f"{group} vector {index} disagrees with the reference clamp")
-        module = {"__builtins__": _BLIND_BUILTINS.copy()}
-        exec(code, module)
-        checks.append(_outcome(module["clamp"], args) == expected)
+        checks.append(_outcome(_load_blind_clamp(code), args) == expected)
     return checks
 
 
