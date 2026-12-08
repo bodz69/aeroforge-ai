@@ -84,7 +84,7 @@ Hướng phụ thuộc: `UI/API → application → domain`; worker dùng applic
 | State / queue | SQLite WAL, `synchronous=FULL`, transaction ngắn, local filesystem |
 | Artifact | Filesystem CAS, SHA-256, SQLite metadata |
 | Model serving | vLLM ưu tiên NVIDIA; llama.cpp cho CPU/Apple/mixed; Ollama adapter tùy chọn |
-| Retrieval | SQLite FTS5 + local embedding index; reranker khi cần |
+| Retrieval | Đặc tả: SQLite FTS5 + local embedding index, reranker khi cần. Hiện thực: chỉ SQLite FTS5/BM25. |
 | UAV | PX4 SITL + Gazebo + MAVSDK; pin release, image digest và world |
 | Deployment | Một máy Linux, process supervisor, môi trường/container model riêng |
 
@@ -166,13 +166,13 @@ Shortlist chưa phải kết quả benchmark. Q4 raw weights ước tính `param
 
 ```text
 Source → SourceVersion (immutable, hash, provenance)
-→ Parse / Chunk → FTS5 + Embedding → Retrieval / Citation
+→ Parse / Chunk → FTS5 + Embedding (theo đặc tả) → Retrieval / Citation
 → Work evidence → LessonCandidate → Review + Regression → ValidatedLesson
 ```
 
 - Nhận tài liệu nội bộ, tài liệu được cung cấp và nguồn bên ngoài phù hợp source policy; giữ version, provenance và citation về đúng nguồn.
 - Trust tier: official/standards/source code → peer-reviewed → technical preprint → vendor blog → general web → untrusted upload. Tier hỗ trợ xử lý xung đột, không tự quyết định đúng/sai.
-- Hybrid retrieval: lexical FTS5 và semantic embedding; dùng reranking khi eval chứng minh hữu ích. Embedding index là derived cache, có thể rebuild.
+- Đặc tả hybrid retrieval kết hợp lexical FTS5 và semantic embedding, với reranking khi eval chứng minh hữu ích. Embedding index là derived cache có thể rebuild. Hiện thực chỉ tìm kiếm từ khóa bằng SQLite FTS5 và xếp hạng bằng BM25. [Mã truy vấn](../src/aeroforge/infrastructure/db/knowledge.py)
 - Nội dung retrieved là dữ liệu không đáng tin mặc định đối với quyền thực thi; không được ghi đè instruction, policy hay cấp quyền tool.
 - Các model embedding/reranker Qwen là candidate; lựa chọn theo retrieval/citation eval.
 
@@ -198,6 +198,7 @@ DRAFT → READY → LEASED → RUNNING → VERIFYING → COMPLETED
                   │         ├─ approval → WAITING_APPROVAL → READY
                   │         ├─ retryable error → RETRY_WAIT → READY
                   │         ├─ retry exhausted → DEAD_LETTER
+                  │         ├─ admission rejection (F2) → FAILED
                   │         ├─ cancel → CANCELLING → CANCELLED
                   │         └─ crash → INTERRUPTED → READY / FAILED
                   └─ lease timeout → READY
@@ -206,6 +207,8 @@ DRAFT → READY → LEASED → RUNNING → VERIFYING → COMPLETED
 Requirements và acceptance criteria được approve/freeze trước execution. Worker chỉ nhận task READY; lease gồm `lease_owner`, `lease_until`, `fencing_token`. Mỗi lần cấp lại lease tăng fencing token; worker có token cũ không được commit.
 
 Delivery theo at-least-once; side effect cần idempotency key và fencing để đạt effectively-once trong phạm vi hỗ trợ. Claim task bằng transaction `BEGIN IMMEDIATE`: chọn READY đến hạn, cập nhật LEASED/owner/expiry/token và insert outbox event, sau đó commit. State transition và audit/outbox event phải nhất quán; dispatcher xử lý event sau commit. Không giữ transaction trong lúc inference/simulation.
+
+F2 kết thúc task UAV bị admission từ chối bằng `RUNNING → FAILED` trong cùng attempt. F1 finalize task UAV ở `VERIFYING` sau khi lease đã được nhả. Bộ finalize đọc `result.json` và `verification.json` đã chốt trong CAS, đối chiếu digest của `verification.json` với digest ghi trong `result.json` và kiểm tra fencing token nếu báo cáo có token. Kết quả `PASS` hợp lệ chuyển task sang `COMPLETED`, còn kết quả không đạt hoặc bằng chứng không hợp lệ chuyển sang `FAILED`. Worker gọi bộ finalize sau attempt và khi khởi động. Watchdog cũng xử lý các task UAV còn ở `VERIFYING`. [Worker](../src/aeroforge/workers/runner.py) · [Bộ finalize](../src/aeroforge/infrastructure/db/worker.py)
 
 ### 6.2. Source of truth
 

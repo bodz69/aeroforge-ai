@@ -85,3 +85,12 @@ with no configured approver on the approval route, `404` for missing resources,
 `409` for state or approval conflicts, `413` for oversized content or request
 bodies, `415` for a POST body sent without the required media type, and `500`
 for storage failures.
+
+## Simulator deployment
+
+The UAV worker uses `AEROFORGE_SIM_HOST` as the simulator SSH alias. The
+executor defaults to `aeroforge-server` when the variable is unset. On
+`aeroforge-server`, the systemd deployment sets
+`AEROFORGE_SIM_HOST=aeroforge-sim` to use loopback SSH. See the
+[systemd setup](../deploy/systemd/README.md) for database initialization and
+the worker environment.
