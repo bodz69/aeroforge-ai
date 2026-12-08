@@ -1,7 +1,8 @@
 """SQLite persistence for artifact identities and revisions."""
 
 import sqlite3
-from contextlib import AbstractContextManager
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from uuid import uuid4
 
 from aeroforge.application.artifacts import ArtifactRevision, FinalizedRevisionError, RevisionNotFound
@@ -9,11 +10,28 @@ from aeroforge.infrastructure.db import write_transaction
 
 
 class SqliteArtifactRepository:
-    def __init__(self, connection: sqlite3.Connection) -> None:
+    def __init__(
+        self, connection: sqlite3.Connection, *, write_guard: Callable[[], None] | None = None,
+    ) -> None:
         self.connection = connection
+        self.write_guard = write_guard
 
-    def transaction(self) -> AbstractContextManager[None]:
-        return write_transaction(self.connection)
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        with write_transaction(self.connection):
+            if self.write_guard is not None:
+                self.write_guard()
+            yield
+
+    def latest_finalized_digest(self, project_id: str, logical_name: str) -> str | None:
+        row = self.connection.execute(
+            """SELECT r.content_sha256 FROM artifacts a
+               JOIN artifact_revisions r USING (artifact_id)
+               WHERE a.project_id = ? AND a.logical_name = ? AND r.status = 'FINALIZED'
+               ORDER BY r.revision DESC LIMIT 1""",
+            (project_id, logical_name),
+        ).fetchone()
+        return row[0] if row is not None else None
 
     def create(
         self, project_id: str, logical_name: str, content_sha256: str,

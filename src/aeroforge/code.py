@@ -174,7 +174,7 @@ def main() -> int:
     command.add_argument("--requirement", required=True, type=Path)
     command.add_argument("--test-cmd", required=True, help="Test command parsed as argv without a shell")
     command.add_argument("--producer-profile", required=True)
-    command.add_argument("--reviewer-profile", required=True)
+    command.add_argument("--reviewer-profile", default="reviewer_qwen35_think")
     command.add_argument("--registry", type=Path, default=MODEL_CONTRACTS / "registry.json")
     args = parser.parse_args()
     try:

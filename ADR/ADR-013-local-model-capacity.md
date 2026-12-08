@@ -34,3 +34,21 @@ Citation holdout: recall@10 1.000 (20/20), citation correctness 1.000 (181/181).
 coder_qwen3_30b false PASS 0/40, false FAIL 0/40; reviewer_qwen35 false PASS 1/40, false FAIL 1/40. Decision unchanged.
 Caveat: in these cases deterministic tests expose every defect and the reviewer sees test evidence, so this measures
 "reviewer never contradicts evidence", not detection of defects the tests miss. Next eval: test-blind seeded defects.
+
+## Update 2026-12-08: test-blind eval, reviewer switched to qwen3.5 with thinking
+
+Test-blind holdout (evals/holdout/review_blind_v1.jsonl, 40 cases by agy/Gemini, mechanically validated:
+visible tests pass for every case, defects only in hidden oracle vectors):
+
+| Reviewer | Missed defects | False reject | Invalid |
+|---|---|---|---|
+| coder_qwen3_30b | 20/20 | 0/20 | 0/40 |
+| coder_qwen3_30b, strict per-criterion prompt | 0/20 | 20/20 | 0/40 |
+| reviewer_qwen35 (no thinking) | 20/20 | 0/20 | 0/40 |
+| reviewer_qwen35_think | 10/20 | 0-1/20 | 2-4/40 |
+
+Holdout v2 (tests visible) for reviewer_qwen35_think: false PASS 0/30, false FAIL 0/30.
+Decision (owner request): default reviewer = reviewer_qwen35_think. Invalid output is never PASS.
+Caveat: the reviewer still misses about half of the defects that tests do not catch; deterministic tests
+remain the primary gate. Thinking calls are slower; one 180 s deadline timeout was seen while another
+project's model shared the GPU.

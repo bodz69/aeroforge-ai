@@ -93,12 +93,14 @@ class UavPipeline:
 
     def run_attempt(
         self, task: TaskDefinition, goal: str, model_profile: str, checkpoint: Callable[[], None],
+        *, fencing_token: int,
     ) -> UavRunResult:
         """Execute a leased task. The worker owns its state transitions."""
-        return self._run(task, goal, model_profile, checkpoint=checkpoint)
+        return self._run(task, goal, model_profile, checkpoint=checkpoint, fencing_token=fencing_token)
 
     def _run(
         self, task: TaskDefinition, goal: str, model_profile: str, *, checkpoint: Callable[[], None] | None,
+        fencing_token: int | None = None,
     ) -> UavRunResult:
         run_id = self._experiment_id(task.id)
         hashes: dict[str, str] = {}
@@ -107,7 +109,9 @@ class UavPipeline:
             if checkpoint is None:
                 return self._end(result, state, reason)
             checkpoint()
-            report = json.dumps({"admission": result.admission, "artifact_hashes": hashes}).encode()
+            report = json.dumps({
+                "admission": result.admission, "artifact_hashes": hashes, "fencing_token": fencing_token,
+            }).encode()
             self._save(task, "result.json", report, list(hashes.values()))
             return replace(result, state=state, reason=reason)
 

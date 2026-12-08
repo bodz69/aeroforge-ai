@@ -9,6 +9,7 @@ from pathlib import Path
 from threading import Thread
 from time import time
 
+from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
 from aeroforge.infrastructure.db import connect
 from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 from aeroforge.ops._storage import checked_path, read_db
@@ -100,7 +101,9 @@ def watchdog(data_dir: str | Path, *, database: str | Path | None = None) -> dic
         if not path.is_file():
             raise FileNotFoundError(path)
         with closing(connect(path)) as connection:
-            report["reaped"] = SqliteWorkerQueue(connection).reap_expired()
+            queue = SqliteWorkerQueue(connection)
+            report["reaped"] = queue.reap_expired()
+            report["finalized"] = queue.finalize_pending_uav_verifications(FileSystemCAS(data_dir))
     except (OSError, sqlite3.Error) as error:
         report["reaper_error"] = str(error)
     return report

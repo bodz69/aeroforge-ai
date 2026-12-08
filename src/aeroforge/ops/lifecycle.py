@@ -9,6 +9,7 @@ from pathlib import Path
 from threading import Event, current_thread, main_thread
 from time import monotonic
 
+from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
 from aeroforge.infrastructure.db import LATEST_SCHEMA_VERSION, schema_version
 from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 from aeroforge.ops._storage import checked_path, fsync_path
@@ -36,6 +37,7 @@ def startup(queue: SqliteWorkerQueue, data_dir: str | Path) -> None:
     validate_artifact_root(data_dir)
     queue.reap_expired()
     queue.quarantine_inconsistent()
+    queue.finalize_pending_uav_verifications(FileSystemCAS(data_dir))
 
 
 @contextmanager

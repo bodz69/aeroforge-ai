@@ -10,8 +10,9 @@ from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
 
-from aeroforge.domain.task import Lease, RecordedEffect, StaleLease
+from aeroforge.domain.task import Lease, RecordedEffect, StaleLease, TaskState
 from aeroforge.domain.uav import SimulatorBusy
+from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
 from aeroforge.infrastructure.db import connect
 from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 from aeroforge.ops.lifecycle import (
@@ -28,6 +29,7 @@ class HandlerContext:
     database: str | Path
     lease: Lease
     stop_requested: Event
+    data_dir: str | Path | None = None
 
     def record_effect(
         self,
@@ -62,6 +64,7 @@ def run_worker(
         raise ValueError("Worker ID and valid lease, poll, and shutdown intervals are required")
     stop = stop_event if stop_event is not None else Event()
     root = data_dir if data_dir is not None else Path(database).parent
+    cas = FileSystemCAS(root)
     with stop_on_sigterm(stop), closing(connect(database)) as connection:
         connection.execute("PRAGMA busy_timeout = 250")
         queue = SqliteWorkerQueue(connection)
@@ -93,7 +96,8 @@ def run_worker(
                         queue.interrupt(lease)
                         break
                     queue.start(lease)
-                    _run_attempt(queue, HandlerContext(database, lease, Event()), handler, stop, shutdown_grace_s)
+                    context = HandlerContext(database, lease, Event(), root)
+                    _run_attempt(queue, context, handler, stop, shutdown_grace_s, cas)
         finally:
             if stop.is_set():
                 flush_shutdown(database)
@@ -105,6 +109,7 @@ def _run_attempt(
     handler: Callable[[HandlerContext], None],
     stop: Event,
     grace_s: float,
+    cas: FileSystemCAS,
 ) -> None:
     outcome: Future[None] = Future()
     heartbeat_outcome: Future[None] = Future()
@@ -158,21 +163,20 @@ def _run_attempt(
             return
         if heartbeat_outcome.done():
             heartbeat_outcome.result()
-        if not outcome.done():
-            queue.finish(context.lease)
-        else:
-            error = outcome.exception()
-            if error is not None and not isinstance(error, Exception):
-                queue.interrupt(context.lease)
-                raise error
-            queue.finish(
-                context.lease, None if error is None else str(error),
-                resource_busy=isinstance(error, SimulatorBusy),
-            )
+        error = outcome.exception() if outcome.done() else None
+        if error is not None and not isinstance(error, Exception):
+            queue.interrupt(context.lease)
+            raise error
+        task = queue.finish(
+            context.lease, None if error is None else str(error),
+            resource_busy=isinstance(error, SimulatorBusy),
+        )
     finally:
         context.stop_requested.set()
         stop_heartbeat.set()
         heartbeat_thread.join()
+    if task.state is TaskState.VERIFYING:
+        queue.finalize_uav_verification(task.id, cas, token=context.lease.token)
 
 
 def main() -> None:

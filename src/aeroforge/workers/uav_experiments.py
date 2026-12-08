@@ -9,7 +9,6 @@ from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import ModelRegistry
 from aeroforge.application.tasks import TaskService
 from aeroforge.application.uav_pipeline import UavPipeline
-from aeroforge.domain.task import TaskState
 from aeroforge.domain.uav import SimulatorBusy
 from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
 from aeroforge.infrastructure.db import connect
@@ -25,7 +24,7 @@ from aeroforge.workers.runner import HandlerContext
 
 def handle(context: HandlerContext) -> None:
     database = Path(context.database)
-    cas = FileSystemCAS(database.parent)
+    cas = FileSystemCAS(context.data_dir if context.data_dir is not None else database.parent)
     with closing(connect(database)) as db:
         queue = SqliteWorkerQueue(db)
 
@@ -39,13 +38,16 @@ def handle(context: HandlerContext) -> None:
         if profile not in registry.entries:
             raise ValueError(f"Unknown model profile: {profile}")
         remote = SshRemoteExecutor()
+        artifacts = SqliteArtifactRepository(db, write_guard=lambda: queue.require_running(context.lease))
         pipeline = UavPipeline(
             tasks, Gateway(registry, {"ollama": OllamaProvider()}, SqliteModelTraces(db).write),
-            ArtifactService(SqliteArtifactRepository(db), cas), SqliteSimulatorLeases(db),
-            remote, resource=remote.host,
+            ArtifactService(artifacts, cas), SqliteSimulatorLeases(db), remote, resource=remote.host,
         )
-        result = pipeline.run_attempt(task, goal, profile, checkpoint)
+        result = pipeline.run_attempt(
+            task, goal, profile, checkpoint, fencing_token=context.lease.token,
+        )
+        if result.verdict is not None:
+            return
         if result.reason is not None and result.reason.code == "simulator_busy":
             raise SimulatorBusy(result.reason.detail)
-        if result.state is not TaskState.COMPLETED:
-            raise RuntimeError(result.reason.detail if result.reason else result.state)
+        raise RuntimeError(result.reason.detail if result.reason else result.state)

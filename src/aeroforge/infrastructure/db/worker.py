@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from time import time
 
+from aeroforge.application.artifacts import ArtifactCAS
+from aeroforge.application.tasks import TaskKind, TaskReason
+from aeroforge.application.uav_finalization import verification_failure
 from aeroforge.domain.task import (
     InvalidTransition,
     Lease,
@@ -16,8 +19,10 @@ from aeroforge.domain.task import (
     TaskState,
     transition,
 )
+from aeroforge.infrastructure.db.artifacts import SqliteArtifactRepository
 from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
 
+_UAV_KEY = f"orchestrator:{TaskKind.UAV_EXPERIMENT}:"
 _CANCELLABLE = frozenset({
     TaskState.DRAFT,
     TaskState.READY,
@@ -98,6 +103,12 @@ class SqliteWorkerQueue(SqliteTaskRepository):
             row = self._fenced(lease.task_id, lease.token, self.clock(), lease.worker_id)
             return self._move(Task(lease.task_id, row.state), TaskState.RUNNING, lease.worker_id)
 
+    def require_running(self, lease: Lease) -> None:
+        """Fence a publication inside the transaction that writes it."""
+        row = self._fenced(lease.task_id, lease.token, self.clock(), lease.worker_id)
+        if row.state is not TaskState.RUNNING or row.cancel_requested:
+            raise InterruptedError(f"Task {lease.task_id} is no longer running")
+
     def complete(self, lease: Lease) -> Task:
         return self.finish(lease)
 
@@ -123,6 +134,40 @@ class SqliteWorkerQueue(SqliteTaskRepository):
                 )
             self._release(task.id, now)
             return result
+
+    def finalize_uav_verification(self, task_id: str, cas: ArtifactCAS, *, token: int | None = None) -> bool:
+        """Resolve a released UAV attempt once, using its finalized CAS artifacts."""
+        with self.transaction():
+            row = self.connection.execute(
+                """SELECT project_id, fencing_token FROM tasks
+                   WHERE id = ? AND state = 'VERIFYING' AND attempt > 0 AND lease_owner IS NULL
+                   AND idempotency_key = ? || id""",
+                (task_id, _UAV_KEY),
+            ).fetchone()
+            if row is None or (token is not None and row[1] != token):
+                return False
+            project, current_token = row
+            artifacts = SqliteArtifactRepository(self.connection)
+            reason = verification_failure(
+                cas,
+                artifacts.latest_finalized_digest(project, f"{task_id}/result.json"),
+                artifacts.latest_finalized_digest(project, f"{task_id}/verification.json"),
+                current_token,
+            )
+            target = TaskState.COMPLETED if reason is None else TaskState.FAILED
+            self._move(Task(task_id, TaskState.VERIFYING), target, "uav-finalizer", reason=reason)
+            self.connection.execute(
+                "UPDATE tasks SET last_error = ? WHERE id = ?", (reason.detail if reason else None, task_id),
+            )
+            return True
+
+    def finalize_pending_uav_verifications(self, cas: ArtifactCAS) -> int:
+        rows = self.connection.execute(
+            """SELECT id FROM tasks WHERE state = 'VERIFYING' AND attempt > 0 AND lease_owner IS NULL
+               AND idempotency_key = ? || id ORDER BY rowid""",
+            (_UAV_KEY,),
+        ).fetchall()
+        return sum(self.finalize_uav_verification(task_id, cas) for (task_id,) in rows)
 
     def interrupt(self, lease: Lease) -> Task:
         """Release a lease during worker shutdown."""
@@ -253,13 +298,13 @@ class SqliteWorkerQueue(SqliteTaskRepository):
             raise StaleLease(f"Task {task_id} no longer holds lease {token}")
         return _Execution(TaskState(state), attempt, max_attempts, bool(cancel_requested))
 
-    def _move(self, before: Task, target: TaskState, actor: str) -> Task:
+    def _move(self, before: Task, target: TaskState, actor: str, *, reason: TaskReason | None = None) -> Task:
         if target is TaskState.CANCELLING and before.state in _CANCELLABLE:
             after = Task(before.id, target)
         else:
             after = transition(before, target)
         self.connection.execute("UPDATE tasks SET state = ? WHERE id = ?", (after.state, after.id))
-        self.record_state_change(before, after, actor)
+        self.record_state_change(before, after, actor, reason=reason)
         return after
 
     def _release(self, task_id: str, now: float) -> None:
