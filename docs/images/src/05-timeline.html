@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>AeroForge — 05. Timeline triển khai &amp; Hạng mục còn mở</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #F8FAFC;
+    color: #0F172A;
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 15px;
+    line-height: 1.34;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    padding: 24px 40px 20px 40px;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid #E2E8F0;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  .title-block { display: flex; flex-direction: column; gap: 4px; }
+  .title-row { display: flex; align-items: center; gap: 14px; }
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  h1 { margin: 0; font-size: 30px; font-weight: 700; color: #0F172A; }
+  .subtitle { margin: 0; font-size: 16px; color: #475569; }
+  .mono {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 15px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: #FFFFFF;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 9px 18px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #334155; white-space: nowrap; }
+  .swatch { width: 16px; height: 16px; border-radius: 5px; border: 2px solid; flex-shrink: 0; }
+  .sw-done { background: #ECFDF5; border-color: #10B981; }
+  .sw-spec { background: #EEF2FF; border-color: #6366F1; }
+  .sw-open { background: #FFFBEB; border-color: #F59E0B; }
+
+  /* Main Canvas */
+  .canvas {
+    position: relative;
+    width: 1840px;
+    height: 904px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Top Ribbon: Macro Timeline */
+  .ribbon-wrap {
+    height: 94px;
+    background: #FFFFFF;
+    border: 2px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 6px 16px;
+    flex-shrink: 0;
+  }
+
+  /* Middle Section: 8 Completed Phases (2 rows x 4 cols) */
+  .phases-section {
+    position: relative;
+    height: 526px;
+    flex-shrink: 0;
+  }
+  .phases-svg {
+    position: absolute;
+    inset: 0;
+    width: 1840px;
+    height: 526px;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .phase-card {
+    position: absolute;
+    background: #FFFFFF;
+    border-radius: 14px;
+    border: 2px solid #10B981;
+    border-top: 6px solid #10B981;
+    padding: 12px 15px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    z-index: 10;
+    overflow: hidden;
+  }
+  .phase-card.spec-card {
+    border-color: #6366F1;
+    border-top-color: #4F46E5;
+  }
+  .phase-card.head-card {
+    border-color: #059669;
+    border-top-color: #047857;
+    background: #F7FEFA;
+  }
+
+  .pc-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .date-tag {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #334155;
+    background: #F1F5F9;
+    padding: 2px 9px;
+    border-radius: 6px;
+  }
+  .status-badge {
+    font-size: 15px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .sb-done { background: #ECFDF5; color: #047857; border: 1.5px solid #6EE7B7; }
+  .sb-spec { background: #EEF2FF; color: #3730A3; border: 1.5px solid #A5B4FC; }
+  .sb-open { background: #FEF3C7; color: #92400E; border: 1.5px solid #FCD34D; }
+
+  .pc-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.25;
+  }
+  .pc-body {
+    font-size: 15px;
+    color: #334155;
+    line-height: 1.36;
+  }
+  .pc-foot {
+    margin-top: auto;
+    padding-top: 6px;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    color: #475569;
+  }
+  .git-ref {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 15px;
+    font-weight: 600;
+    color: #0F172A;
+  }
+
+  /* Bottom Section: 3 Open Items (Amber) */
+  .open-zone {
+    height: 256px;
+    background: #FFFBEB;
+    border: 2px solid #F59E0B;
+    border-radius: 16px;
+    padding: 12px 18px 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .open-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .open-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: #78350F;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .open-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #D97706;
+    color: #FFFFFF;
+    border-radius: 999px;
+    padding: 2px 11px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .open-sub {
+    font-size: 15px;
+    color: #92400E;
+  }
+  .open-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    flex: 1;
+  }
+  .open-card {
+    background: #FFFFFF;
+    border: 2px solid #FBBF24;
+    border-left: 6px solid #D97706;
+    border-radius: 12px;
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 2px 5px rgba(180, 83, 9, 0.06);
+  }
+  .oc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .oc-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #78350F;
+  }
+  .oc-body {
+    font-size: 15px;
+    color: #1E293B;
+    line-height: 1.34;
+  }
+  .oc-status {
+    margin-top: auto;
+    padding-top: 6px;
+    border-top: 1px dashed #FCD34D;
+    font-size: 15px;
+    color: #92400E;
+    font-weight: 600;
+  }
+
+  /* Footer */
+  .footer {
+    height: 36px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1.5px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    color: #64748B;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="title-block">
+      <div class="title-row">
+        <span class="step-pill">05 / 05</span>
+        <h1>Timeline Triển khai &amp; Hạng mục Còn mở</h1>
+      </div>
+      <p class="subtitle">Mốc triển khai theo ngày commit <span class="mono">git log</span> (UTC+7) và ngày chốt <span class="mono">MASTER_SPEC.md</span> · 8 pha đã triển khai đến <span class="mono">e5dac4e</span> &amp; 3 hạng mục còn mở</p>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="swatch sw-spec"></span>Đặc tả / Tiền M1</div>
+      <div class="legend-item"><span class="swatch sw-done"></span>Đã triển khai / Đã đo</div>
+      <div class="legend-item"><span class="swatch sw-open"></span>Còn mở (Open)</div>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas">
+    <!-- TOP RIBBON: MACRO TIMELINE SPINE -->
+    <div class="ribbon-wrap">
+      <svg width="1804" height="78" viewBox="0 0 1804 78" xmlns="http://www.w3.org/2000/svg">
+        <!-- Track line -->
+        <line x1="80" y1="30" x2="1440" y2="30" stroke="#10B981" stroke-width="5" stroke-linecap="round"/>
+        <line x1="1440" y1="30" x2="1710" y2="30" stroke="#F59E0B" stroke-width="5" stroke-dasharray="10,8" stroke-linecap="round"/>
+
+        <!-- Node 1: Trước M1 -->
+        <circle cx="96" cy="30" r="13" fill="#4F46E5" stroke="#FFFFFF" stroke-width="3"/>
+        <text x="96" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#312E81">Trước M1 · 05/12/2026</text>
+        <text x="275" y="21" text-anchor="middle" font-size="15" fill="#475569">Chốt đặc tả (chưa có ngày cleanup Git)</text>
+
+        <!-- Node 2: 07/12/2026 -->
+        <circle cx="485" cy="30" r="13" fill="#10B981" stroke="#FFFFFF" stroke-width="3"/>
+        <text x="485" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#065F46">07/12/2026 · M1–M6</text>
+        <text x="720" y="21" text-anchor="middle" font-size="15" fill="#047857">Nền tảng &amp; vertical slice no-AI</text>
+
+        <!-- Node 3: 08/12/2026 -->
+        <circle cx="960" cy="30" r="13" fill="#10B981" stroke="#FFFFFF" stroke-width="3"/>
+        <text x="960" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#065F46">08/12/2026 · 6 đợt liên tiếp</text>
+        <text x="1200" y="21" text-anchor="middle" font-size="15" fill="#047857">M7–M14, SITL, G1/G1b, F1/F2, P1</text>
+
+        <!-- Node 4: HEAD e5dac4e -->
+        <circle cx="1440" cy="30" r="14" fill="#047857" stroke="#FFFFFF" stroke-width="3"/>
+        <text x="1440" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#064E3B">Ảnh chụp e5dac4e (08/12)</text>
+
+        <!-- Node 5: Còn mở -->
+        <circle cx="1700" cy="30" r="13" fill="#F59E0B" stroke="#FFFFFF" stroke-width="3"/>
+        <text x="1700" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#92400E">Còn mở (3 hạng mục)</text>
+      </svg>
+    </div>
+
+    <!-- MIDDLE: 8 COMPLETED PHASES IN 2 ROWS OF 4 -->
+    <div class="phases-section">
+      <!-- ROW 1: Phases 1..4 (y = 0..242) -->
+      <div class="phase-card spec-card" style="left: 0px; top: 0px; width: 436px; height: 242px;">
+        <div class="pc-top">
+          <span class="date-tag">Trước M1 · 05/12</span>
+          <span class="status-badge sb-spec">Chốt đặc tả</span>
+        </div>
+        <div class="pc-title">1. Cleanup/bootstrap &amp; Spec review</div>
+        <div class="pc-body">
+          Thiết kế greenfield, repo cũ giữ read-only để tham khảo (<span class="mono">MASTER_SPEC.md</span>, <span class="mono">ADR-001</span>). Lịch sử Git bắt đầu ở M1 nên chưa có commit cleanup riêng.
+        </div>
+        <div class="pc-foot">
+          <span>Trạng thái: chốt <span class="mono">05/12/2026</span></span>
+          <span class="git-ref">Trước Git M1</span>
+        </div>
+      </div>
+
+      <div class="phase-card" style="left: 468px; top: 0px; width: 436px; height: 242px;">
+        <div class="pc-top">
+          <span class="date-tag">07/12/2026</span>
+          <span class="status-badge sb-done">Đã triển khai</span>
+        </div>
+        <div class="pc-title">2. M1–M6 · Nền tảng &amp; Slice no-AI</div>
+        <div class="pc-body">
+          Foundation → FSM/SQLite → worker lease/fencing → CAS → FTS5/citation → vertical slice no-AI.
+        </div>
+        <div class="pc-foot">
+          <span>Hoàn tất nền tảng cốt lõi</span>
+          <span class="git-ref">8417ab1–78fef79</span>
+        </div>
+      </div>
+
+      <div class="phase-card" style="left: 936px; top: 0px; width: 436px; height: 242px;">
+        <div class="pc-top">
+          <span class="date-tag">08/12/2026</span>
+          <span class="status-badge sb-done">Đã triển khai &amp; đo</span>
+        </div>
+        <div class="pc-title">3. Server, M7–M9 &amp; Holdout v1</div>
+        <div class="pc-body">
+          Kết nối GPU server, smoke Ollama, model gateway, tool gateway &amp; sandbox, orchestrator và holdout độc lập (citation 181/181, recall@10 20/20).
+        </div>
+        <div class="pc-foot">
+          <span>Holdout reviewer v1</span>
+          <span class="git-ref">496f704–a7d5753</span>
+        </div>
+      </div>
+
+      <div class="phase-card" style="left: 1404px; top: 0px; width: 436px; height: 242px;">
+        <div class="pc-top">
+          <span class="date-tag">08/12/2026</span>
+          <span class="status-badge sb-done">Chạy thật</span>
+        </div>
+        <div class="pc-title">4. M10–M11c · PX4 SITL &amp; Verifier</div>
+        <div class="pc-body">
+          Admission, simulator lease, PX4 SITL, verifier/replay và E2E thử nghiệm UAV từ goal tới <span class="mono">COMPLETED</span>.
+        </div>
+        <div class="pc-foot">
+          <span>UAV mô phỏng khép kín</span>
+          <span class="git-ref">2c2bd0c–7927fce</span>
+        </div>
+      </div>
+
+      <!-- ROW 2: Phases 5..8 (y = 284..526) -->
+      <div class="phase-card" style="left: 0px; top: 284px; width: 436px; height: 242px;">
+        <div class="pc-top">
+          <span class="date-tag">08/12/2026</span>
+          <span class="status-badge sb-done">Đã triển khai</span>
+        </div>
+        <div class="pc-title">5. M13, M14 rồi M12a/M12b</div>
+        <div class="pc-body">
+          Knowledge promotion (lessons), backup/restore, lifecycle &amp; đóng gói, sau đó triển khai HTTP API và SPA (<span class="mono">ui/dist/</span>).
+        </div>
+        <div class="pc-foot">
+          <span>Ops &amp; giao diện web</span>
+          <span class="git-ref">42b072f–369b97c</span>
+        </div>
+      </div>
+
+      <div class="phase-card" style="left: 468px; top: 284px; width: 436px; height: 242px;">
+        <div class="pc-top">
+          <span class="date-tag">08/12/2026</span>
+          <span class="status-badge sb-done">Đã triển khai &amp; đo</span>
+        </div>
+        <div class="pc-title">6. G1/G1b, Lặp SITL &amp; Holdout v2</div>
+        <div class="pc-body">
+          E2E <span class="mono">code_change</span> (PASS với <span class="mono">qwen3-coder:30b</span>, 6/6 tests pass), chuyển full-file edits, sửa preflight SITL và mở rộng holdout v2.
+        </div>
+        <div class="pc-foot">
+          <span>Holdout v2 có test evidence</span>
+          <span class="git-ref">bd8e3a3–79d282b</span>
+        </div>
+      </div>
+
+      <div class="phase-card" style="left: 936px; top: 284px; width: 436px; height: 242px;">
+        <div class="pc-top">
+          <span class="date-tag">08/12/2026</span>
+          <span class="status-badge sb-done">Đã chạy soak</span>
+        </div>
+        <div class="pc-title">7. Service, Test-blind, Soak &amp; F1/F2</div>
+        <div class="pc-body">
+          Init &amp; systemd, test-blind (40 ca), đổi reviewer mặc định, F1 finalize từ CAS (soak 2: 12/12 <span class="mono">COMPLETED/PASS</span>) &amp; F2 admission rejection 1 attempt.
+        </div>
+        <div class="pc-foot">
+          <span>Theo STATUS.md</span>
+          <span class="git-ref">a4b146b … 3e27b50</span>
+        </div>
+      </div>
+
+      <div class="phase-card head-card" style="left: 1404px; top: 284px; width: 436px; height: 242px;">
+        <div class="pc-top">
+          <span class="date-tag">08/12/2026</span>
+          <span class="status-badge sb-done">Đã triển khai · HEAD</span>
+        </div>
+        <div class="pc-title">8. P1, Single-GPU &amp; Reviewer 600 s</div>
+        <div class="pc-body">
+          Property engine &amp; eval <span class="mono">clamp</span> (20/20 bắt lỗi, 0/20 false fail, seed 0). Đổi producer sang <span class="mono">coder_primary</span> vừa 1 GPU 12 GB; deadline reviewer tăng <span class="mono">600 s</span>.
+        </div>
+        <div class="pc-foot">
+          <span>Ảnh chụp hiện tại</span>
+          <span class="git-ref">337e5dd–e5dac4e</span>
+        </div>
+      </div>
+
+      <!-- Flow connectors between phase cards (zero text crossing) -->
+      <svg class="phases-svg" viewBox="0 0 1840 526" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="t-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#059669"/>
+          </marker>
+        </defs>
+        <!-- Row 1: 1 -> 2 -> 3 -> 4 -->
+        <line x1="436" y1="121" x2="462" y2="121" stroke="#059669" stroke-width="2.6" marker-end="url(#t-ok)"/>
+        <line x1="904" y1="121" x2="930" y2="121" stroke="#059669" stroke-width="2.6" marker-end="url(#t-ok)"/>
+        <line x1="1372" y1="121" x2="1398" y2="121" stroke="#059669" stroke-width="2.6" marker-end="url(#t-ok)"/>
+
+        <!-- Wrap 4 -> 5 via clean corridor y = 263 -->
+        <path d="M 1622 242 L 1622 263 L 218 263 L 218 278" fill="none" stroke="#059669" stroke-width="2.6" marker-end="url(#t-ok)"/>
+
+        <!-- Row 2: 5 -> 6 -> 7 -> 8 -->
+        <line x1="436" y1="405" x2="462" y2="405" stroke="#059669" stroke-width="2.6" marker-end="url(#t-ok)"/>
+        <line x1="904" y1="405" x2="930" y2="405" stroke="#059669" stroke-width="2.6" marker-end="url(#t-ok)"/>
+        <line x1="1372" y1="405" x2="1398" y2="405" stroke="#059669" stroke-width="2.6" marker-end="url(#t-ok)"/>
+      </svg>
+    </div>
+
+    <!-- BOTTOM: 3 OPEN ITEMS -->
+    <div class="open-zone">
+      <div class="open-header">
+        <div class="open-title">
+          <span>Hạng mục còn mở</span>
+          <span class="open-count">3 hạng mục</span>
+        </div>
+        <span class="open-sub">Các phép đo và mở rộng kiểm chứng cần hoàn thiện sau ảnh chụp <span class="mono">e5dac4e</span></span>
+      </div>
+
+      <div class="open-grid">
+        <div class="open-card">
+          <div class="oc-head">
+            <span class="oc-title">1. E2E · <span class="mono">code_change</span> cấu hình mới</span>
+            <span class="status-badge sb-open">Còn mở</span>
+          </div>
+          <div class="oc-body">
+            Đo lại <span class="mono">code_change</span> với producer <span class="mono">qwen3.5</span> (<span class="mono">coder_primary</span>), reviewer <span class="mono">reviewer_qwen35_think</span> và test gate cấu hình suite phù hợp.
+          </div>
+          <div class="oc-status">Trạng thái: Chưa có kết quả E2E được ghi cho cấu hình mới · <span class="mono">STATUS.md</span>, <span class="mono">ADR-013</span></div>
+        </div>
+
+        <div class="open-card">
+          <div class="oc-head">
+            <span class="oc-title">2. Vận hành khi GPU dùng chung</span>
+            <span class="status-badge sb-open">Còn mở</span>
+          </div>
+          <div class="oc-body">
+            Đo chất lượng vận hành khi dự án khác cùng dùng GPU: khả năng nạp model, latency và timeout thực tế.
+          </div>
+          <div class="oc-status">Trạng thái: Đã giảm footprint &amp; tăng deadline, còn thiếu phép đo xác nhận khi tranh chấp tài nguyên · <span class="mono">ADR-013</span></div>
+        </div>
+
+        <div class="open-card">
+          <div class="oc-head">
+            <span class="oc-title">3. Reviewer &amp; Mở rộng test chống bỏ sót</span>
+            <span class="status-badge sb-open">Còn mở</span>
+          </div>
+          <div class="oc-body">
+            Mở rộng deterministic / property suites và đo lại trên lỗi test-invisible ngoài <span class="mono">clamp</span>. Reviewer mặc định còn bỏ sót <strong>10/20</strong> ca trên holdout hiện tại.
+          </div>
+          <div class="oc-status">Trạng thái: Còn khoảng trống phát hiện lỗi · <span class="mono">ADR-013</span>, <span class="mono">PROPERTY_TESTS.md</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span>AeroForge · nguồn: docs/KIEN_TRUC.md · 2026-12-08</span>
+    <span>Commits pha 7: <span class="mono">a4b146b</span>, <span class="mono">a8cca96</span>, <span class="mono">65127b4</span>, <span class="mono">1166860</span>, <span class="mono">3e27b50</span> · Nguồn ngày: <span class="mono">git log</span> (UTC+7) &amp; <span class="mono">MASTER_SPEC.md</span></span>
+  </div>
+</div>
+</body>
+</html>

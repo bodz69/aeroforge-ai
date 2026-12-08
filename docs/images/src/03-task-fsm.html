@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>AeroForge — 03. Task FSM</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #F8FAFC;
+    color: #0F172A;
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 15px;
+    line-height: 1.35;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    padding: 26px 40px 22px 40px;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid #E2E8F0;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+  }
+  .title-block { display: flex; flex-direction: column; gap: 4px; }
+  .title-row { display: flex; align-items: center; gap: 14px; }
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  h1 { margin: 0; font-size: 30px; font-weight: 700; color: #0F172A; }
+  .subtitle { margin: 0; font-size: 16px; color: #475569; }
+  .mono {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 15px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #FFFFFF;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 10px 18px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #334155; white-space: nowrap; }
+  .swatch { width: 16px; height: 16px; border-radius: 5px; border: 2px solid; flex-shrink: 0; }
+  .sw-main { background: #EEF2FF; border-color: #4F46E5; }
+  .sw-verify { background: #F0FDFA; border-color: #0D9488; }
+  .sw-wait { background: #FFFBEB; border-color: #D97706; }
+  .sw-ok { background: #ECFDF5; border-color: #059669; box-shadow: inset 0 0 0 2px #FFFFFF; }
+  .sw-fail { background: #FEF2F2; border-color: #DC2626; box-shadow: inset 0 0 0 2px #FFFFFF; }
+  .sw-cancel { background: #F1F5F9; border-color: #475569; box-shadow: inset 0 0 0 2px #FFFFFF; }
+
+  /* Canvas */
+  .canvas {
+    position: relative;
+    width: 1840px;
+    height: 896px;
+    flex-shrink: 0;
+  }
+  .diagram-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1840px;
+    height: 780px;
+    background: #FFFFFF;
+    border: 2px solid #E2E8F0;
+    border-radius: 18px;
+    z-index: 1;
+  }
+  .arrows-layer {
+    position: absolute;
+    inset: 0;
+    width: 1840px;
+    height: 780px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  /* State Nodes */
+  .state {
+    position: absolute;
+    border-radius: 14px;
+    border: 2.5px solid;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 12px;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
+    z-index: 10;
+    text-align: center;
+  }
+  .state-name {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .state-sub {
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .st-draft { background: #F8FAFC; border-color: #64748B; }
+  .st-draft .state-name { color: #1E293B; }
+  .st-draft .state-sub { color: #475569; }
+
+  .st-main { background: #EEF2FF; border-color: #4F46E5; }
+  .st-main .state-name { color: #1E1B4B; }
+  .st-main .state-sub { color: #3730A3; }
+
+  .st-running { background: #E0E7FF; border-color: #4338CA; border-width: 3px; }
+  .st-running .state-name { color: #1E1B4B; }
+  .st-running .state-sub { color: #312E81; }
+
+  .st-verify { background: #F0FDFA; border-color: #0D9488; }
+  .st-verify .state-name { color: #134E4A; }
+  .st-verify .state-sub { color: #0F766E; }
+
+  .st-wait { background: #FFFBEB; border-color: #D97706; }
+  .st-wait .state-name { color: #78350F; }
+  .st-wait .state-sub { color: #92400E; }
+
+  /* Terminal states: double border ring */
+  .terminal {
+    border-width: 3px;
+    outline: 3px solid;
+    outline-offset: -7px;
+  }
+  .st-completed { background: #ECFDF5; border-color: #059669; outline-color: #10B981; }
+  .st-completed .state-name { color: #064E3B; }
+  .st-completed .state-sub { color: #047857; }
+
+  .st-failed { background: #FEF2F2; border-color: #DC2626; outline-color: #F87171; }
+  .st-failed .state-name { color: #7F1D1D; }
+  .st-failed .state-sub { color: #B91C1C; }
+
+  .st-cancelled { background: #F1F5F9; border-color: #475569; outline-color: #94A3B8; }
+  .st-cancelled .state-name { color: #0F172A; }
+  .st-cancelled .state-sub { color: #475569; }
+
+  /* Bottom context bar */
+  .info-bar {
+    position: absolute;
+    left: 0;
+    top: 796px;
+    width: 1840px;
+    height: 100px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .info-card {
+    background: #FFFFFF;
+    border: 1.5px solid #CBD5E1;
+    border-left: 5px solid;
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+  }
+  .ic-slate { border-left-color: #475569; }
+  .ic-teal { border-left-color: #0D9488; }
+  .ic-amb { border-left-color: #D97706; }
+  .ic-red { border-left-color: #DC2626; }
+  .info-title { font-size: 16px; font-weight: 700; color: #0F172A; }
+  .info-text { font-size: 15px; color: #334155; }
+
+  /* Footer */
+  .footer {
+    height: 36px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1.5px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    color: #64748B;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="title-block">
+      <div class="title-row">
+        <span class="step-pill">03 / 05</span>
+        <h1>Máy Trạng thái Task (Task FSM)</h1>
+      </div>
+      <p class="subtitle">Toàn bộ 13 trạng thái và 19 chuyển trạng thái hợp lệ từ <span class="mono">ALLOWED_TRANSITIONS</span> (<span class="mono">src/aeroforge/domain/task.py</span>) · 4 trạng thái cuối viền đôi</p>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="swatch sw-main"></span>Chuỗi thực thi chính</div>
+      <div class="legend-item"><span class="swatch sw-verify"></span>Kiểm chứng</div>
+      <div class="legend-item"><span class="swatch sw-wait"></span>Chờ / Gián đoạn / Hủy</div>
+      <div class="legend-item"><span class="swatch sw-ok"></span>Cuối: Thành công</div>
+      <div class="legend-item"><span class="swatch sw-fail"></span>Cuối: Thất bại / DLQ</div>
+      <div class="legend-item"><span class="swatch sw-cancel"></span>Cuối: Đã hủy</div>
+    </div>
+  </div>
+
+  <!-- CANVAS (1840 x 896) -->
+  <div class="canvas">
+    <div class="diagram-bg"></div>
+
+    <!-- ===== MAIN SPINE (y = 285..375, height 90px) ===== -->
+    <div class="state st-draft" style="left: 30px; top: 285px; width: 174px; height: 90px;">
+      <span class="state-name">DRAFT</span>
+      <span class="state-sub">Khởi tạo</span>
+    </div>
+
+    <div class="state st-main" style="left: 294px; top: 285px; width: 204px; height: 90px;">
+      <span class="state-name">READY</span>
+      <span class="state-sub">Sẵn sàng claim</span>
+    </div>
+
+    <div class="state st-main" style="left: 590px; top: 285px; width: 204px; height: 90px;">
+      <span class="state-name">LEASED</span>
+      <span class="state-sub">Đã cấp lease</span>
+    </div>
+
+    <div class="state st-running" style="left: 896px; top: 285px; width: 236px; height: 90px;">
+      <span class="state-name">RUNNING</span>
+      <span class="state-sub">Đang thực thi</span>
+    </div>
+
+    <div class="state st-verify" style="left: 1252px; top: 285px; width: 234px; height: 90px;">
+      <span class="state-name">VERIFYING</span>
+      <span class="state-sub">Kiểm chứng / F1</span>
+    </div>
+
+    <div class="state st-completed terminal" style="left: 1596px; top: 285px; width: 214px; height: 90px;">
+      <span class="state-name">COMPLETED</span>
+      <span class="state-sub">Trạng thái cuối</span>
+    </div>
+
+    <!-- ===== TOP ROW: WAIT & RETRY RETURNING TO READY (y = 114..194, height 80px) ===== -->
+    <div class="state st-wait" style="left: 560px; top: 114px; width: 274px; height: 80px;">
+      <span class="state-name">WAITING_APPROVAL</span>
+      <span class="state-sub">Chờ phê duyệt</span>
+    </div>
+
+    <div class="state st-wait" style="left: 912px; top: 114px; width: 218px; height: 80px;">
+      <span class="state-name">RETRY_WAIT</span>
+      <span class="state-sub">Chờ thử lại</span>
+    </div>
+
+    <!-- ===== BOTTOM ROW 1 (y = 496..580, height 84px) ===== -->
+    <div class="state st-wait" style="left: 576px; top: 496px; width: 224px; height: 84px;">
+      <span class="state-name">CANCELLING</span>
+      <span class="state-sub">Đang hủy</span>
+    </div>
+
+    <div class="state st-failed terminal" style="left: 882px; top: 496px; width: 234px; height: 84px;">
+      <span class="state-name">DEAD_LETTER</span>
+      <span class="state-sub">Trạng thái cuối</span>
+    </div>
+
+    <div class="state st-wait" style="left: 1196px; top: 496px; width: 224px; height: 84px;">
+      <span class="state-name">INTERRUPTED</span>
+      <span class="state-sub">Bị gián đoạn</span>
+    </div>
+
+    <div class="state st-failed terminal" style="left: 1546px; top: 496px; width: 244px; height: 84px;">
+      <span class="state-name">FAILED</span>
+      <span class="state-sub">Trạng thái cuối</span>
+    </div>
+
+    <!-- ===== BOTTOM ROW 2 (y = 636..720, height 84px) ===== -->
+    <div class="state st-cancelled terminal" style="left: 576px; top: 636px; width: 224px; height: 84px;">
+      <span class="state-name">CANCELLED</span>
+      <span class="state-sub">Trạng thái cuối</span>
+    </div>
+
+    <!-- ===== SVG TRANSITIONS (19 transitions, strictly planar / zero crossings) ===== -->
+    <svg class="arrows-layer" viewBox="0 0 1840 780" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ar-main" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#4338CA"/>
+        </marker>
+        <marker id="ar-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#059669"/>
+        </marker>
+        <marker id="ar-ret" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#D97706"/>
+        </marker>
+        <marker id="ar-fail" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="ar-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#475569"/>
+        </marker>
+      </defs>
+
+      <!-- Zone headers inside canvas -->
+      <rect x="24" y="18" width="234" height="28" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
+      <text x="141" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="#92400E">Vòng quay về hàng đợi READY</text>
+
+      <rect x="24" y="732" width="278" height="28" rx="8" fill="#FEF2F2" stroke="#FECACA"/>
+      <text x="163" y="751" text-anchor="middle" font-size="15" font-weight="700" fill="#991B1B">Nhánh hủy, gián đoạn &amp; kết thúc lỗi</text>
+
+      <!-- 1. DRAFT -> READY -->
+      <path d="M 204 330 L 288 330" fill="none" stroke="#4338CA" stroke-width="2.8" marker-end="url(#ar-main)"/>
+
+      <!-- 2. READY -> LEASED (upper lane y=314) -->
+      <path d="M 498 314 L 584 314" fill="none" stroke="#4338CA" stroke-width="2.8" marker-end="url(#ar-main)"/>
+
+      <!-- 3. LEASED -> READY (lower lane y=348, dashed amber return) -->
+      <path d="M 590 348 L 504 348" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#ar-ret)"/>
+
+      <!-- 4. LEASED -> RUNNING -->
+      <path d="M 794 330 L 890 330" fill="none" stroke="#4338CA" stroke-width="2.8" marker-end="url(#ar-main)"/>
+
+      <!-- 5. RUNNING -> VERIFYING -->
+      <path d="M 1132 330 L 1246 330" fill="none" stroke="#4338CA" stroke-width="2.8" marker-end="url(#ar-main)"/>
+
+      <!-- 6. VERIFYING -> COMPLETED -->
+      <path d="M 1486 330 L 1590 330" fill="none" stroke="#059669" stroke-width="3.0" marker-end="url(#ar-ok)"/>
+
+      <!-- 7. RUNNING -> RETRY_WAIT (straight up x=1022) -->
+      <path d="M 1022 285 L 1022 200" fill="none" stroke="#D97706" stroke-width="2.5" marker-end="url(#ar-ret)"/>
+
+      <!-- 8. RUNNING -> WAITING_APPROVAL (up x=946 -> y=236 -> left x=697 -> up into WAITING_APPROVAL) -->
+      <path d="M 946 285 L 946 236 L 697 236 L 697 200" fill="none" stroke="#D97706" stroke-width="2.5" marker-end="url(#ar-ret)"/>
+
+      <!-- 9. WAITING_APPROVAL -> READY (left y=154 -> x=440 -> down into READY top) -->
+      <path d="M 560 154 L 440 154 L 440 279" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#ar-ret)"/>
+
+      <!-- 10. RETRY_WAIT -> READY (up x=1022 -> y=68 -> left x=396 -> down into READY top) -->
+      <path d="M 1022 114 L 1022 68 L 396 68 L 396 279" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#ar-ret)"/>
+
+      <!-- 11. VERIFYING -> READY (up x=1369 -> y=34 -> left x=352 -> down into READY top) -->
+      <path d="M 1369 285 L 1369 34 L 352 34 L 352 279" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#ar-ret)"/>
+
+      <!-- 12. RUNNING -> CANCELLING (down x=924 -> y=436 -> left x=688 -> down into CANCELLING top) -->
+      <path d="M 924 375 L 924 436 L 688 436 L 688 490" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#ar-slate)"/>
+
+      <!-- 13. CANCELLING -> CANCELLED (straight down x=688) -->
+      <path d="M 688 580 L 688 630" fill="none" stroke="#475569" stroke-width="2.6" marker-end="url(#ar-slate)"/>
+
+      <!-- 14. RUNNING -> DEAD_LETTER (straight down x=999) -->
+      <path d="M 999 375 L 999 490" fill="none" stroke="#DC2626" stroke-width="2.5" marker-end="url(#ar-fail)"/>
+
+      <!-- 15. RUNNING -> INTERRUPTED (down x=1066 -> y=452 -> right x=1308 -> down into INTERRUPTED top) -->
+      <path d="M 1066 375 L 1066 452 L 1308 452 L 1308 490" fill="none" stroke="#D97706" stroke-width="2.5" marker-end="url(#ar-ret)"/>
+
+      <!-- 16. RUNNING -> FAILED (down x=1112 -> y=424 -> right x=1616 -> down into FAILED top) -->
+      <path d="M 1112 375 L 1112 424 L 1616 424 L 1616 490" fill="none" stroke="#DC2626" stroke-width="2.5" marker-end="url(#ar-fail)"/>
+
+      <!-- 17. VERIFYING -> FAILED (down x=1442 -> y=400 -> right x=1688 -> down into FAILED top — zero crossing with #16!) -->
+      <path d="M 1442 375 L 1442 400 L 1688 400 L 1688 490" fill="none" stroke="#DC2626" stroke-width="2.5" marker-end="url(#ar-fail)"/>
+
+      <!-- 18. INTERRUPTED -> FAILED (straight right y=538) -->
+      <path d="M 1420 538 L 1540 538" fill="none" stroke="#DC2626" stroke-width="2.5" marker-end="url(#ar-fail)"/>
+
+      <!-- 19. INTERRUPTED -> READY (down x=1308 -> y=750 below CANCELLED -> left x=396 -> up into READY bottom) -->
+      <path d="M 1308 580 L 1308 750 L 396 750 L 396 381" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#ar-ret)"/>
+
+      <!-- Small clean labels on return tracks (placed in empty space, never crossing lines) -->
+      <rect x="640" y="21" width="218" height="24" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+      <text x="749" y="38" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">VERIFYING → READY</text>
+
+      <rect x="640" y="55" width="218" height="24" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+      <text x="749" y="72" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">RETRY_WAIT → READY</text>
+
+      <rect x="920" y="737" width="246" height="24" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+      <text x="1043" y="754" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">INTERRUPTED → READY</text>
+    </svg>
+
+    <!-- BOTTOM GROUNDED CONTEXT BAR -->
+    <div class="info-bar">
+      <div class="info-card ic-slate">
+        <span class="info-title">4 trạng thái cuối (Terminal)</span>
+        <span class="info-text"><span class="mono">COMPLETED</span>, <span class="mono">FAILED</span>, <span class="mono">DEAD_LETTER</span>, <span class="mono">CANCELLED</span> — không có chuyển đi.</span>
+      </div>
+      <div class="info-card ic-teal">
+        <span class="info-title">Fencing &amp; Finalizer UAV (F1)</span>
+        <span class="info-text">Claim <span class="mono">READY</span> tăng fencing token. Chỉ <span class="mono">PASS</span> khớp digest &amp; token mới từ <span class="mono">VERIFYING → COMPLETED</span>.</span>
+      </div>
+      <div class="info-card ic-red">
+        <span class="info-title">Admission Rejected (F2)</span>
+        <span class="info-text">Mục tiêu UAV bị từ chối ghi <span class="mono">result.json</span> và đi thẳng <span class="mono">RUNNING → FAILED</span> sau 1 attempt.</span>
+      </div>
+      <div class="info-card ic-amb">
+        <span class="info-title">Retry &amp; Watchdog</span>
+        <span class="info-text">Lỗi simulator bận / model có thể retry. Watchdog mỗi phút thu hồi lease và chạy lại F1 cho <span class="mono">VERIFYING</span>.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span>AeroForge · nguồn: docs/KIEN_TRUC.md · 2026-12-08</span>
+    <span>13 trạng thái · 19 chuyển trạng thái · <span class="mono">src/aeroforge/domain/task.py</span></span>
+  </div>
+</div>
+</body>
+</html>

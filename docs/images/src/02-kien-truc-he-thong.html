@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>AeroForge — 02. Kiến trúc hệ thống &amp; Luồng thử nghiệm UAV</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #F8FAFC;
+    color: #0F172A;
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 15px;
+    line-height: 1.32;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    padding: 24px 40px 20px 40px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Header */
+  .header {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid #E2E8F0;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  .title-block { display: flex; flex-direction: column; gap: 3px; }
+  .title-row { display: flex; align-items: center; gap: 14px; }
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  h1 { margin: 0; font-size: 29px; font-weight: 700; color: #0F172A; }
+  .subtitle { margin: 0; font-size: 16px; color: #475569; }
+  .mono {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 15px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #FFFFFF;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 9px 16px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 15px; color: #334155; white-space: nowrap; }
+  .swatch { width: 15px; height: 15px; border-radius: 4px; border: 2px solid; flex-shrink: 0; }
+  .sw-ind { background: #EEF2FF; border-color: #6366F1; }
+  .sw-teal { background: #F0FDFA; border-color: #0D9488; }
+  .sw-sky { background: #F0F9FF; border-color: #0284C7; }
+  .sw-vio { background: #F5F3FF; border-color: #7C3AED; }
+  .sw-amb { background: #FFFBEB; border-color: #F59E0B; }
+  .sw-red { background: #FEF2F2; border-color: #EF4444; }
+
+  /* Main Canvas */
+  .canvas {
+    position: relative;
+    width: 1840px;
+    height: 904px;
+    flex-shrink: 0;
+  }
+  .arrows-layer {
+    position: absolute;
+    inset: 0;
+    width: 1840px;
+    height: 904px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  /* Top Section: Deployment */
+  .host-box {
+    position: absolute;
+    border-radius: 16px;
+    border: 2px solid;
+    z-index: 1;
+  }
+  .host-laptop { background: #F5F7FF; border-color: #818CF8; }
+  .host-server { background: #F8FAFC; border-color: #38BDF8; }
+  .host-title {
+    position: absolute;
+    top: 10px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .host-laptop .host-title { color: #312E81; }
+  .host-server .host-title { color: #075985; }
+  .host-badge {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 15px;
+    font-weight: 600;
+    background: #FFFFFF;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 2px 10px;
+    color: #334155;
+  }
+
+  /* Node cards inside deployment */
+  .node {
+    position: absolute;
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 2px solid;
+    padding: 10px 13px;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.05);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .node-ind { border-color: #6366F1; }
+  .node-teal { border-color: #0D9488; }
+  .node-sky { border-color: #0284C7; }
+  .node-vio { border-color: #7C3AED; }
+  .node-amb { border-color: #D97706; background: #FFFDF7; }
+
+  .node-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #E2E8F0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .node-ind .node-head { color: #312E81; }
+  .node-teal .node-head { color: #0F766E; }
+  .node-sky .node-head { color: #0369A1; }
+  .node-vio .node-head { color: #5B21B6; }
+  .node-amb .node-head { color: #92400E; }
+
+  .node-tag {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 15px;
+    font-weight: 600;
+    color: #475569;
+  }
+  .node-body {
+    font-size: 15px;
+    color: #334155;
+    line-height: 1.35;
+  }
+  .node-body .mono { color: #0F172A; font-weight: 600; }
+
+  /* Bottom Section: Numbered UAV Experiment Flow */
+  .flow-zone {
+    position: absolute;
+    left: 0px;
+    top: 480px;
+    width: 1840px;
+    height: 424px;
+    background: #FFFFFF;
+    border: 2px solid #CBD5E1;
+    border-radius: 16px;
+    z-index: 1;
+  }
+  .flow-header {
+    position: absolute;
+    top: 10px;
+    left: 18px;
+    right: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .flow-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+  }
+  .flow-note {
+    font-size: 15px;
+    color: #475569;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 3px 12px;
+  }
+
+  .step-card {
+    position: absolute;
+    border-radius: 11px;
+    border: 2px solid;
+    padding: 8px 11px;
+    background: #FFFFFF;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .step-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: #FFFFFF;
+    flex-shrink: 0;
+  }
+  .step-actor {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+    white-space: nowrap;
+  }
+  .step-desc {
+    font-size: 15px;
+    color: #334155;
+    line-height: 1.3;
+  }
+  .step-desc .mono { font-weight: 600; color: #0F172A; }
+
+  .st-ind { border-color: #818CF8; background: #FAFBFF; }
+  .st-ind .step-num { background: #4F46E5; }
+  .st-teal { border-color: #2DD4BF; background: #F7FEFC; }
+  .st-teal .step-num { background: #0D9488; }
+  .st-vio { border-color: #A78BFA; background: #FAF8FF; }
+  .st-vio .step-num { background: #7C3AED; }
+  .st-sky { border-color: #38BDF8; background: #F7FCFF; }
+  .st-sky .step-num { background: #0284C7; }
+  .st-green { border-color: #34D399; background: #F2FDF8; }
+  .st-green .step-num { background: #059669; }
+  .st-red { border-color: #F87171; background: #FFF5F5; }
+  .st-red .step-num { background: #DC2626; }
+
+  /* Footer */
+  .footer {
+    height: 36px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1.5px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    color: #64748B;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="title-block">
+      <div class="title-row">
+        <span class="step-pill">02 / 05</span>
+        <h1>Kiến trúc Hệ thống &amp; Luồng Thử nghiệm UAV</h1>
+      </div>
+      <p class="subtitle">Bố trí triển khai Laptop ↔ <span class="mono">aeroforge-server</span> (systemd, SQLite WAL + CAS, Ollama, Docker PX4 SITL) và 12 bước chạy thử nghiệm UAV</p>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="swatch sw-ind"></span>Laptop / API / SPA</div>
+      <div class="legend-item"><span class="swatch sw-teal"></span>Worker / Verifier / Watchdog</div>
+      <div class="legend-item"><span class="swatch sw-amb"></span>SQLite WAL + CAS</div>
+      <div class="legend-item"><span class="swatch sw-vio"></span>Ollama (GPU)</div>
+      <div class="legend-item"><span class="swatch sw-sky"></span>SSH / PX4 SITL</div>
+      <div class="legend-item"><span class="swatch sw-red"></span>Nhánh REJECTED (F2)</div>
+    </div>
+  </div>
+
+  <!-- MAIN CANVAS (1840 x 904) -->
+  <div class="canvas">
+    <!-- ========== TOP HALF: DEPLOYMENT (y = 0..452) ========== -->
+
+    <!-- HOST 1: LAPTOP -->
+    <div class="host-box host-laptop" style="left: 0px; top: 0px; width: 378px; height: 444px;">
+      <div class="host-title">
+        <span>Laptop (Dev &amp; CI)</span>
+      </div>
+    </div>
+
+    <div class="node node-ind" style="left: 16px; top: 48px; width: 346px; height: 158px;">
+      <div class="node-head">
+        <span>Phát triển &amp; CI cục bộ</span>
+        <span class="node-tag">ci.sh</span>
+      </div>
+      <div class="node-body">
+        • <span class="mono">scripts/ci.sh</span>: Ruff, mypy, <span class="mono">import-linter</span>, pytest<br>
+        • Gọi Ollama trên GPU server qua <strong>SSH tunnel</strong> &amp; biến <span class="mono">AEROFORGE_OLLAMA_URL</span>
+      </div>
+    </div>
+
+    <div class="node node-ind" style="left: 16px; top: 228px; width: 346px; height: 200px;">
+      <div class="node-head">
+        <span>Trình duyệt / Client</span>
+        <span class="node-tag">HTTP</span>
+      </div>
+      <div class="node-body">
+        • Truy cập SPA (<span class="mono">ui/dist/</span>) phục vụ cùng origin với CSP <span class="mono">default-src 'self'</span><br>
+        • API yêu cầu <strong>Bearer token</strong> (trừ <span class="mono">GET /api/health</span>)<br>
+        • Gửi <span class="mono">POST /api/experiments</span> và đọc kết quả <span class="mono">GET</span>
+      </div>
+    </div>
+
+    <!-- HOST 2: GPU SERVER (aeroforge-server) -->
+    <div class="host-box host-server" style="left: 448px; top: 0px; width: 1392px; height: 444px;">
+      <div class="host-title">
+        <span>GPU Server — <span class="mono">aeroforge-server</span></span>
+        <span class="host-badge">/opt/aeroforge/{app,venv,data}</span>
+      </div>
+    </div>
+
+    <!-- API / SPA -->
+    <div class="node node-ind" style="left: 468px; top: 48px; width: 356px; height: 174px;">
+      <div class="node-head">
+        <span>HTTP API &amp; SPA</span>
+        <span class="node-tag">127.0.0.1:8780</span>
+      </div>
+      <div class="node-body">
+        • Tiến trình riêng: <span class="mono">python -m aeroforge.api serve --data-dir /opt/aeroforge/data</span><br>
+        • Phục vụ SPA từ <span class="mono">ui/dist/</span> cùng origin<br>
+        • Xác thực Bearer token (trừ <span class="mono">/api/health</span>)
+      </div>
+    </div>
+
+    <!-- SQLite WAL + CAS -->
+    <div class="node node-amb" style="left: 468px; top: 244px; width: 356px; height: 184px;">
+      <div class="node-head">
+        <span>SQLite WAL &amp; CAS</span>
+        <span class="node-tag">aeroforge.ops init</span>
+      </div>
+      <div class="node-body">
+        • <span class="mono">state.sqlite3</span>: chế độ <strong>WAL</strong>, <span class="mono">synchronous=FULL</span> (state, queue, fencing, sim leases, audit, outbox, revision)<br>
+        • CAS <span class="mono">data/cas/sha256/</span>: nội dung bất biến theo SHA-256 (dùng chung API, worker, watchdog)
+      </div>
+    </div>
+
+    <!-- Systemd User Services: Worker + Watchdog -->
+    <div class="node node-teal" style="left: 882px; top: 48px; width: 446px; height: 380px;">
+      <div class="node-head">
+        <span>Systemd User Units</span>
+        <span class="node-tag">worker.env</span>
+      </div>
+      <div class="node-body" style="display:flex; flex-direction:column; gap:10px; margin-top:4px;">
+        <div style="background:#F0FDFA; border:1.5px solid #99F6E4; border-radius:8px; padding:8px 10px;">
+          <strong style="color:#0F766E;"><span class="mono">aeroforge-worker.service</span></strong> (tự khởi động lại khi lỗi)<br>
+          • Vòng lặp claim / heartbeat / cancel (<span class="mono">runner.py</span>)<br>
+          • UAV pipeline, admission &amp; finalizer (<span class="mono">uav_experiments.py</span>, <span class="mono">uav_pipeline.py</span>, <span class="mono">uav_admission.py</span>, <span class="mono">uav_finalization.py</span>)<br>
+          • Independent verifier (<span class="mono">uav_verifier.py</span>) đọc từ CAS
+        </div>
+        <div style="background:#F0FDFA; border:1.5px solid #99F6E4; border-radius:8px; padding:8px 10px;">
+          <strong style="color:#0F766E;"><span class="mono">aeroforge-watchdog.timer</span></strong> (oneshot mỗi phút)<br>
+          • Kiểm tra health, thu hồi lease hết hạn<br>
+          • Chạy lại F1 cho task UAV còn ở <span class="mono">VERIFYING</span>
+        </div>
+        <div style="font-size:15px; color:#475569;">
+          Cả hai unit đọc cấu hình <span class="mono">~/.config/aeroforge/worker.env</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ollama -->
+    <div class="node node-vio" style="left: 1384px; top: 48px; width: 422px; height: 156px;">
+      <div class="node-head">
+        <span>Ollama (GPU)</span>
+        <span class="node-tag">127.0.0.1:11434</span>
+      </div>
+      <div class="node-body">
+        • Phục vụ model cục bộ trên GPU server<br>
+        • Provider mặc định kết nối <span class="mono">127.0.0.1:11434</span><br>
+        • Kiểm tra digest model theo <span class="mono">contracts/model/registry.json</span>
+      </div>
+    </div>
+
+    <!-- SSH Loopback & Docker PX4 SITL -->
+    <div class="node node-sky" style="left: 1384px; top: 224px; width: 422px; height: 204px;">
+      <div class="node-head">
+        <span>SSH Loopback &amp; Docker PX4 SITL</span>
+        <span class="node-tag">aeroforge-sim</span>
+      </div>
+      <div class="node-body">
+        • Loopback server: <span class="mono">AEROFORGE_SIM_HOST=aeroforge-sim</span> (mặc định mã: <span class="mono">aeroforge-server</span>)<br>
+        • SSH/SCP contract &amp; bằng chứng qua <span class="mono">/opt/aeroforge/runtime/</span><br>
+        • Khóa độc quyền host; image ghim digest cục bộ: <span class="mono">px4-sitl-gazebo@sha256:29a5a1b5…8036e</span>
+      </div>
+    </div>
+
+    <!-- ========== BOTTOM HALF: 12-STEP UAV EXPERIMENT FLOW (y = 472..904) ========== -->
+    <div class="flow-zone">
+      <div class="flow-header">
+        <span class="flow-title">Luồng một thử nghiệm UAV qua service worker (theo thứ tự 1 → 12)</span>
+        <span class="flow-note">Lỗi simulator bận hoặc lỗi model/provider có thể đi qua retry · Startup &amp; watchdog tự chạy lại F1 nếu dừng giữa chừng</span>
+      </div>
+    </div>
+
+    <!-- ROW 1 OF FLOW: Steps 1..6 (y = 524..678) -->
+    <div class="step-card st-ind" style="left: 18px; top: 524px; width: 274px; height: 146px;">
+      <div class="step-top"><span class="step-num">1</span><span class="step-actor">SPA → API</span></div>
+      <div class="step-desc">Gửi <span class="mono">POST /api/experiments</span> kèm <span class="mono">goal</span> và <span class="mono">profile</span>.</div>
+    </div>
+
+    <div class="step-card st-ind" style="left: 324px; top: 524px; width: 274px; height: 146px;">
+      <div class="step-top"><span class="step-num">2</span><span class="step-actor">API → SQLite/CAS</span></div>
+      <div class="step-desc">Ghi yêu cầu frozen vào CAS, enqueue <span class="mono">READY</span>. Trả SPA mã <span class="mono">202</span> và <span class="mono">task_id</span>.</div>
+    </div>
+
+    <div class="step-card st-teal" style="left: 630px; top: 524px; width: 274px; height: 146px;">
+      <div class="step-top"><span class="step-num">3</span><span class="step-actor">Worker → SQLite</span></div>
+      <div class="step-desc">Claim <span class="mono">READY</span>, tăng fencing token: <span class="mono">LEASED → RUNNING</span>.</div>
+    </div>
+
+    <div class="step-card st-vio" style="left: 936px; top: 524px; width: 274px; height: 146px;">
+      <div class="step-top"><span class="step-num">4</span><span class="step-actor">Worker ↔ Ollama</span></div>
+      <div class="step-desc">Yêu cầu <span class="mono">UavExperimentProposal.v1</span> (không cấp tool) → nhận dữ liệu đề xuất.</div>
+    </div>
+
+    <div class="step-card st-teal" style="left: 1242px; top: 524px; width: 274px; height: 146px;">
+      <div class="step-top"><span class="step-num">5</span><span class="step-actor">Policy &amp; Admission</span></div>
+      <div class="step-desc">Tạo contract từ policy và kiểm tra admission (<span class="mono">uav.v1.json</span>). Phân nhánh <strong>ADMITTED</strong> hoặc <strong>REJECTED</strong>.</div>
+    </div>
+
+    <!-- REJECTED BRANCH (F2) -->
+    <div class="step-card st-red" style="left: 1548px; top: 524px; width: 274px; height: 146px;">
+      <div class="step-top"><span class="step-num">F2</span><span class="step-actor">Nếu REJECTED</span></div>
+      <div class="step-desc">Finalize <span class="mono">result.json</span>, chuyển thẳng <span class="mono">RUNNING → FAILED</span> trong cùng 1 attempt.</div>
+    </div>
+
+    <!-- ROW 2 OF FLOW: Steps 6..12 (y = 720..888) — Right-to-Left or Left-to-Right? Let's do Left-to-Right 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 for easiest reading! Connect 5 (ADMITTED) cleanly down to 6! -->
+    <div class="step-card st-teal" style="left: 18px; top: 724px; width: 242px; height: 162px;">
+      <div class="step-top"><span class="step-num">6</span><span class="step-actor">ADMITTED → DB</span></div>
+      <div class="step-desc">Finalize <span class="mono">contract.json</span> và cấp <strong>simulator lease</strong> có token.</div>
+    </div>
+
+    <div class="step-card st-sky" style="left: 282px; top: 724px; width: 248px; height: 162px;">
+      <div class="step-top"><span class="step-num">7</span><span class="step-actor">Worker → SSH/SITL</span></div>
+      <div class="step-desc">SCP contract, SSH chạy runner (<span class="mono">run_id</span>, token). <em>Heartbeat gia hạn task &amp; sim lease.</em></div>
+    </div>
+
+    <div class="step-card st-sky" style="left: 552px; top: 724px; width: 254px; height: 162px;">
+      <div class="step-top"><span class="step-num">8</span><span class="step-actor">PX4 SITL Runner</span></div>
+      <div class="step-desc">Admission lại, bay SITL, ghi &amp; SCP về: <span class="mono">telemetry.jsonl</span>, <span class="mono">events.jsonl</span>, <span class="mono">ground_truth.json</span>, <span class="mono">manifest.json</span>.</div>
+    </div>
+
+    <div class="step-card st-teal" style="left: 828px; top: 724px; width: 234px; height: 162px;">
+      <div class="step-top"><span class="step-num">9</span><span class="step-actor">Finalize Evidence</span></div>
+      <div class="step-desc">Nhả simulator lease, finalize bằng chứng vào CAS và <strong>đọc lại từ CAS</strong>.</div>
+    </div>
+
+    <div class="step-card st-teal" style="left: 1084px; top: 724px; width: 236px; height: 162px;">
+      <div class="step-top"><span class="step-num">10</span><span class="step-actor">Verifier độc lập</span></div>
+      <div class="step-desc">Kiểm contract, policy &amp; bằng chứng CAS → trả <span class="mono">verification.json</span> (<span class="mono">PASS</span>/<span class="mono">FAIL</span>/<span class="mono">NOT_VERIFIED</span>).</div>
+    </div>
+
+    <div class="step-card st-teal" style="left: 1342px; top: 724px; width: 222px; height: 162px;">
+      <div class="step-top"><span class="step-num">11</span><span class="step-actor">Ghi VERIFYING</span></div>
+      <div class="step-desc">Finalize <span class="mono">verification.json</span> &amp; <span class="mono">result.json</span>, <span class="mono">RUNNING → VERIFYING</span>, nhả task lease.</div>
+    </div>
+
+    <div class="step-card st-green" style="left: 1586px; top: 724px; width: 236px; height: 162px;">
+      <div class="step-top"><span class="step-num">12</span><span class="step-actor">F1 &amp; SPA đọc</span></div>
+      <div class="step-desc">F1 kiểm digest &amp; token → chỉ <span class="mono">PASS</span> tới <span class="mono">COMPLETED</span>. SPA gọi <span class="mono">GET /api/experiments/{id}</span>.</div>
+    </div>
+
+    <!-- SVG ARROWS LAYER -->
+    <svg class="arrows-layer" viewBox="0 0 1840 904" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#475569"/>
+        </marker>
+        <marker id="a-ind" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#4F46E5"/>
+        </marker>
+        <marker id="a-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F766E"/>
+        </marker>
+        <marker id="a-vio" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#7C3AED"/>
+        </marker>
+        <marker id="a-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#0284C7"/>
+        </marker>
+        <marker id="a-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="a-amb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#D97706"/>
+        </marker>
+      </defs>
+
+      <!-- ===== DEPLOYMENT ARROWS ===== -->
+      <!-- Laptop CI -> Ollama via SSH tunnel (routed above server cards at y=28? No, server header is y=10..34; route along y=40? Wait: server cards start at y=48, Laptop CI right is x=362, y=72 -> corridor between hosts x=412 -> top y=12? Better: route cleanly at y=230 between API(b=222) and SQLite(t=248), no wait Worker spans y=48..434! Route above host boxes at y=-? No, use gap y=440 below cards inside server? Actually look at top-right: Laptop CI right (362, 62) -> x=412 -> up to y=14? No, host-server title is at x=464..760, empty space at x=780..1530? Too close. Best: put a clean tunnel label between Laptop and Server! Let's route from Laptop (362, 118) -> x=412 -> up to y=462 (the 20px gap between Deployment y=452 and Flow y=472!) -> wait, that goes below everything! Even better: API is y=48..222, SQLite is y=248..434. Laptop Client (362, 320) -> API (468, 136) via x=412! -->
+      <!-- Laptop Client -> API (HTTP/Bearer) -->
+      <path d="M 362 320 L 412 320 L 412 136 L 463 136" fill="none" stroke="#4F46E5" stroke-width="2.5" marker-end="url(#a-ind)"/>
+      <rect x="380" y="210" width="64" height="24" rx="6" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.2"/>
+      <text x="412" y="227" text-anchor="middle" font-size="15" font-weight="700" fill="#3730A3">HTTP</text>
+
+      <!-- Laptop Dev -> Ollama (SSH tunnel) routed cleanly in corridor y=462 -->
+      <path d="M 362 90 L 396 90 L 396 462 L 1828 462 L 1828 110 L 1811 110" fill="none" stroke="#7C3AED" stroke-width="2.4" stroke-dasharray="7,4" marker-end="url(#a-vio)"/>
+      <rect x="940" y="449" width="388" height="26" rx="6" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.2"/>
+      <text x="1134" y="467" text-anchor="middle" font-size="15" font-weight="700" fill="#5B21B6">SSH tunnel (AEROFORGE_OLLAMA_URL)</text>
+
+      <!-- API <-> SQLite WAL + CAS (vertical x=646) -->
+      <path d="M 628 222 L 628 243" fill="none" stroke="#D97706" stroke-width="2.4" marker-end="url(#a-amb)"/>
+      <path d="M 664 248 L 664 227" fill="none" stroke="#D97706" stroke-width="2.4" marker-end="url(#a-amb)"/>
+
+      <!-- Worker/Watchdog <-> SQLite WAL + CAS (horizontal x=824..882 at y=330/356) -->
+      <path d="M 882 326 L 829 326" fill="none" stroke="#0F766E" stroke-width="2.4" marker-end="url(#a-teal)"/>
+      <path d="M 824 358 L 877 358" fill="none" stroke="#0F766E" stroke-width="2.4" marker-end="url(#a-teal)"/>
+
+      <!-- Worker -> Ollama (horizontal x=1328..1384 at y=126) -->
+      <path d="M 1328 116 L 1379 116" fill="none" stroke="#7C3AED" stroke-width="2.4" marker-end="url(#a-vio)"/>
+      <path d="M 1384 146 L 1333 146" fill="none" stroke="#7C3AED" stroke-width="2.4" marker-end="url(#a-vio)"/>
+
+      <!-- Worker <-> SSH / PX4 SITL (horizontal x=1328..1384 at y=316/348) -->
+      <path d="M 1328 312 L 1379 312" fill="none" stroke="#0284C7" stroke-width="2.4" marker-end="url(#a-sky)"/>
+      <path d="M 1384 344 L 1333 344" fill="none" stroke="#0284C7" stroke-width="2.4" marker-end="url(#a-sky)"/>
+
+      <!-- ===== 12-STEP UAV FLOW ARROWS ===== -->
+      <!-- Row 1: 1 -> 2 -> 3 -> 4 -> 5 -> F2 -->
+      <path d="M 292 597 L 319 597" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#a-slate)"/>
+      <path d="M 598 597 L 625 597" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#a-slate)"/>
+      <path d="M 904 597 L 931 597" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#a-slate)"/>
+      <path d="M 1210 597 L 1237 597" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#a-slate)"/>
+      <!-- 5 -> F2 (REJECTED) -->
+      <path d="M 1516 597 L 1543 597" fill="none" stroke="#DC2626" stroke-width="2.5" stroke-dasharray="5,3" marker-end="url(#a-red)"/>
+
+      <!-- 5 (ADMITTED) -> 6 (down from 5 bottom x=1379 -> y=696 -> left to x=139 -> down into 6 top) -->
+      <path d="M 1379 670 L 1379 696 L 139 696 L 139 719" fill="none" stroke="#0F766E" stroke-width="2.6" marker-end="url(#a-teal)"/>
+      <rect x="650" y="683" width="210" height="24" rx="6" fill="#ECFDF5" stroke="#34D399" stroke-width="1.2"/>
+      <text x="755" y="700" text-anchor="middle" font-size="15" font-weight="700" fill="#065F46">Nhánh ADMITTED</text>
+
+      <!-- Row 2: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -->
+      <path d="M 260 805 L 277 805" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#a-slate)"/>
+      <path d="M 530 805 L 547 805" fill="none" stroke="#0284C7" stroke-width="2.5" marker-end="url(#a-sky)"/>
+      <path d="M 806 805 L 823 805" fill="none" stroke="#0284C7" stroke-width="2.5" marker-end="url(#a-sky)"/>
+      <path d="M 1062 805 L 1079 805" fill="none" stroke="#0F766E" stroke-width="2.5" marker-end="url(#a-teal)"/>
+      <path d="M 1320 805 L 1337 805" fill="none" stroke="#0F766E" stroke-width="2.5" marker-end="url(#a-teal)"/>
+      <path d="M 1564 805 L 1581 805" fill="none" stroke="#0F766E" stroke-width="2.5" marker-end="url(#a-teal)"/>
+    </svg>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span>AeroForge · nguồn: docs/KIEN_TRUC.md · 2026-12-08</span>
+    <span>F1: đối chiếu digest <span class="mono">verification.json</span> ↔ <span class="mono">result.json</span> &amp; fencing token · F2: admission rejection trong 1 attempt</span>
+  </div>
+</div>
+</body>
+</html>

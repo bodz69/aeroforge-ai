@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>AeroForge — 01. Kiến trúc dự án (code)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #F8FAFC;
+    color: #0F172A;
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 15px;
+    line-height: 1.35;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    padding: 26px 40px 22px 40px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Header */
+  .header {
+    height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid #E2E8F0;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+  }
+  .title-block { display: flex; flex-direction: column; gap: 4px; }
+  .title-row { display: flex; align-items: center; gap: 14px; }
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 700;
+    color: #0F172A;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 0;
+    font-size: 16px;
+    color: #475569;
+  }
+  .mono {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 15px;
+  }
+  .code-chip {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 15px;
+    background: rgba(15, 23, 42, 0.06);
+    padding: 1px 6px;
+    border-radius: 5px;
+    color: #0F172A;
+  }
+  /* Legend */
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: #FFFFFF;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 10px 18px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 2px solid;
+    flex-shrink: 0;
+  }
+  .sw-entry { background: #EEF2FF; border-color: #6366F1; }
+  .sw-core { background: #F0FDFA; border-color: #0D9488; }
+  .sw-adapter { background: #F0F9FF; border-color: #0284C7; }
+  .sw-input { background: #F1F5F9; border-color: #64748B; }
+  .sw-forbid { background: #FEF2F2; border-color: #EF4444; }
+
+  /* Main Canvas */
+  .canvas {
+    position: relative;
+    width: 1840px;
+    height: 896px;
+    flex-shrink: 0;
+  }
+  .arrows-layer {
+    position: absolute;
+    inset: 0;
+    width: 1840px;
+    height: 896px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  /* Zone containers */
+  .zone {
+    position: absolute;
+    border-radius: 16px;
+    border: 2px solid;
+    z-index: 1;
+  }
+  .zone-label {
+    position: absolute;
+    top: 10px;
+    left: 16px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .zone-entry { background: #F5F7FF; border-color: #A5B4FC; }
+  .zone-entry .zone-label { color: #3730A3; }
+  .zone-core { background: #F0FDFA; border-color: #5EEAD4; }
+  .zone-core .zone-label { color: #0F766E; }
+  .zone-adapter { background: #F0F9FF; border-color: #7DD3FC; }
+  .zone-adapter .zone-label { color: #0369A1; }
+  .zone-input { background: #F8FAFC; border-color: #CBD5E1; }
+  .zone-input .zone-label { color: #334155; }
+  .zone-forbid { background: #FFF5F5; border-color: #FCA5A5; }
+  .zone-forbid .zone-label { color: #B91C1C; }
+
+  /* Module Cards */
+  .card {
+    position: absolute;
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 2px solid;
+    padding: 10px 14px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow: hidden;
+  }
+  .card-entry { border-color: #6366F1; }
+  .card-core { border-color: #0D9488; }
+  .card-adapter { border-color: #0284C7; }
+  .card-input { border-color: #64748B; }
+  .card-forbid { border-color: #EF4444; background: #FFFFFF; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #E2E8F0;
+  }
+  .pkg-name {
+    font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+  }
+  .card-entry .pkg-name { color: #312E81; }
+  .card-core .pkg-name { color: #115E59; }
+  .card-adapter .pkg-name { color: #075985; }
+  .card-input .pkg-name { color: #1E293B; }
+
+  .pkg-role {
+    font-size: 15px;
+    font-weight: 600;
+    color: #64748B;
+  }
+  .card-body {
+    font-size: 15px;
+    color: #334155;
+    line-height: 1.38;
+  }
+  .card-body .mono {
+    color: #0F172A;
+    font-weight: 600;
+  }
+
+  /* Forbidden list */
+  .forbid-list {
+    position: absolute;
+    top: 46px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 10;
+  }
+  .forbid-row {
+    background: #FFFFFF;
+    border: 1.5px solid #FECACA;
+    border-left: 5px solid #EF4444;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 15px;
+    color: #7F1D1D;
+  }
+  .forbid-row .mono {
+    color: #991B1B;
+    font-weight: 700;
+  }
+  .note-box {
+    background: #FFFFFF;
+    border: 1.5px solid #CBD5E1;
+    border-left: 5px solid #0D9488;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 15px;
+    color: #1E293B;
+  }
+
+  /* Footer */
+  .footer {
+    height: 36px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1.5px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    color: #64748B;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="title-block">
+      <div class="title-row">
+        <span class="step-pill">01 / 05</span>
+        <h1>Kiến trúc Dự án (Mã nguồn)</h1>
+      </div>
+      <p class="subtitle">Modular monolith Python 3.12 · phân lớp package, hướng <span class="mono">import</span> hợp lệ, luồng cấu hình JSON và hợp đồng cấm <span class="mono">.importlinter</span></p>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="swatch sw-entry"></span>Giao diện &amp; tiến trình</div>
+      <div class="legend-item"><span class="swatch sw-core"></span>Nghiệp vụ &amp; kiểm chứng</div>
+      <div class="legend-item"><span class="swatch sw-adapter"></span>Adapter &amp; mô phỏng</div>
+      <div class="legend-item"><span class="swatch sw-input"></span>Đầu vào JSON</div>
+      <div class="legend-item">
+        <svg width="36" height="16" viewBox="0 0 36 16">
+          <line x1="2" y1="8" x2="26" y2="8" stroke="#334155" stroke-width="2.5"/>
+          <polygon points="26,3 35,8 26,13" fill="#334155"/>
+        </svg>
+        Import
+      </div>
+      <div class="legend-item">
+        <svg width="36" height="16" viewBox="0 0 36 16">
+          <line x1="2" y1="8" x2="26" y2="8" stroke="#475569" stroke-width="2.5" stroke-dasharray="5,4"/>
+          <polygon points="26,3 35,8 26,13" fill="#475569"/>
+        </svg>
+        HTTP / JSON
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN DIAGRAM CANVAS (1840 x 896) -->
+  <div class="canvas">
+    <!-- LEFT COLUMN: INPUTS & FORBIDDEN CONTRACTS -->
+    <div class="zone zone-input" style="left: 0px; top: 0px; width: 390px; height: 430px;">
+      <div class="zone-label">Đầu vào theo phiên bản (Git)</div>
+    </div>
+
+    <div class="card card-input" style="left: 16px; top: 44px; width: 358px; height: 174px;">
+      <div class="card-head">
+        <span class="pkg-name">contracts/</span>
+        <span class="pkg-role">JSON Schema</span>
+      </div>
+      <div class="card-body">
+        • Schema model &amp; registry: <span class="mono">contracts/model/</span><br>
+        • Role profiles (7 vai trò): <span class="mono">contracts/roles/</span><br>
+        • Hợp đồng thử nghiệm UAV: <span class="mono">experiment.v1.json</span>
+      </div>
+    </div>
+
+    <div class="card card-input" style="left: 16px; top: 236px; width: 358px; height: 178px;">
+      <div class="card-head">
+        <span class="pkg-name">policies/</span>
+        <span class="pkg-role">Policy v1</span>
+      </div>
+      <div class="card-body">
+        • Tool policy: <span class="mono">tools.v1.json</span><br>
+        • Knowledge policy: <span class="mono">knowledge.v1.json</span><br>
+        • Admission UAV: <span class="mono">uav.v1.json</span><br>
+        • Verifier UAV: <span class="mono">uav_verifier.v1.json</span>
+      </div>
+    </div>
+
+    <!-- LEFT BOTTOM: FORBIDDEN CONTRACTS & NOTES -->
+    <div class="zone zone-forbid" style="left: 0px; top: 454px; width: 390px; height: 442px;">
+      <div class="zone-label">3 hợp đồng cấm (.importlinter) &amp; Lưu ý</div>
+      <div class="forbid-list">
+        <div class="forbid-row">
+          <strong>Cấm 1:</strong> <span class="mono">domain</span> ↛ <span class="mono">application</span>, <span class="mono">infrastructure</span>, <span class="mono">api</span>, <span class="mono">workers</span>
+        </div>
+        <div class="forbid-row">
+          <strong>Cấm 2:</strong> <span class="mono">application</span> ↛ <span class="mono">infrastructure</span>, <span class="mono">api</span>
+        </div>
+        <div class="forbid-row">
+          <strong>Cấm 3:</strong> <span class="mono">verification</span> ↛ <span class="mono">uav_runner</span>
+        </div>
+        <div class="note-box">
+          <strong>Hai chiều cấp package:</strong> <span class="mono">application ↔ verification</span> có thật — pipeline gọi verifier; verifier gọi <span class="mono">admission</span> của <span class="mono">application</span>.
+        </div>
+        <div class="note-box">
+          <strong>Lắp ghép adapter:</strong> Các entry point CLI ở gốc package như <span class="mono">code.py</span> và <span class="mono">uav.py</span> nối các adapter.
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT MAIN GRAPH AREA (x = 450..1840) -->
+    <!-- LAYER 1: ENTRY (Giao diện và tiến trình) -->
+    <div class="zone zone-entry" style="left: 460px; top: 0px; width: 1380px; height: 210px;">
+      <div class="zone-label">1. Giao diện và tiến trình</div>
+    </div>
+
+    <div class="card card-entry" style="left: 478px; top: 44px; width: 224px; height: 150px;">
+      <div class="card-head">
+        <span class="pkg-name">ui</span>
+        <span class="pkg-role">SPA</span>
+      </div>
+      <div class="card-body">
+        SPA JavaScript thuần tại <span class="mono">ui/dist/</span>.<br>
+        Đọc task, artifact và dữ liệu UAV qua API.
+      </div>
+    </div>
+
+    <div class="card card-entry" style="left: 774px; top: 44px; width: 286px; height: 150px;">
+      <div class="card-head">
+        <span class="pkg-name">api</span>
+        <span class="pkg-role">HTTP</span>
+      </div>
+      <div class="card-body">
+        HTTP server, xác thực, định tuyến &amp; phục vụ SPA: <span class="mono">server.py</span>, CLI <span class="mono">__main__.py</span>.
+      </div>
+    </div>
+
+    <div class="card card-entry" style="left: 1122px; top: 44px; width: 288px; height: 150px;">
+      <div class="card-head">
+        <span class="pkg-name">ops</span>
+        <span class="pkg-role">Vận hành</span>
+      </div>
+      <div class="card-body">
+        <span class="mono">init</span>, <span class="mono">lifecycle.py</span>, <span class="mono">health.py</span> (watchdog), <span class="mono">backup.py</span>, <span class="mono">retention.py</span>.
+      </div>
+    </div>
+
+    <div class="card card-entry" style="left: 1472px; top: 44px; width: 326px; height: 150px;">
+      <div class="card-head">
+        <span class="pkg-name">workers</span>
+        <span class="pkg-role">Tiến trình nền</span>
+      </div>
+      <div class="card-body">
+        Vòng lặp claim/heartbeat/cancel (<span class="mono">runner.py</span>), handler UAV qua SSH (<span class="mono">uav_experiments.py</span>), SITL nội bộ (<span class="mono">uav.py</span>).
+      </div>
+    </div>
+
+    <!-- LAYER 2: CORE (Nghiệp vụ và kiểm chứng) -->
+    <div class="zone zone-core" style="left: 460px; top: 298px; width: 1380px; height: 264px;">
+      <div class="zone-label">2. Nghiệp vụ và kiểm chứng</div>
+    </div>
+
+    <div class="card card-core" style="left: 478px; top: 344px; width: 474px; height: 202px;">
+      <div class="card-head">
+        <span class="pkg-name">application</span>
+        <span class="pkg-role">Use case &amp; Điều phối</span>
+      </div>
+      <div class="card-body">
+        • Điều phối &amp; task: <span class="mono">orchestrator.py</span>, <span class="mono">tasks.py</span>, <span class="mono">control_plane.py</span><br>
+        • Pipeline UAV: <span class="mono">uav_pipeline.py</span>, <span class="mono">uav_admission.py</span>, <span class="mono">uav_finalization.py</span><br>
+        • AI &amp; tri thức: <span class="mono">model_gateway.py</span>, <span class="mono">tool_gateway.py</span>, <span class="mono">lessons.py</span>
+      </div>
+    </div>
+
+    <div class="card card-core" style="left: 1054px; top: 344px; width: 344px; height: 202px;">
+      <div class="card-head">
+        <span class="pkg-name">verification</span>
+        <span class="pkg-role">Kiểm chứng</span>
+      </div>
+      <div class="card-body">
+        • Verifier UAV &amp; replay: <span class="mono">uav_verifier.py</span>, <span class="mono">__main__.py</span><br>
+        • Property engine: <span class="mono">properties.py</span>, <span class="mono">clamp_properties.py</span>
+      </div>
+    </div>
+
+    <div class="card card-core" style="left: 1474px; top: 344px; width: 324px; height: 202px;">
+      <div class="card-head">
+        <span class="pkg-name">domain</span>
+        <span class="pkg-role">Mô hình lõi</span>
+      </div>
+      <div class="card-body">
+        • FSM &amp; lease: <span class="mono">task.py</span><br>
+        • Kiểu dữ liệu lõi: <span class="mono">uav.py</span>, <span class="mono">artifact.py</span>, <span class="mono">knowledge.py</span>, <span class="mono">model.py</span>, <span class="mono">tools.py</span>
+      </div>
+    </div>
+
+    <!-- LAYER 3: ADAPTERS (Adapter và tiến trình mô phỏng) -->
+    <div class="zone zone-adapter" style="left: 460px; top: 646px; width: 1380px; height: 250px;">
+      <div class="zone-label">3. Adapter và tiến trình mô phỏng</div>
+    </div>
+
+    <div class="card card-adapter" style="left: 478px; top: 692px; width: 650px; height: 186px;">
+      <div class="card-head">
+        <span class="pkg-name">infrastructure</span>
+        <span class="pkg-role">Lưu trữ, Model, Sandbox, SSH</span>
+      </div>
+      <div class="card-body">
+        • Repository &amp; migration SQLite: <span class="mono">db/</span><br>
+        • Lưu trữ nội dung theo SHA-256 (CAS): <span class="mono">artifacts/cas.py</span><br>
+        • Adapter Ollama: <span class="mono">model_gateway/ollama.py</span><br>
+        • Thực thi cô lập &amp; từ xa: <span class="mono">sandbox/</span>, <span class="mono">ssh_remote_executor.py</span>
+      </div>
+    </div>
+
+    <div class="card card-adapter" style="left: 1188px; top: 692px; width: 610px; height: 186px;">
+      <div class="card-head">
+        <span class="pkg-name">uav_runner</span>
+        <span class="pkg-role">Mô phỏng PX4 SITL (không bay thật)</span>
+      </div>
+      <div class="card-body">
+        • Chạy container Docker/PX4 SITL: <span class="mono">docker.py</span>, <span class="mono">runner.py</span><br>
+        • Điều phối bay qua MAVSDK: <span class="mono">flight.py</span><br>
+        • Ghi và finalize bằng chứng: <span class="mono">evidence.py</span>
+      </div>
+    </div>
+
+    <!-- SVG ARROWS LAYER (All paths mathematically routed in corridors, zero text crossing) -->
+    <svg class="arrows-layer" viewBox="0 0 1840 896" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#4F46E5"/>
+        </marker>
+        <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F766E"/>
+        </marker>
+        <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#0284C7"/>
+        </marker>
+        <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#475569"/>
+        </marker>
+      </defs>
+
+      <!-- ===== 1. ENTRY INTERNAL ARROWS ===== -->
+      <!-- ui -.-> api (HTTP) -->
+      <path d="M 702 118 L 769 118" fill="none" stroke="#475569" stroke-width="2.4" stroke-dasharray="6,4" marker-end="url(#arr-slate)"/>
+      <rect x="708" y="88" width="56" height="22" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="736" y="104" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#334155">HTTP</text>
+
+      <!-- api --> ops -->
+      <path d="M 1060 118 L 1117 118" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+      <!-- workers --> ops -->
+      <path d="M 1472 118 L 1415 118" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+
+      <!-- ===== 2. ENTRY -> CORE & ADAPTERS (Corridor A: y = 216..288) ===== -->
+      <!-- api (x=774..1060, b=194) -> application (x=478..952, t=344) -->
+      <path d="M 852 194 L 852 339" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+
+      <!-- api -> domain (x=1474..1822, t=344): corridor y=224 -->
+      <path d="M 960 194 L 960 224 L 1540 224 L 1540 339" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+
+      <!-- api -> infrastructure (x=478..1128, l=478): corridor y=244 -> left gutter x=436 -> into infra left -->
+      <path d="M 804 194 L 804 244 L 436 244 L 436 742 L 473 742" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+
+      <!-- ops (x=1122..1410, b=194) -> application: corridor y=260 -->
+      <path d="M 1220 194 L 1220 260 L 902 260 L 902 339" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+
+      <!-- ops -> infrastructure: corridor y=276 -> left gutter x=422 -> into infra left -->
+      <path d="M 1164 194 L 1164 276 L 422 276 L 422 796 L 473 796" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+
+      <!-- workers (x=1472..1822, b=194) -> application: corridor y=240 (wait: api->domain is 224, ops->app is 260, so y=242 from x=1500 to x=930!) -->
+      <path d="M 1502 194 L 1502 242 L 932 242 L 932 339" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+
+      <!-- workers -> domain: straight down x=1650 -->
+      <path d="M 1650 194 L 1650 339" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+
+      <!-- workers -> infrastructure: right gutter x=1814 -> Corridor B y=580 -> down to infra top x=1060 -->
+      <path d="M 1744 194 L 1744 224 L 1814 224 L 1814 580 L 1060 580 L 1060 687" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+
+      <!-- workers -> uav_runner: right gutter x=1828 -> into uav_runner right edge x=1798 -->
+      <path d="M 1776 194 L 1776 264 L 1828 264 L 1828 785 L 1803 785" fill="none" stroke="#4F46E5" stroke-width="2.4" marker-end="url(#arr-indigo)"/>
+
+      <!-- ===== 3. CORE INTERNAL ARROWS ===== -->
+      <!-- application (x=478..952) -> verification (x=1054..1398) -->
+      <path d="M 952 414 L 1049 414" fill="none" stroke="#0F766E" stroke-width="2.6" marker-end="url(#arr-teal)"/>
+
+      <!-- verification -> application (admission) -->
+      <path d="M 1054 472 L 957 472" fill="none" stroke="#0F766E" stroke-width="2.6" marker-end="url(#arr-teal)"/>
+      <rect x="957" y="482" width="92" height="24" rx="6" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1.2"/>
+      <text x="1003" y="499" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#0F766E">admission</text>
+
+      <!-- verification -> domain (x=1474..1822) -->
+      <path d="M 1398 442 L 1469 442" fill="none" stroke="#0F766E" stroke-width="2.6" marker-end="url(#arr-teal)"/>
+
+      <!-- application -> domain (overhead inside Core zone at y=318, clear of zone label on left!) -->
+      <path d="M 880 344 L 880 318 L 1510 318 L 1510 339" fill="none" stroke="#0F766E" stroke-width="2.6" marker-end="url(#arr-teal)"/>
+
+      <!-- ===== 4. ADAPTERS -> CORE (Corridor B: y = 574..638) ===== -->
+      <!-- infrastructure (x=478..1128, t=692) -> application (x=478..952, b=546): straight up x=680 -->
+      <path d="M 680 692 L 680 551" fill="none" stroke="#0284C7" stroke-width="2.4" marker-end="url(#arr-sky)"/>
+
+      <!-- infrastructure -> domain (x=1474..1822, b=546): up x=995 -> y=604 -> right to x=1560 -> up into domain -->
+      <path d="M 995 692 L 995 604 L 1560 604 L 1560 551" fill="none" stroke="#0284C7" stroke-width="2.4" marker-end="url(#arr-sky)"/>
+
+      <!-- uav_runner (x=1188..1822, t=692) -> application: up x=1320 -> y=624 -> left to x=805 -> up into application -->
+      <path d="M 1320 692 L 1320 624 L 805 624 L 805 551" fill="none" stroke="#0284C7" stroke-width="2.4" marker-end="url(#arr-sky)"/>
+
+      <!-- uav_runner -> domain: straight up x=1680 -->
+      <path d="M 1680 692 L 1680 551" fill="none" stroke="#0284C7" stroke-width="2.4" marker-end="url(#arr-sky)"/>
+
+      <!-- ===== 5. INPUTS (contracts/, policies/) -.-> CORE ===== -->
+      <!-- contracts/ (r=374, y=130) -.-> application (l=478, y=384) via x=406 -->
+      <path d="M 374 130 L 406 130 L 406 384 L 473 384" fill="none" stroke="#475569" stroke-width="2.4" stroke-dasharray="6,4" marker-end="url(#arr-slate)"/>
+
+      <!-- policies/ (r=374, y=325) -.-> application (l=478, y=428) via x=394 -->
+      <path d="M 374 325 L 394 325 L 394 428 L 473 428" fill="none" stroke="#475569" stroke-width="2.4" stroke-dasharray="6,4" marker-end="url(#arr-slate)"/>
+
+      <!-- policies/ (r=374, y=350) -.-> verification (x=1054..1398, b=546): via x=406 down to y=566 -> right to x=1225 -> up into verification -->
+      <path d="M 374 350 L 406 350 L 406 566 L 1225 566 L 1225 551" fill="none" stroke="#475569" stroke-width="2.4" stroke-dasharray="6,4" marker-end="url(#arr-slate)"/>
+    </svg>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span>AeroForge · nguồn: docs/KIEN_TRUC.md · 2026-12-08</span>
+    <span>Ảnh chụp mã nguồn <span class="mono">e5dac4e</span> · Phạm vi UAV chỉ gồm mô phỏng · <span class="mono">ADR-002</span> · <span class="mono">ADR-010</span></span>
+  </div>
+</div>
+</body>
+</html>
