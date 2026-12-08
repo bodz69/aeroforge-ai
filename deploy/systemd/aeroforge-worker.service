@@ -1,11 +1,12 @@
 [Unit]
 Description=AeroForge task worker
+After=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/aeroforge
-EnvironmentFile=-%h/.config/aeroforge/worker.env
-ExecStart=%h/aeroforge/.venv/bin/python -m aeroforge.workers.runner
+WorkingDirectory=/opt/aeroforge/app
+EnvironmentFile=%h/.config/aeroforge/worker.env
+ExecStart=/opt/aeroforge/venv/bin/python -m aeroforge.workers.runner
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=15s

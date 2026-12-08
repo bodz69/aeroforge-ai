@@ -237,3 +237,23 @@ def test_locked_claim_times_out_and_worker_retries(data):
             stop.set()
             thread.join(5)
     assert not thread.is_alive() and not errors
+
+
+def test_ops_init_creates_migrated_database_idempotently(tmp_path):
+    import subprocess
+    import sys
+
+    from aeroforge.infrastructure.db import LATEST_SCHEMA_VERSION
+
+    data_dir = tmp_path / "fresh"
+    for _ in range(2):
+        out = subprocess.run(
+            [sys.executable, "-m", "aeroforge.ops", "init", "--data-dir", str(data_dir)],
+            check=True, capture_output=True, text=True,
+        )
+        assert f'"schema_version": {LATEST_SCHEMA_VERSION}' in out.stdout
+    health = subprocess.run(
+        [sys.executable, "-m", "aeroforge.ops", "health", "--data-dir", str(data_dir)],
+        capture_output=True, text=True,
+    )
+    assert health.returncode == 0, health.stderr

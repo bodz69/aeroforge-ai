@@ -3,8 +3,6 @@ Description=AeroForge health check and lease reaper
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/aeroforge
-EnvironmentFile=-%h/.config/aeroforge/worker.env
-ExecStart=%h/aeroforge/.venv/bin/python -m aeroforge.ops watchdog --once
-Restart=on-failure
-RestartSec=10s
+WorkingDirectory=/opt/aeroforge/app
+EnvironmentFile=%h/.config/aeroforge/worker.env
+ExecStart=/opt/aeroforge/venv/bin/python -m aeroforge.ops watchdog --once
