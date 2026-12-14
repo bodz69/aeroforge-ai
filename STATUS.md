@@ -29,3 +29,9 @@ SITL repeatability 2026-12-08: 9 real AI->SITL->verifier E2E runs. Batch 1: 2/3 
 - Soak 2 (13 experiments through the service worker): 12/12 safe goals COMPLETED/PASS, unsafe goal REJECTED. Found: rejection was retried to DEAD_LETTER. Fixed (F2: rejection -> FAILED same attempt); re-run: FAILED/REJECTED in 1 attempt.
 - Test-blind reviewer eval (40 cases): qwen3-coder misses 20/20, qwen3.5+thinking misses 10/20 with 0-1/20 false reject. Default reviewer now reviewer_qwen35_think (owner decision); holdout v2 0/30 false PASS, 0/30 false FAIL. See ADR-013.
 - Licenses: mavsdk BSD-3-Clause confirmed; PX4 image dpkg SBOM in docs/sbom/.
+
+## 2026-12-15: run on the shared server with a private Ollama
+- The host's ollama.service was stopped and both GPUs were busy with another project's QLoRA training (~5 GB used and 100% utilization on each).
+- Added aeroforge-ollama.service (user unit, port 11436, read-only model store, flash attention + q8_0 KV + spread). qwen3.5 loaded 100% on GPU (7.0 GB across 2 GPUs) at 28 tok/s.
+- Admission check (qwen3.5 producer): unsafe goal REJECTED (range) -> FAILED in 1 attempt, 10 s.
+- E2E code_change, qwen3.5 producer + reviewer_qwen35_think, property suite as gate: PASS (tests passed, reviewer APPROVE; model calls 15 s / 17 s / 35 s). Independently re-verified: patch applied to a clean clone passes the suite on seeds 0/1/99 x 2000 examples plus edge cases.

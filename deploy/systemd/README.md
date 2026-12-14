@@ -37,3 +37,14 @@ cp deploy/systemd/aeroforge-worker.service deploy/systemd/aeroforge-watchdog.{se
 systemctl --user daemon-reload
 systemctl --user enable --now aeroforge-worker.service aeroforge-watchdog.timer
 ```
+
+## Private Ollama on a shared GPU server (aeroforge-ollama.service)
+
+When the host's system `ollama.service` is stopped or shared, AeroForge runs its own Ollama as a user
+unit, without sudo: `127.0.0.1:11436`, reading the existing model store read-only
+(`OLLAMA_MODELS=/usr/share/ollama/.ollama/models`, `OLLAMA_NOPRUNE=1`). Flash attention, q8_0 KV cache
+and `OLLAMA_SCHED_SPREAD=1` let qwen3.5 (7.0 GB at 32k context) spread across two partly used GPUs.
+Set `AEROFORGE_OLLAMA_URL=http://127.0.0.1:11436` in `worker.env`.
+
+    cp deploy/systemd/aeroforge-ollama.service ~/.config/systemd/user/
+    systemctl --user daemon-reload && systemctl --user enable --now aeroforge-ollama
