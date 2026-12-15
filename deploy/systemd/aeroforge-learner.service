@@ -6,7 +6,9 @@ After=network-online.target
 Type=simple
 WorkingDirectory=/opt/aeroforge/app
 EnvironmentFile=%h/.config/aeroforge/worker.env
-ExecStart=/opt/aeroforge/venv/bin/python -m aeroforge.learning run --data-dir /opt/aeroforge/data --research-root /opt/aeroforge/research --budget-per-day 200 --flight-every 5 --eval-every 300
+# --min-free-vram-mb 0: run on CPU when GPU 1 is held by another tenant; the guard moves the model to GPU when it frees.
+# Without it the learner deadlocks after an OOM restart of Ollama (model unloaded, GPU busy).
+ExecStart=/opt/aeroforge/venv/bin/python -m aeroforge.learning run --data-dir /opt/aeroforge/data --research-root /opt/aeroforge/research --budget-per-day 200 --flight-every 5 --eval-every 300 --min-free-vram-mb 0
 Restart=always
 RestartSec=5s
 TimeoutStopSec=7min
