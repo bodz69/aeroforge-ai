@@ -438,7 +438,7 @@
           h("span", { className: "check-mark", "aria-hidden": "true" }, ok ? "✓" : "✗"),
           h("span", { className: "check-name", title: c?.name || "" }, checkLabel(c?.name))
         ]),
-        h("span", { className: "check-detail mono" }, c?.detail || "—")
+        h("span", { className: "check-detail mono", title: c?.detail || "" }, c?.detail || "—")
       ]);
     }));
   }

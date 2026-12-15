@@ -221,7 +221,7 @@ body {
 .check-fail { border-color: rgba(239, 68, 68, 0.35); }
 .check-fail .check-mark { background: rgba(239, 68, 68, 0.2); color: var(--red-soft); }
 .check-name { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.check-detail { color: var(--text-secondary); font-size: 11px; white-space: nowrap; }
+.check-detail { color: var(--text-secondary); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 55%; text-align: right; }
 
 /* 4. LEVEL & SKILLS */
 .level-overview {
