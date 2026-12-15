@@ -26,8 +26,11 @@ def _gust(previous: float, dt: float, sigma: float, rng: Random) -> float:
     return decay * previous + sigma * math.sqrt(1 - decay**2) * rng.gauss(0, 1)
 
 
-def simulate(route: list[Row] | Row, inputs: Row, disturbance: Disturbance | None = None) -> str:
+def simulate(route: list[Row] | Row, inputs: Row, disturbance: Disturbance | None = None,
+             leg_lag_s: float = 0.) -> str:
     """Return CSV, clipping steps at each waypoint, touchdown and battery exhaustion."""
+    if not math.isfinite(leg_lag_s) or leg_lag_s < 0:
+        raise ValueError("Invalid leg lag")
     waypoints = route["waypoints"] if isinstance(route, dict) else route
     uav, wind = inputs["uav"], model.wind_vector(inputs)
     airspeed, power = uav["cruise_airspeed_mps"], model.cruise_power(uav)
@@ -43,10 +46,12 @@ def simulate(route: list[Row] | Row, inputs: Row, disturbance: Disturbance | Non
     writer = csv.writer(stream, lineterminator="\n")
     writer.writerow(("t_s", "north_m", "east_m", "alt_m", "soc_wh", "soc_pct", "mode", "ground_speed_mps"))
 
+    lag = leg_lag_s
     while True:
         # A tiny residual after an exact multiple of DT must not create duplicate timestamps.
         while targets and math.dist(targets[-1], position) < 1e-10:
             position = targets.pop()
+            lag = leg_lag_s
         if charge <= 0 or (not targets and altitude <= 0):
             mode = "DEPLETED" if charge <= 0 else "LANDED"
             writer.writerow((time, *position, altitude, charge, 100 * charge / capacity, mode, 0))
@@ -55,7 +60,9 @@ def simulate(route: list[Row] | Row, inputs: Row, disturbance: Disturbance | Non
         if disturbance:
             draw *= max(0., 1 + rng.gauss(0, disturbance.power_sigma_frac))
         speed = 0.0
-        if targets:
+        if targets and lag:
+            remaining = lag
+        elif targets:
             goal = targets[-1]
             length = math.dist(position, goal)
             unit = ((goal[0] - position[0]) / length, (goal[1] - position[1]) / length)
@@ -67,7 +74,9 @@ def simulate(route: list[Row] | Row, inputs: Row, disturbance: Disturbance | Non
         writer.writerow((time, *position, altitude, charge, 100 * charge / capacity, mode, speed))
         battery_time = charge * 3600 / draw if draw else math.inf
         dt = min(DT, remaining, battery_time)
-        if targets:
+        if targets and lag:
+            lag -= dt
+        elif targets:
             position = goal if dt == remaining else (
                 position[0] + dt * speed * unit[0], position[1] + dt * speed * unit[1],
             )
@@ -97,3 +106,48 @@ def robustness(route: Row | list[Row], inputs: Row, n: int = 20, seed: int = 0) 
             continue
         successes += verify(log, inputs, target)["verdict"] == "PASS"
     return successes / n
+
+
+def simulate_delivery(route: Row, inputs: Row, leg_lag_s: float = model.DELIVERY_LAG_S) -> str:
+    """Sample each phase from its starting state, including touchdown before any refill."""
+    uav = inputs["uav"]
+    capacity = uav["battery_wh"]
+    charge = capacity * uav["soc_pct"] / 100
+    position, altitude = model.point(inputs["depot"]), uav["alt_m"]
+    time = 0.
+    stream = StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(("t_s", "north_m", "east_m", "alt_m", "soc_wh", "soc_pct", "mode", "ground_speed_mps", "event"))
+
+    for phase in model.delivery_phases(route, inputs, leg_lag_s):
+        if charge <= 0:
+            break
+        duration = phase.seconds
+        speed = math.dist(position, phase.end) / duration
+        battery_time = charge * 3600 / phase.power_w if phase.power_w else math.inf
+        run = min(duration, battery_time)
+        delta = capacity - charge if phase.mode == "CHARGE" else -phase.power_w * duration / 3600
+        # The next phase owns the boundary sample. Record an event once, at service start.
+        for i in range(math.ceil(run / DT)):
+            elapsed = i * DT
+            if time + elapsed >= time + run:
+                break
+            fraction = elapsed / duration
+            n, e = (a + fraction * (b - a) for a, b in zip(position, phase.end, strict=True))
+            alt = altitude + fraction * (phase.alt_m - altitude)
+            wh = charge + fraction * delta
+            writer.writerow((time + elapsed, n, e, alt, wh, 100 * wh / capacity,
+                             phase.mode, speed, phase.event if i == 0 else ""))
+        time += run
+        if run == battery_time:
+            fraction = run / duration
+            position = (position[0] + fraction * (phase.end[0] - position[0]),
+                        position[1] + fraction * (phase.end[1] - position[1]))
+            altitude += fraction * (phase.alt_m - altitude)
+            charge = 0.
+            break
+        position, altitude = phase.end, phase.alt_m
+        charge = capacity if phase.mode == "CHARGE" else charge + delta
+    mode = "LANDED" if charge > 0 else "DEPLETED"
+    writer.writerow((time, *position, altitude, charge, 100 * charge / capacity, mode, 0, ""))
+    return stream.getvalue()

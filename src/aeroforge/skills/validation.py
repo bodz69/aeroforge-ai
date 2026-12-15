@@ -17,7 +17,7 @@ from aeroforge.application.slice import canonical_json, sha256
 from aeroforge.research.taskbank import BANK, Row
 from aeroforge.skills import bank, registry
 from aeroforge.skills.base import Skill
-from aeroforge.twin.sim import simulate
+from aeroforge.twin.sim import simulate, simulate_delivery
 from aeroforge.twin.verify import verify
 
 SEED = 20261216
@@ -85,8 +85,12 @@ def _bytes(rows: list[Row]) -> bytes:
     return "".join(json.dumps(r, ensure_ascii=False, allow_nan=False) + "\n" for r in rows).encode()
 
 
+# Seeds of the run in progress; holdout may use a fresh seed when earlier holdout rows were seen during development.
+_seeds: dict[str, int] = {}
+
+
 def _determinism(skill: Skill, banks: Banks) -> tuple[bool, object]:
-    changed = [s for s, rows in banks.items() if _bytes(rows) != _bytes(skill.generate(s, SEED))]
+    changed = [s for s, rows in banks.items() if _bytes(rows) != _bytes(skill.generate(s, _seeds.get(s, SEED)))]
     return not changed, {"changed": changed}
 
 
@@ -96,9 +100,12 @@ def _parity(row: Row) -> bool:
         # Plan prompts also contain ordinals, polygon sizes and distances converted to km.
         ref = row["reference"]
         return all(ref[k] is None or ref[k] % 2 == odd for k in ("takeoff_alt_m", "cruise_speed_mps"))
-    if row["skill"] == "charge":
+    if row["skill"] in ("charge", "delivery_route"):
         data = row["input"]
-        for part in [data["uav"], data["wind"], *data["stations"], *data["zones"]]:
+        parts = [data, data["uav"], data["wind"], *data["stations"], *data["zones"]]
+        if row["skill"] == "delivery_route":
+            parts.extend([data["depot"], *data["drops"]])
+        for part in parts:
             if any(v % 2 != odd for v in part.values() if type(v) in (int, float)):
                 return False
     return all(int(n) % 2 == odd for n in re.findall(r"\d+", row["goal"]))
@@ -171,10 +178,13 @@ def _twin(skill: Skill, banks: Banks) -> tuple[bool, object]:
     for rows in banks.values():
         for row in rows:
             ref = _reference(row)
-            if ref["decision"] in ("LAND_NOW", "REFUSE"):
+            if ref["decision"] in ("LAND_NOW", "INFEASIBLE", "REFUSE"):
                 continue
-            log = simulate(ref["waypoints"], row["input"])
-            failures += verify(log, row["input"], ref["station_id"])["verdict"] != "PASS"
+            if ref["decision"] == "DELIVER":
+                log = simulate_delivery(ref, row["input"])
+            else:
+                log = simulate(ref["waypoints"], row["input"])
+            failures += verify(log, row["input"], ref.get("station_id"))["verdict"] != "PASS"
             replays += 1
     return replays > 0 and failures == 0, {"replays": replays, "failures": failures}
 
@@ -185,11 +195,15 @@ _CHECKS: dict[str, Callable[[Skill, Banks], tuple[bool, object]]] = {
 }
 
 
-def _run(skill: Skill) -> tuple[Row, Banks]:
+def _run(skill: Skill, holdout_seed: int | None = None) -> tuple[Row, Banks]:
     banks: Banks = {}
     checks = []
+    _seeds.clear()
+    _seeds.update({s: SEED for s in _SPLITS})
+    if holdout_seed is not None:
+        _seeds["holdout"] = holdout_seed
     try:
-        banks = {s: skill.generate(s, SEED) for s in _SPLITS}
+        banks = {s: skill.generate(s, _seeds[s]) for s in _SPLITS}
     except Exception as exc:
         generation_error = f"{type(exc).__name__}: {exc}"
     for name, check in _CHECKS.items():
@@ -199,7 +213,10 @@ def _run(skill: Skill) -> tuple[Row, Banks]:
         except Exception as exc:
             ok, value = False, f"{type(exc).__name__}: {exc}"
         checks.append({"name": name, "ok": ok, "value": value})
-    return {"skill": skill.name, "seed": SEED, "passed": all(c["ok"] for c in checks), "checks": checks}, banks
+    report: Row = {"skill": skill.name, "seed": SEED, "passed": all(c["ok"] for c in checks), "checks": checks}
+    if holdout_seed is not None:
+        report["holdout_seed"] = holdout_seed
+    return report, banks
 
 
 def _write(path: Path, data: Row) -> None:
@@ -207,23 +224,25 @@ def _write(path: Path, data: Row) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def validate(skill: Skill | str, *, write: bool = False) -> Row:
+def validate(skill: Skill | str, *, write: bool = False, holdout_seed: int | None = None) -> Row:
     candidate = resolve(skill)
-    report, _ = _run(candidate)
+    report, _ = _run(candidate, holdout_seed)
     if write:
         _write(BANK / candidate.name / "VALIDATION.json", report)
     return report
 
 
-def freeze(skill: Skill | str) -> Row:
+def freeze(skill: Skill | str, *, holdout_seed: int | None = None) -> Row:
     """Write only the exact dev and holdout bytes that passed the gate."""
     candidate = resolve(skill)
-    report, banks = _run(candidate)
+    report, banks = _run(candidate, holdout_seed)
     if not report["passed"]:
         return report
     directory = BANK / candidate.name
     directory.mkdir(parents=True, exist_ok=True)
     manifest: Row = {"seed": SEED, "sha256": {}, "sizes": {}, "frozen_at": datetime.now(UTC).date().isoformat()}
+    if holdout_seed is not None:
+        manifest["holdout_seed"] = holdout_seed
     for split in ("dev", "holdout"):
         filename = f"{split}_v1.jsonl"
         data = _bytes(banks[split])

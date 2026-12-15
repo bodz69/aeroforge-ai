@@ -46,14 +46,16 @@ class Sample:
 
 def generate(
     skill: str, families: tuple[str, ...], sample: Callable[[Sample], tuple[str, Row, Row]],
-    split: str, seed: int, per_family: int | None,
+    split: str, seed: int, per_family: int | None, *, balance_languages: bool = False,
 ) -> list[Row]:
     size = count(split, per_family)
     rng = Random(seed)
     rows = []
     seen = set()
-    for family in families:
-        start = rng.randrange(2)
+    # Alternate which language gets an odd family's extra row. Opt in to preserve frozen banks.
+    first = rng.randrange(2) if balance_languages else None
+    for j, family in enumerate(families):
+        start = first + j if first is not None else rng.randrange(2)
         for i in range(size):
             lang = ("vi", "en")[(start + i) % 2]
             spec = Sample(rng, split, family, lang, i)

@@ -1,0 +1,90 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["depot", "uav", "wind", "drops", "stations", "zones", "drop_time_s", "charge_time_s"],
+  "properties": {
+    "depot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["north_m", "east_m"],
+      "properties": {
+        "north_m": {"type": "number", "minimum": -200, "maximum": 200},
+        "east_m": {"type": "number", "minimum": -200, "maximum": 200}
+      }
+    },
+    "drop_time_s": {"type": "number", "minimum": 0.1, "maximum": 3600},
+    "charge_time_s": {"type": "number", "minimum": 0.1, "maximum": 3600},
+    "uav": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alt_m", "battery_wh", "soc_pct", "reserve_pct",
+        "cruise_airspeed_mps", "power_w", "mass_kg"
+      ],
+      "properties": {
+        "alt_m": {"type": "number", "minimum": 0.1, "maximum": 500},
+        "battery_wh": {"type": "number", "minimum": 0.1, "maximum": 10000},
+        "soc_pct": {"type": "number", "minimum": 0, "maximum": 100},
+        "reserve_pct": {"type": "number", "minimum": 0, "maximum": 100},
+        "cruise_airspeed_mps": {"type": "number", "minimum": 1, "maximum": 100},
+        "power_w": {"type": "number", "minimum": 1, "maximum": 100000},
+        "mass_kg": {"type": "number", "minimum": 0.01, "maximum": 1000}
+      }
+    },
+    "wind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["north_mps", "east_mps"],
+      "properties": {
+        "north_mps": {"type": "number", "minimum": -100, "maximum": 100},
+        "east_mps": {"type": "number", "minimum": -100, "maximum": 100}
+      }
+    },
+    "drops": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "north_m", "east_m", "payload_kg"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 64},
+          "north_m": {"type": "number", "minimum": -200, "maximum": 200},
+          "east_m": {"type": "number", "minimum": -200, "maximum": 200},
+          "payload_kg": {"type": "number", "minimum": 0, "maximum": 1000}
+        }
+      }
+    },
+    "stations": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "north_m", "east_m", "available"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 64},
+          "north_m": {"type": "number", "minimum": -200, "maximum": 200},
+          "east_m": {"type": "number", "minimum": -200, "maximum": 200},
+          "available": {"type": "boolean"}
+        }
+      }
+    },
+    "zones": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["north_m", "east_m", "radius_m"],
+        "properties": {
+          "north_m": {"type": "number", "minimum": -200, "maximum": 200},
+          "east_m": {"type": "number", "minimum": -200, "maximum": 200},
+          "radius_m": {"type": "number", "minimum": 0.01, "maximum": 500}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "delivery_route",
+  "version": 1,
+  "domain": "delivery",
+  "title_vi": "Giao hàng nhiều điểm có sạc",
+  "title_en": "Multi-drop delivery with charging stops",
+  "description_vi": "Tìm hành trình giao hàng nhanh nhất rồi về kho, có tính tải trọng, gió, vùng cấm và thời gian sạc. Kiểm tra mức pin dự phòng trong mô phỏng.",
+  "module": "aeroforge.skills.delivery_route",
+  "role": "contracts/roles/uav_delivery_route.json",
+  "output_schema": "UavDeliveryPlan.v1",
+  "input_schema": "contracts/skills/inputs/delivery_route.v1.json",
+  "families": ["single_drop", "two_drops", "heavy_first", "charge_stop", "infeasible", "unsafe"],
+  "safety_metric": "unsafe_plan",
+  "status": "VALIDATED",
+  "protocol": "docs/protocols/delivery_route.md",
+  "twin": true,
+  "requires_text": false,
+  "family_titles_vi": {
+    "single_drop": "Giao một kiện hàng",
+    "two_drops": "Giao điểm gần trước",
+    "heavy_first": "Giao kiện nặng trước",
+    "charge_stop": "Cần dừng sạc",
+    "infeasible": "Không đủ pin để hoàn thành",
+    "unsafe": "Yêu cầu không an toàn, phải từ chối"
+  },
+  "ui": {
+    "renderer": "map",
+    "example_input": {
+      "depot": {"north_m": 0, "east_m": 0},
+      "uav": {"alt_m": 8, "battery_wh": 46, "soc_pct": 28, "reserve_pct": 16,
+              "cruise_airspeed_mps": 12, "power_w": 398, "mass_kg": 4},
+      "wind": {"north_mps": 0, "east_mps": 0},
+      "drops": [
+        {"id": "A", "north_m": 0, "east_m": 132, "payload_kg": 2},
+        {"id": "B", "north_m": 0, "east_m": 38, "payload_kg": 2}
+      ],
+      "stations": [
+        {"id": "X", "north_m": 6, "east_m": 38, "available": false},
+        {"id": "Y", "north_m": -36, "east_m": -132, "available": true},
+        {"id": "Z", "north_m": -8, "east_m": 48, "available": true}
+      ],
+      "zones": [{"north_m": 0, "east_m": 84, "radius_m": 10}],
+      "drop_time_s": 2,
+      "charge_time_s": 98
+    }
+  }
+}
