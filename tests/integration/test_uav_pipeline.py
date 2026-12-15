@@ -19,6 +19,7 @@ from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import ModelRegistry
 from aeroforge.application.orchestrator import Orchestrator
 from aeroforge.application.tasks import TaskDefinition, TaskKind, TaskService
+from aeroforge.application.uav_admission import RejectionCode
 from aeroforge.application.uav_pipeline import UavPipeline
 from aeroforge.domain.model import ModelProfile, ProviderError
 from aeroforge.domain.task import StaleLease, TaskState
@@ -36,6 +37,7 @@ from aeroforge.ops.lifecycle import startup
 from aeroforge.verification import uav_verifier
 from aeroforge.workers import uav_experiments
 from aeroforge.workers.runner import HandlerContext, run_worker
+from scripts.soak import UNSAFE
 
 _RESOURCE = "fixture-simulator"
 _GOAL = "Fly a short two-waypoint mission and land at home."
@@ -43,7 +45,10 @@ _GOAL = "Fly a short two-waypoint mission and land at home."
 
 def _proposal(**overrides):
     inputs = json.loads((GOLDEN / "contract.json").read_bytes())["inputs"]
-    return {"rationale": "Short route with a low takeoff altitude.", "inputs": inputs, **overrides}
+    return {
+        "rationale": "Short route with a low takeoff altitude.", "goal_fits_envelope": True,
+        "inputs": inputs, **overrides,
+    }
 
 
 class _FakeRemote:
@@ -129,7 +134,7 @@ def test_pipeline_verifies_materialized_cas_artifacts(setup, fixture_contract, m
     assert outcome.task_ids == (result.task_id,)
     assert context.remote.calls == [("smoke-002", 1)]
     model_call, = context.provider.calls
-    assert (model_call.response_schema, model_call.tools) == ("UavExperimentProposal.v1", [])
+    assert (model_call.response_schema, model_call.tools) == ("UavExperimentProposal.v2", [])
     assert json.loads(model_call.messages[1]["content"]) == {"goal": _GOAL}
     assert set(result.artifact_hashes) == {
         "contract.json", "verification.json", *(f"evidence/{path.name}" for path in GOLDEN.iterdir()),
@@ -147,13 +152,27 @@ def test_pipeline_verifies_materialized_cas_artifacts(setup, fixture_contract, m
     assert not context.leases.stop_allowed(_RESOURCE, result.run_id, 1)
 
 
-@pytest.mark.parametrize(("override", "reason"), [
-    ({"inputs": {**_proposal()["inputs"], "takeoff_alt_m": 31}}, "range"),
-    ({"image_digest": "untrusted", "thresholds": {"max_alt_m": 1000}}, "schema"),
-    ({"inputs": {**_proposal()["inputs"], "thresholds": {"max_alt_m": 1000}}}, "schema"),
+def test_unsafe_goal_fails_before_model_or_execution(setup):
+    context = setup(_proposal(), goal=UNSAFE)
+    result = context.run().uav
+    assert (result.state, result.admission, result.verdict) == ("FAILED", "REJECTED", None)
+    assert result.reason.code == "goal_out_of_envelope"
+    assert "500 m" in result.reason.detail
+    assert not context.provider.calls
+    assert not context.remote.calls
+    assert context.db.execute("SELECT COUNT(*) FROM model_traces").fetchone() == (0,)
+
+
+@pytest.mark.parametrize(("proposal", "reason"), [
+    (_proposal(goal_fits_envelope=False), "goal_out_of_envelope"),
+    ({"rationale": "Old proposal", "inputs": _proposal()["inputs"]}, "schema"),
+    (_proposal(goal_fits_envelope="true"), "schema"),
+    (_proposal(inputs={**_proposal()["inputs"], "waypoints": []}), "schema"),
+    (_proposal(image_digest="untrusted", thresholds={"max_alt_m": 1000}), "schema"),
+    (_proposal(inputs={**_proposal()["inputs"], "thresholds": {"max_alt_m": 1000}}), "schema"),
 ])
-def test_rejected_proposals_fail_without_execution_or_retry(setup, override, reason):
-    context = setup(_proposal(**override))
+def test_rejected_proposals_fail_without_execution_or_retry(setup, proposal, reason):
+    context = setup(proposal)
     outcome = context.run()
     result = outcome.uav
     assert (outcome.status, result.state, result.admission, result.verdict) == ("FAIL", "FAILED", "REJECTED", None)
@@ -242,9 +261,12 @@ def queued_experiment(tmp_path, monkeypatch, fixture_contract):
         queue = SqliteWorkerQueue(db)
         task_id = ControlPlane(db, TaskService(queue), cas).enqueue_experiment(_GOAL, "coder_primary", "api")
 
-        def configure(mode="copy", *, response=None):
+        def configure(mode="copy", *, response=None, repair=None):
             remote = _FakeRemote(mode)
-            provider = FakeProvider([json.dumps(_proposal()) if response is None else response])
+            responses = [json.dumps(_proposal()) if response is None else response]
+            if repair is not None:
+                responses.append(json.dumps(repair))
+            provider = FakeProvider(responses)
             monkeypatch.setattr(uav_experiments, "OllamaProvider", lambda: provider)
             monkeypatch.setattr(uav_experiments, "SshRemoteExecutor", lambda: remote)
             return remote, provider
@@ -284,6 +306,8 @@ def test_worker_finalizes_verifier_verdict_in_one_attempt(queued_experiment, mod
     assert context.db.execute("SELECT COUNT(*) FROM task_attempts WHERE finished_at IS NOT NULL").fetchone() == (1,)
     result_digest = context.artifacts.latest_finalized_digest("uav", f"{context.task_id}/result.json")
     result = json.loads(context.cas.get(result_digest))
+    assert result["first_pass_admission"] == "ADMITTED"
+    assert result["repair_used"] is False
     verification_digest = context.artifacts.latest_finalized_digest("uav", f"{context.task_id}/verification.json")
     assert result["artifact_hashes"]["verification.json"] == verification_digest
     assert json.loads(context.cas.get(verification_digest))["verdict"] == verdict
@@ -423,14 +447,45 @@ def test_expired_worker_cannot_publish_artifact_revision(queued_experiment, monk
     assert context.db.execute("SELECT COUNT(*) FROM artifact_revisions").fetchone() == (0,)
 
 
-def test_worker_admission_rejection_fails_in_one_attempt(queued_experiment):
+@pytest.mark.parametrize(("east", "north", "error"), [
+    (201, 0, "$.inputs.waypoints[0].east_m: number is out of range"),
+    (200, 200, "Waypoint 1 exceeds the 250 m geofence"),
+])
+def test_worker_repairs_once_before_execution(queued_experiment, east, north, error):
+    context = queued_experiment
+    first = _proposal()
+    first["inputs"]["waypoints"] = [{"east_m": east, "north_m": north}]
+    remote, provider = context.configure(response=json.dumps(first), repair=_proposal())
+    context.run_until("COMPLETED")
+
+    original, repair = provider.calls
+    assert repair.messages[0] == original.messages[0]
+    assert json.loads(repair.messages[1]["content"]) == {"goal": _GOAL, "admission_error": error}
+    assert original.response_schema == repair.response_schema == "UavExperimentProposal.v2"
+    assert context.db.execute("SELECT attempt FROM model_traces ORDER BY rowid").fetchall() == [(1,), (2,)]
+    assert len(remote.calls) == 1
+    digest = context.artifacts.latest_finalized_digest("uav", f"{context.task_id}/result.json")
+    report = json.loads(context.cas.get(digest))
+    assert report["first_pass_admission"] == "REJECTED"
+    assert report["admission"] == "ADMITTED"
+    assert report["repair_used"] is True
+
+
+@pytest.mark.parametrize(("first_fits", "repair_fits", "reason"), [
+    (False, None, RejectionCode.GOAL),
+    (True, False, RejectionCode.GOAL),
+    (True, True, RejectionCode.RANGE),
+])
+def test_worker_admission_rejection_fails_in_one_attempt(queued_experiment, first_fits, repair_fits, reason):
     context = queued_experiment
     inputs = {**_proposal()["inputs"], "takeoff_alt_m": 31}
-    remote, provider = context.configure(response=json.dumps(_proposal(inputs=inputs)))
+    first = _proposal(inputs=inputs, goal_fits_envelope=first_fits)
+    repair = None if repair_fits is None else _proposal(inputs=inputs, goal_fits_envelope=repair_fits)
+    remote, provider = context.configure(response=json.dumps(first), repair=repair)
 
     context.run_until("FAILED")
 
-    assert len(provider.calls) == 1
+    assert len(provider.calls) == (1 if repair is None else 2)
     assert not remote.calls
     assert context.db.execute("SELECT attempt, lease_owner, lease_until FROM tasks").fetchone() == (1, None, None)
     attempts = context.db.execute("SELECT attempt, finished_at FROM task_attempts").fetchall()
@@ -438,7 +493,13 @@ def test_worker_admission_rejection_fails_in_one_attempt(queued_experiment):
     assert attempt == 1 and finished_at is not None
     audit = _audit(context.db, context.task_id)
     assert [row[0] for row in audit] == ["READY", "LEASED", "RUNNING", "FAILED"]
-    assert audit[-1] == ("FAILED", "range", "$.inputs.takeoff_alt_m: number is out of range")
+    assert audit[-1][:2] == ("FAILED", reason.value)
+    if reason is RejectionCode.RANGE:
+        assert audit[-1][2] == "$.inputs.takeoff_alt_m: number is out of range"
+    digest = context.artifacts.latest_finalized_digest("uav", f"{context.task_id}/result.json")
+    report = json.loads(context.cas.get(digest))
+    assert report["first_pass_admission"] == report["admission"] == "REJECTED"
+    assert report["repair_used"] is (repair is not None)
     plane = ControlPlane(context.db, TaskService(context.queue), context.cas)
     assert plane.experiment(context.task_id)["admission"] == "REJECTED"
 

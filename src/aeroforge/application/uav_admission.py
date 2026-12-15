@@ -19,6 +19,7 @@ _GEOFENCE_M = 250
 
 
 class RejectionCode(StrEnum):
+    GOAL = "goal_out_of_envelope"
     SCHEMA = "schema"
     RANGE = "range"
     PROFILE = "profile"

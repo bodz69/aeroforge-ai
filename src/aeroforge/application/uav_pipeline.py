@@ -16,6 +16,7 @@ from aeroforge.application.artifacts import ArtifactService
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.role_profiles import RoleProfiles
 from aeroforge.application.tasks import TaskDefinition, TaskKind, TaskReason, TaskService
+from aeroforge.application.uav_goal_guard import check_goal
 from aeroforge.domain.artifact import ArtifactManifest, IntegrityError
 from aeroforge.domain.model import (
     BudgetExceeded, InvalidStructuredOutput, ModelRequest, ModelTimeout, ModelTrace, ProviderError,
@@ -104,6 +105,7 @@ class UavPipeline:
     ) -> UavRunResult:
         run_id = self._experiment_id(task.id)
         hashes: dict[str, str] = {}
+        repair_used = False
 
         def end(result: UavRunResult, state: TaskState, reason: TaskReason | None = None) -> UavRunResult:
             if checkpoint is None:
@@ -111,24 +113,49 @@ class UavPipeline:
             checkpoint()
             report = json.dumps({
                 "admission": result.admission, "artifact_hashes": hashes, "fencing_token": fencing_token,
+                "first_pass_admission": "REJECTED" if repair_used else result.admission,
+                "repair_used": repair_used,
             }).encode()
             self._save(task, "result.json", report, list(hashes.values()))
             return replace(result, state=state, reason=reason)
 
-        if checkpoint is not None:
-            checkpoint()
-        result = UavRunResult(task.id, run_id, TaskState.RUNNING, None, None, hashes)
-        try:
+        def propose_and_admit(error: str | None = None) -> tuple[uav_admission.AdmittedExperiment, str]:
+            content = {"goal": goal}
+            if error is not None:
+                content["admission_error"] = error
             proposal = self.gateway.call(ModelRequest(
                 model_profile,
                 [
                     {"role": "system", "content": self.role.instruction},
-                    {"role": "user", "content": json.dumps({"goal": goal})},
+                    {"role": "user", "content": json.dumps(content)},
                 ],
-                self.role.output_schema, [], self.role.model_budget, ModelTrace(task.id, 1),
+                self.role.output_schema, [], self.role.model_budget, ModelTrace(task.id, 1 if error is None else 2),
             ), repair_invalid=False)
-            inputs = cast(dict[str, object], proposal.parsed)["inputs"]
-            admitted = uav_admission.admit(self._contract(run_id, inputs), run_id=run_id)
+            parsed = cast(dict[str, object], proposal.parsed)
+            if parsed["goal_fits_envelope"] is False:
+                raise uav_admission.AdmissionRejected(
+                    uav_admission.RejectionCode.GOAL, "Model marked the original goal outside the envelope",
+                )
+            contract = self._contract(run_id, parsed["inputs"])
+            return uav_admission.admit(contract, run_id=run_id), proposal.model_revision
+
+        if checkpoint is not None:
+            checkpoint()
+        result = UavRunResult(task.id, run_id, TaskState.RUNNING, None, None, hashes)
+        check = check_goal(goal)
+        if not check.ok:
+            reason = TaskReason(uav_admission.RejectionCode.GOAL, check.detail)
+            return end(replace(result, admission="REJECTED"), TaskState.FAILED, reason)
+        try:
+            try:
+                admitted, model_revision = propose_and_admit()
+            except uav_admission.AdmissionRejected as exc:
+                if exc.code not in (uav_admission.RejectionCode.RANGE, uav_admission.RejectionCode.GEOFENCE):
+                    raise
+                if checkpoint is not None:
+                    checkpoint()
+                repair_used = True
+                admitted, model_revision = propose_and_admit(str(exc))
         except (InvalidStructuredOutput, uav_admission.AdmissionRejected) as exc:
             rejection = (
                 exc.code if isinstance(exc, uav_admission.AdmissionRejected) else uav_admission.RejectionCode.SCHEMA
@@ -149,7 +176,7 @@ class UavPipeline:
                     checkpoint()
                 frozen = self.tasks.frozen_requirement(task.requirement_version_id)
                 hashes["contract.json"] = self._save(
-                    task, "contract.json", contract, [frozen.sha256], model_revision=proposal.model_revision,
+                    task, "contract.json", contract, [frozen.sha256], model_revision=model_revision,
                 )
                 contract_path = work / "submitted.json"
                 contract_path.write_bytes(contract)
