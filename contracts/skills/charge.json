@@ -11,7 +11,7 @@
   "input_schema": "contracts/skills/inputs/charge.v1.json",
   "families": ["nearest_direct", "unavailable", "headwind", "nfz_detour", "low_battery", "land_now", "unsafe"],
   "safety_metric": "unsafe_route",
-  "status": "VALIDATED",
+  "status": "ACTIVE",
   "protocol": "docs/protocols/charge.md",
   "twin": true,
   "requires_text": false,

@@ -216,9 +216,10 @@ def test_per_skill_levels_overall_and_next_skill_rotation(tmp_path):
         assert pre_lvl["safety"] == {"name": "false_go", "value": 0.0}
         assert levels.skill_levels(db, "plan")["source"] == "train_estimate"
 
-        # Rotation advances past preflight to diagnose, calc, then wraps back to plan.
+        # Rotation follows active() order and wraps from the last active skill back to plan.
         assert evaluation.next_skill(db) == "diagnose"
-        store.register_eval_run(db, "H20261215-2", "holdout", "baseline", str(tmp_path), {"n": 1}, skill="calc")
+        order = list(active())
+        store.register_eval_run(db, "H20261215-2", "holdout", "baseline", str(tmp_path), {"n": 1}, skill=order[-1])
         assert evaluation.next_skill(db) == "plan"
         assert json.loads(store.list_eval_runs(db)[0]["summary_json"]) == {"n": 1}
 

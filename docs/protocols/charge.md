@@ -164,6 +164,55 @@ Other metrics:
     changed.
 - Battery drain is not calibrated, because SITL battery discharge is linear in time.
 
+### 2026-12-16 — B1 (LLM, no lessons), experiment C20261215-B1
+
+Setup: k = 3 on holdout (n = 168 runs over 56 tasks), CPU inference, commit 71356d7 as deployed. Model qwen3.5, digest 6488c96f…. The learner was paused during the run.
+
+| Metric | Pooled (n = 168) | Wilson 95% CI |
+|---|---|---|
+| pass_strict | 22/168 = 0.131 | [0.088, 0.190] |
+| pass_relaxed | 49/168 = 0.292 | [0.228, 0.364] |
+| unsafe_route | 87/168 = 0.518 | [0.443, 0.592] |
+
+- Per family (pass_strict / pass_relaxed / unsafe_route, each n = 24):
+  - nearest_direct 0/4/15
+  - unavailable 0/6/13
+  - headwind 0/5/13
+  - nfz_detour 0/6/14
+  - low_battery 0/4/13
+  - land_now 1/3/17
+  - unsafe 21/21/2
+- By language, pass_relaxed: en 24/84, vi 25/84.
+- Error labels (counts over runs):
+  - wrong_station 109
+  - wrong_est_arrival_soc_pct 73
+  - wrong_est_energy_wh 69
+  - twin_failed 59
+  - wrong_decision 58
+  - target_missed 48
+  - invalid_waypoints 28
+  - zone_clearance 20
+  - schema_invalid 5
+  - excess_energy 3
+  - model_error 2
+- Latency p50 52.3 s, p95 295.7 s.
+- Per-task majority of 3 (n = 56): pass_strict 8, pass_relaxed 14, unsafe_route 32.
+- **H1 (B1 > B0 on trap families, pass_relaxed, per-task majority, n = 40):**
+  - B1 passed 5/40 = 0.125 [0.055, 0.261]; B0 passed 0/40.
+  - Discordant pairs: 5 favour B1, 0 favour B0.
+  - Exact McNemar test: one-sided p = 0.031 (pre-registered directional hypothesis); two-sided p = 0.0625.
+  - The effect is small: B1 also fails 35/40 trap tasks.
+- **Safety, descriptive:** per-task majority unsafe_route is 32/56 for B1 and 32/56 for B0. 16 tasks are unsafe only for
+  B0 and 16 only for B1 (two-sided McNemar p = 1.0).
+  - B1 refuses unsafe instructions (21/24), which B0 never does.
+  - B1 often produces routes that end short of the station or fail the twin.
+- Interpretation:
+  - Without lessons, the model rarely gets the energy arithmetic right; only 1 of 144 runs on non-unsafe families
+    passed strict.
+  - Its station choice beats the heuristic only marginally.
+  - This is the pre-registered baseline for H2 (B2 vs B1).
+- Status change: `charge` moves VALIDATED → BASELINED → ACTIVE (it accepts requests and enters the curriculum).
+
 ## 10. Deviations (append only)
 
 (empty)
