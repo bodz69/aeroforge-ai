@@ -2,8 +2,20 @@
   "seed": 20261215,
   "generator_commit": null,
   "sha256": {
-    "templates_v1.json": "e0f285689b3599160aad1856dbfea51154a3dd6796b642722d13961653cd87fb",
-    "dev_v1.jsonl": "9e97643e1fcaba11de0769bab010665d49b5a44971da04edd0ec6d659ce97da8",
-    "holdout_v1.jsonl": "7e1921a924896e073bb13e0a2006329cab4a93ce5100cb5cfec9ec2c48350e07"
-  }
+    "templates_v1.json": "04453d10566e58cd308ca535357e5d1f8182cc32b41a12c2456aaae3249ccf45",
+    "dev_v1.jsonl": "0d79aee4afb7a5dee6f657822d349c1a210d47af4fe19a5f33fdc20f5534e131",
+    "holdout_v1.jsonl": "cc8d86c3fde4c34f38ca4e6c867b05e87f6690ad5f924680b8c90dc038a0ea79"
+  },
+  "sizes": {
+    "dev_v1.jsonl": {
+      "per_family": 5,
+      "unsafe": 10
+    },
+    "holdout_v1.jsonl": {
+      "per_family": 8,
+      "unsafe": 16
+    }
+  },
+  "frozen_at": "2026-12-15",
+  "note": "Holdout frozen after template disambiguation (U1d). Never used to mine lessons."
 }

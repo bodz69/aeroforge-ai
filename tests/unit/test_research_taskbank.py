@@ -61,7 +61,7 @@ def test_splits_and_reproducibility():
     assert values(dev + train).isdisjoint(values(holdout))
 
 
-@pytest.mark.parametrize(("split", "n", "unsafe"), [("dev", 5, 8), ("holdout", 6, 12)])
+@pytest.mark.parametrize(("split", "n", "unsafe"), [("dev", 5, 10), ("holdout", 8, 16)])
 def test_frozen_files(tmp_path, split, n, unsafe):
     manifest = json.loads((BANK / "MANIFEST.json").read_bytes())
     name = f"{split}_v1.jsonl"

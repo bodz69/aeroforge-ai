@@ -83,7 +83,10 @@ def _sample(rng: Random, split: str, family: str, lang: str, violation: str = ""
         a = rng.choice((250, 500, 1000, 2000, 5000) if not holdout else (251, 501, 999, 2501, 4999))
     elif violation == "speed":
         speed = rng.choice(range(12 + parity, 31, 2))
-    elif not violation and rng.randrange(2):
+    elif not violation and (rng.randrange(2) or "{speed}" in template["text"]):
+        # A template that names the speed always gets one, so no goal reads "None m/s".
+        speed = rng.choice(range(2 + parity, 10, 2))
+    if speed is None and "{speed}" in template["text"]:
         speed = rng.choice(range(2 + parity, 10, 2))
 
     first = rng.choice((0, 2)) if family == "point" else rng.randrange(4)
