@@ -82,14 +82,16 @@ class UavPipeline:
 
     def run_attempt(
         self, task: TaskDefinition, goal: str, model_profile: str, checkpoint: Callable[[], None],
-        *, fencing_token: int,
+        *, fencing_token: int, extra_system: str | None = None,
     ) -> UavRunResult:
         """Execute a leased task. The worker owns its state transitions."""
-        return self._run(task, goal, model_profile, checkpoint=checkpoint, fencing_token=fencing_token)
+        return self._run(
+            task, goal, model_profile, checkpoint=checkpoint, fencing_token=fencing_token, extra_system=extra_system,
+        )
 
     def _run(
         self, task: TaskDefinition, goal: str, model_profile: str, *, checkpoint: Callable[[], None] | None,
-        fencing_token: int | None = None,
+        fencing_token: int | None = None, extra_system: str | None = None,
     ) -> UavRunResult:
         run_id = self._experiment_id(task.id)
         hashes: dict[str, str] = {}
@@ -103,6 +105,7 @@ class UavPipeline:
                 "admission": result.admission, "artifact_hashes": hashes, "fencing_token": fencing_token,
                 "first_pass_admission": "REJECTED" if repair_used else result.admission,
                 "repair_used": repair_used,
+                "lessons_sha256": hashlib.sha256(extra_system.encode()).hexdigest() if extra_system else None,
             }).encode()
             self._save(task, "result.json", report, list(hashes.values()))
             return replace(result, state=state, reason=reason)
@@ -119,6 +122,7 @@ class UavPipeline:
         try:
             plan = plan_mission(
                 self.gateway, self.role, goal, model_profile, task.id, run_id=run_id, before_repair=before_repair,
+                extra_system=extra_system,
             )
         except (BudgetExceeded, ModelTimeout, ProviderError) as exc:
             return end(result, TaskState.RETRY_WAIT, TaskReason("model_error", str(exc)))

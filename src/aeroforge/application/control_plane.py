@@ -88,12 +88,32 @@ class ControlPlane:
             raise RevisionNotFound(artifact_id)
         return rows
 
-    def enqueue_experiment(self, goal: str, profile: str, actor: str) -> str:
+    def pending_user_experiment(self) -> tuple[str, str] | None:
+        """Use the original enqueue actor, even after a worker has retried a task."""
+        row = self.db.execute(
+            """SELECT t.id, r.sha256 FROM tasks t
+               JOIN requirement_versions r ON r.id = t.requirement_version_id
+               WHERE t.idempotency_key = ? || t.id AND t.state IN ('READY', 'LEASED', 'RUNNING')
+               AND NOT EXISTS (
+                   SELECT 1 FROM audit_events a WHERE a.task_id = t.id AND a.from_state = 'DRAFT'
+                   AND a.to_state = 'READY' AND a.actor = 'learner'
+               ) ORDER BY t.rowid LIMIT 1""", (_UAV_KEY,),
+        ).fetchone()
+        if row is None:
+            return None
+        return row[0], json.loads(self.cas.get(row[1]))["goal"]
+
+    def enqueue_experiment(
+        self, goal: str, profile: str, actor: str, *, on_enqueue: Callable[[str], None] | None = None,
+    ) -> str:
+        """Run optional bookkeeping in the same transaction that publishes the task."""
         task_id = uuid4().hex
         requirement_id = f"uav-{task_id}"
         content = json.dumps({"goal": goal, "profile": profile}, ensure_ascii=True).encode()
         digest = self.cas.put(content).name
         def prepare() -> None:
+            if on_enqueue is not None:
+                on_enqueue(task_id)
             self.db.execute("INSERT OR IGNORE INTO projects (id) VALUES ('uav')")
             self.db.execute(
                 """INSERT INTO requirement_versions (id, project_id, frozen, sha256)
@@ -123,14 +143,14 @@ class ControlPlane:
         )
         return [self._experiment(task_id, state, detail=False) for task_id, state in rows]
 
-    def experiment(self, task_id: str) -> dict[str, object]:
+    def experiment(self, task_id: str, *, detail: bool = True) -> dict[str, object]:
         row = self.db.execute(
             "SELECT state FROM tasks WHERE id = ? AND idempotency_key = ?",
             (task_id, _UAV_KEY + task_id),
         ).fetchone()
         if row is None:
             raise TaskNotFound(task_id)
-        return self._experiment(task_id, row[0], detail=True)
+        return self._experiment(task_id, row[0], detail=detail)
 
     def _experiment(self, task_id: str, state: str, *, detail: bool) -> dict[str, object]:
         files = dict(self.db.execute(

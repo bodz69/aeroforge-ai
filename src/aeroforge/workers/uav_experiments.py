@@ -1,5 +1,6 @@
 """Durable worker handler for queued UAV experiments."""
 
+import os
 from contextlib import closing
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import ModelRegistry
 from aeroforge.application.tasks import TaskService
 from aeroforge.application.uav_admission import AdmissionRejected, RejectionCode
+from aeroforge.application.uav_lessons import lessons_block, validated_uav_lessons
 from aeroforge.application.uav_pipeline import UavPipeline
 from aeroforge.domain.uav import SimulatorBusy
 from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
@@ -44,8 +46,11 @@ def handle(context: HandlerContext) -> None:
             tasks, Gateway(registry, {"ollama": OllamaProvider()}, SqliteModelTraces(db).write),
             ArtifactService(artifacts, cas), SqliteSimulatorLeases(db), remote, resource=remote.host,
         )
+        notes = None
+        if os.getenv("AEROFORGE_UAV_LESSONS") != "off":
+            notes, _ = lessons_block(validated_uav_lessons(db))
         result = pipeline.run_attempt(
-            task, goal, profile, checkpoint, fencing_token=context.lease.token,
+            task, goal, profile, checkpoint, fencing_token=context.lease.token, extra_system=notes,
         )
         if result.verdict is not None:
             return

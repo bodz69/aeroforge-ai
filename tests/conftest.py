@@ -69,3 +69,38 @@ def uav_evidence(tmp_path):
     if not GOLDEN.exists():
         pytest.skip("awaiting re-flown golden smoke-002")
     return UavEvidence(shutil.copytree(GOLDEN, tmp_path / GOLDEN.name))
+
+
+@pytest.fixture
+def seed_lesson(tmp_path):
+    """Exercise the real promotion path with a test policy allowing UAV scopes."""
+    from aeroforge.application.knowledge import KnowledgeService
+    from aeroforge.application.lessons import LessonService
+    from aeroforge.domain.knowledge import TrustTier
+    from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
+    from aeroforge.infrastructure.db.knowledge import SqliteKnowledgeRepository
+
+    policy = tmp_path / "test-knowledge.json"
+    policy.write_text(json.dumps({
+        "allowed_scopes": ["uav", "uav.geometry", "project"],
+        "min_confidence": 0.8, "min_source_trust_tier": "technical preprint",
+    }))
+    cas = FileSystemCAS(tmp_path)
+
+    def seed(db, lesson_id, claim, scope="uav.geometry", *, validate=True):
+        source = KnowledgeService(SqliteKnowledgeRepository(db), cas).ingest(
+            f"fixture://{lesson_id}", claim.encode(), TrustTier.OFFICIAL, {"producer_id": "author"},
+        )
+        refs = [{"version_id": source.source_version_id, "sha256": source.content_sha256}]
+        db.execute(
+            """INSERT INTO lesson_candidates
+               VALUES (?, 'CANDIDATE', ?, ?, ?, 0.95, 'curator', 1, 'suite')""",
+            (lesson_id, claim, json.dumps(refs), scope),
+        )
+        if validate:
+            LessonService(
+                db, cas, actor_id="reviewer", role_for={"reviewer": "reviewer"}.get,
+                regression_suites={"suite": lambda lesson: True}, policy_path=policy,
+            ).promote(lesson_id, "reviewer")
+
+    return seed

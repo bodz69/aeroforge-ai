@@ -307,6 +307,7 @@ def test_worker_finalizes_verifier_verdict_in_one_attempt(queued_experiment, mod
     result_digest = context.artifacts.latest_finalized_digest("uav", f"{context.task_id}/result.json")
     result = json.loads(context.cas.get(result_digest))
     assert result["first_pass_admission"] == "ADMITTED"
+    assert result["lessons_sha256"] is None
     assert result["repair_used"] is False
     verification_digest = context.artifacts.latest_finalized_digest("uav", f"{context.task_id}/verification.json")
     assert result["artifact_hashes"]["verification.json"] == verification_digest
@@ -515,3 +516,21 @@ def test_worker_uav_infrastructure_errors_remain_retryable(queued_experiment, er
         SqliteSimulatorLeases(context.db).acquire(_RESOURCE, "holder", "af-sitl-holder", 30)
     context.run_until("RETRY_WAIT")
     assert [row[0] for row in _audit(context.db, context.task_id)] == ["READY", "LEASED", "RUNNING", "RETRY_WAIT"]
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_worker_injects_and_records_validated_lessons(queued_experiment, seed_lesson, monkeypatch, enabled):
+    context = queued_experiment
+    if enabled:
+        monkeypatch.delenv("AEROFORGE_UAV_LESSONS", raising=False)
+    else:
+        monkeypatch.setenv("AEROFORGE_UAV_LESSONS", "off")
+    seed_lesson(context.db, "offsets", "Use offsets from home.")
+    _, provider = context.configure()
+    context.run_until("COMPLETED")
+    system = provider.calls[0].messages[0]["content"]
+    block = "1. Use offsets from home."
+    assert (block in system) is enabled
+    digest = context.artifacts.latest_finalized_digest("uav", f"{context.task_id}/result.json")
+    report = json.loads(context.cas.get(digest))
+    assert report["lessons_sha256"] == (hashlib.sha256(block.encode()).hexdigest() if enabled else None)

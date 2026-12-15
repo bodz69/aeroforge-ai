@@ -38,3 +38,12 @@ forbidden_modules =
     aeroforge.uav_runner
     aeroforge.api
     aeroforge.workers
+
+[importlinter:contract:learning]
+name = Learning stays independent of the UAV runner and API
+type = forbidden
+source_modules =
+    aeroforge.learning
+forbidden_modules =
+    aeroforge.uav_runner
+    aeroforge.api

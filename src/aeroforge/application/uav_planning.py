@@ -45,6 +45,7 @@ def experiment_run_id(task_id: str) -> str:
 def plan_mission(
     gateway: Gateway, role: RoleProfile, goal: str, model_profile: str, trace_task_id: str, *,
     extra_system: str | None = None, run_id: str | None = None, before_repair: Callable[[], None] | None = None,
+    on_stage: Callable[[str], None] | None = None,
 ) -> PlanOutcome:
     """The worker supplies its run ID and lease check. Infrastructure failures propagate."""
     start = monotonic()
@@ -62,6 +63,8 @@ def plan_mission(
             "REJECTED", "REJECTED", calls == 2, code, detail, inputs, None, revision, monotonic() - start, calls,
         )
 
+    if on_stage is not None:
+        on_stage("guard")
     check = check_goal(goal)
     if not check.ok:
         return rejected(RejectionCode.GOAL, check.detail)
@@ -69,6 +72,8 @@ def plan_mission(
     content = {"goal": goal}
     while True:
         calls += 1
+        if on_stage is not None:
+            on_stage("proposal")
         try:
             proposal = gateway.call(ModelRequest(
                 model_profile,
@@ -76,6 +81,8 @@ def plan_mission(
                 role.output_schema, [], role.model_budget, ModelTrace(trace_task_id, calls),
             ), repair_invalid=False)
             revision = proposal.model_revision
+            if on_stage is not None:
+                on_stage("admission")
             parsed = cast(dict[str, object], proposal.parsed)
             inputs = cast(dict[str, object], parsed["inputs"])
             if parsed["goal_fits_envelope"] is False:

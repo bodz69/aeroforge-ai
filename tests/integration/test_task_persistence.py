@@ -165,6 +165,35 @@ def test_migrate_up_down_up(database):
     TaskService(SqliteTaskRepository(connection)).change_state("task-1", TaskState.READY, "operator")
 
 
+def test_learning_migration_up_and_down(database):
+    _, db = database
+    names = {"learning_episodes", "aero_events", "aero_status", "eval_runs"}
+
+    def tables():
+        return {row[0] for row in db.execute("SELECT name FROM sqlite_schema WHERE type = 'table'")}
+
+    migrate(db, 10)
+    assert not names & tables()
+    migrate(db, 11)
+    assert names <= tables()
+    assert [row[2] for row in db.execute("PRAGMA index_info(learning_family_finished)")] == ["family", "finished_at"]
+    db.execute("INSERT INTO aero_events (at, level, type, text) VALUES ('now', 'info', 'episode', 'ok')")
+    for sql in (
+        "DELETE FROM aero_events", "UPDATE aero_events SET text = 'changed'",
+        "INSERT OR REPLACE INTO aero_events VALUES (1, 'now', 'warn', 'episode', 'changed', NULL)",
+        "INSERT INTO aero_events (at, level, type, text) VALUES ('now', 'bad', 'episode', 'bad')",
+        "INSERT INTO aero_status (id, mode, stages_json, updated_at) VALUES (2, 'IDLE', '[]', 'now')",
+        "INSERT INTO aero_status (id, mode, stages_json, updated_at) VALUES (1, 'bad', '[]', 'now')",
+    ):
+        with pytest.raises(sqlite3.IntegrityError):
+            db.execute(sql)
+    migrate(db, 10)
+    assert not names & tables()
+    migrate(db)
+    assert names <= tables()
+    assert db.execute("SELECT count(*) FROM aero_events").fetchone() == (0,)
+
+
 class CrashRepository(SqliteTaskRepository):
     changes = 0
 

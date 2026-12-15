@@ -1,0 +1,15 @@
+[Unit]
+Description=AeroForge UAV practice learner
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/aeroforge/app
+EnvironmentFile=%h/.config/aeroforge/worker.env
+ExecStart=/opt/aeroforge/venv/bin/python -m aeroforge.learning run --data-dir /opt/aeroforge/data
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=7min
+
+[Install]
+WantedBy=default.target
