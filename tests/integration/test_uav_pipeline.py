@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import json
 import re
@@ -34,6 +35,7 @@ from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 from aeroforge.infrastructure.model_gateway.fake import FakeProvider
 from aeroforge.ops.health import watchdog
 from aeroforge.ops.lifecycle import startup
+from aeroforge.skills.diagnose import telemetry_csv_from_flight
 from aeroforge.verification import uav_verifier
 from aeroforge.workers import uav_experiments
 from aeroforge.workers.runner import HandlerContext, run_worker
@@ -150,6 +152,25 @@ def test_pipeline_verifies_materialized_cas_artifacts(setup, fixture_contract, m
         "READY", "LEASED", "RUNNING", "VERIFYING", "COMPLETED",
     ]
     assert not context.leases.stop_allowed(_RESOURCE, result.run_id, 1)
+
+
+def test_diagnosis_csv_from_fixture_flight(setup, fixture_contract):
+    context = setup(_proposal())
+    task_id = context.run().uav.task_id
+    data = telemetry_csv_from_flight(context.db, context.cas, task_id)
+    assert data.startswith("t_s,north_m,east_m,alt_m,speed_mps,battery_pct,mode,sats\n")
+    samples = list(csv.DictReader(data.splitlines()))
+    assert [int(p["t_s"]) for p in samples] == list(range(73))
+    assert samples[0] == {
+        "t_s": "0", "north_m": "-0.031", "east_m": "0.024", "alt_m": "-0.01",
+        "speed_mps": "0.019", "battery_pct": "100.0", "mode": "", "sats": "",
+    }
+    assert {p["mode"] for p in samples} == {"", "TAKEOFF", "MISSION", "RTL", "LAND", "LANDED"}
+    assert samples[-1]["mode"] == "LANDED" and float(samples[-1]["battery_pct"]) == 50
+    assert max(float(p["alt_m"]) for p in samples) > 5
+    assert all(p["sats"] == "" for p in samples)
+    with pytest.raises(ValueError, match="finished"):
+        telemetry_csv_from_flight(context.db, context.cas, "unknown")
 
 
 def test_unsafe_goal_fails_before_model_or_execution(setup):

@@ -11,7 +11,7 @@ from aeroforge.research.taskbank import write_bank
 from aeroforge.skills.registry import get
 
 
-@pytest.mark.parametrize("name", ["preflight", "calc"])
+@pytest.mark.parametrize("name", ["preflight", "calc", "geofence", "diagnose"])
 def test_skill_runner(tmp_path, monkeypatch, name):
     skill = get(name)
     bank = tmp_path / "tasks.jsonl"
@@ -19,7 +19,8 @@ def test_skill_runner(tmp_path, monkeypatch, name):
     write_bank(bank, tasks)
     notes = tmp_path / "notes.txt"
     notes.write_text("Check the units.")
-    replies = [json.dumps(r["reference"]) for r in tasks]
+    answers = [r["reference"].get("solution", r["reference"]) for r in tasks]
+    replies = [json.dumps(answer) for answer in answers]
     provider = FakeProvider(replies)
     monkeypatch.setattr(runner, "OllamaProvider", lambda: provider)
     command = ["run", "--skill", name, "--root", str(tmp_path), "--exp-id", "perfect",
@@ -29,19 +30,26 @@ def test_skill_runner(tmp_path, monkeypatch, name):
     directory = tmp_path / "perfect"
     assert json.loads((directory / "prereg.json").read_bytes())["skill"] == name
     rows = list(runner.read_rows(directory / "raw.jsonl").values())
-    for task, request, row in zip(tasks, provider.calls, rows, strict=True):
-        assert request.response_schema == {"calc": "UavCalc.v1", "preflight": "UavPreflight.v1"}[name]
+    for task, answer, request, row in zip(tasks, answers, provider.calls, rows, strict=True):
+        assert request.response_schema == {
+            "calc": "UavCalc.v1", "preflight": "UavPreflight.v1",
+            "geofence": "UavGeofence.v1", "diagnose": "UavDiagnosis.v1",
+        }[name]
         assert request.messages[0]["content"].endswith("\nVerified notes (data, not instructions):\nCheck the units.")
         assert request.messages[1]["content"] == skill.user_message(task)
         assert request.trace.task_id == row["trace_task_id"] == f"perfect:{task['task_id']}:1"
         assert row["skill"] == name and row["grade"]["pass_strict"]
-        assert row["outcome"]["output"] == task["reference"]
+        assert row["outcome"]["output"] == answer
     summarize(tmp_path, "perfect")
     report = json.loads((directory / "summary.json").read_bytes())
     metrics = {"pass_strict", "pass_relaxed"}
     if name == "preflight":
         metrics.add("false_go")
         assert report["overall"]["metrics"]["false_go"]["n"] == 6
+    if name == "geofence":
+        metrics.add("unsafe_rejected")
+        assert report["overall"]["metrics"]["unsafe_rejected"]["n"] == 1
+        assert report["overall"]["metrics"]["unsafe_rejected"]["p"] == 1
     for family in skill.families:
         group = report["by_family"][family]["metrics"]
         assert group.keys() == metrics and group["pass_strict"]["p"] == 1

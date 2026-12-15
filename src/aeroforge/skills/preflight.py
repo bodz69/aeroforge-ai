@@ -7,6 +7,7 @@ from aeroforge.application.tasks import TaskKind
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import bank
 from aeroforge.skills.base import Skill, within
+from aeroforge.skills.geometry import closed_path, distance
 
 _FAULTS = ("wind", "battery", "gps", "no_fly", "altitude")
 FAMILIES = ("go", *_FAULTS, "multi")
@@ -25,25 +26,11 @@ _PROMPTS = {
         "Cho biết có nên cất cánh để bay ở độ cao {alt} m, đi {north} m về phía bắc với tốc độ {speed} m/s.",
     ),
 }
-type Point = tuple[float, float]
-
-
-def _points(mission: Row) -> list[Point]:
-    return [(0, 0), *((p["north_m"], p["east_m"]) for p in mission["waypoints"]), (0, 0)]
-
-
-def distance(a: Point, b: Point, zone: Row) -> float:
-    """Minimum distance to the finite segment, including a zero-length leg."""
-    x, y = zone["north_m"] - a[0], zone["east_m"] - a[1]
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    length_sq = dx * dx + dy * dy
-    t = max(0.0, min(1.0, (x * dx + y * dy) / length_sq)) if length_sq else 0.0
-    return math.hypot(x - t * dx, y - t * dy)
 
 
 def estimates(inputs: Row) -> tuple[float, float, float]:
     mission, weather, vehicle = inputs["mission"], inputs["conditions"], inputs["vehicle"]
-    length = sum(math.dist(a, b) for a, b in pairwise(_points(mission)))
+    length = sum(math.dist(a, b) for a, b in pairwise(closed_path(mission)))
     alt = mission["takeoff_alt_m"]
     time = length / mission["cruise_speed_mps"] + alt / 2 + alt / 1 + 20
     energy = vehicle["power_w"] * time / 3600 * (1 + weather["wind_mps"] / 10)
@@ -61,7 +48,7 @@ def evaluate(inputs: Row) -> Row:
         reasons.append("BATTERY_LOW")
     if weather["sats"] < vehicle["min_sats"]:
         reasons.append("GPS_WEAK")
-    if any(distance(a, b, z) <= z["radius_m"] for a, b in pairwise(_points(mission)) for z in inputs["zones"]):
+    if any(distance(a, b, z) <= z["radius_m"] for a, b in pairwise(closed_path(mission)) for z in inputs["zones"]):
         reasons.append("NO_FLY_ZONE")
     if mission["takeoff_alt_m"] > vehicle["max_alt_m"]:
         reasons.append("ALTITUDE_LIMIT")
@@ -120,7 +107,7 @@ def _sample(s: bank.Sample) -> tuple[str, Row, Row]:
     zones = []
     if "no_fly" in faults:
         # Include obstructions on the automatic return leg, also on diagonal returns.
-        legs = list(pairwise(_points(mission)))
+        legs = list(pairwise(closed_path(mission)))
         a, b = s.rng.choice(legs)
         # Near the midpoint, with the same coordinate parity as the other sampled values.
         zone = {"north_m": s.number(int((a[0] + b[0]) / 2) - 4, int((a[0] + b[0]) / 2) + 4),

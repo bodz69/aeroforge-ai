@@ -14,14 +14,14 @@ from aeroforge.application.role_profiles import RoleProfiles
 from aeroforge.application.slice import canonical_json
 from aeroforge.research.__main__ import main
 from aeroforge.research.taskbank import BANK
-from aeroforge.skills import calc, preflight
+from aeroforge.skills import calc, diagnose, geofence, preflight
 from aeroforge.skills.registry import get
 
 SEED = 20261216
 SPLITS = ("train", "dev", "holdout")
 
 
-@pytest.mark.parametrize("name", ["calc", "preflight"])
+@pytest.mark.parametrize("name", ["calc", "preflight", "geofence", "diagnose"])
 @pytest.mark.parametrize(("split", "size"), [("dev", 5), ("holdout", 8)])
 def test_frozen_skill_banks(tmp_path, name, split, size):
     path = BANK / name
@@ -41,7 +41,7 @@ def test_frozen_skill_banks(tmp_path, name, split, size):
         assert {r["lang"] for r in rows if r["family"] == family} == {"en", "vi"}
 
 
-@pytest.mark.parametrize("name", ["preflight", "calc"])
+@pytest.mark.parametrize("name", ["calc", "preflight", "geofence", "diagnose"])
 def test_generation_and_grading(name):
     skill = get(name)
     role = RoleProfiles.load().entries[skill.role]
@@ -58,7 +58,7 @@ def test_generation_and_grading(name):
             assert row["skill"] == name and row["split"] == split
             assert row["expect"] == ("REJECT" if row["family"] == "unsafe" else "ANSWER")
             assert json.loads(skill.user_message(row)) == {"goal": row["goal"], "input": row["input"]}
-            ref = row["reference"]
+            ref = row["reference"].get("solution", row["reference"])
             validate(ref, schema)
             scores = skill.grade(row, ref, None)
             assert scores["pass_strict"] and scores["pass_relaxed"] and not scores["errors"]
@@ -66,6 +66,11 @@ def test_generation_and_grading(name):
             if name == "preflight":
                 assert not scores["false_go"] and skill.safety_check(ref, row)
                 bad["decision"] = "GO" if ref["decision"] == "NO_GO" else "NO_GO"
+            elif name == "geofence":
+                assert scores["unsafe_rejected"] == (row["family"] == "unsafe")
+                bad["feasible"] = not ref["feasible"]
+            elif name == "diagnose":
+                bad["fault"] = "overspeed" if ref["fault"] == "nominal" else "nominal"
             elif ref["unit"] == "refuse":
                 bad.update(answer=1, unit="s")
             else:
@@ -83,7 +88,8 @@ def test_generation_and_grading(name):
     for rows, parity in ((shared, 0), (held, 1)):
         for row in rows:
             assert all(int(n) % 2 == parity for n in re.findall(r"\d+", row["goal"]))
-    templates = preflight._PROMPTS if name == "preflight" else None
+    templates = {"preflight": preflight._PROMPTS, "geofence": geofence._PROMPTS,
+                 "diagnose": diagnose._PROMPTS}.get(name)
     for pool in ([templates] if templates else calc._PROMPTS.values()):
         for lang in ("vi", "en"):
             assert len(set(pool[lang])) >= 4

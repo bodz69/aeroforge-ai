@@ -22,6 +22,8 @@
     ],
     "uav_experiment": [],
     "uav_preflight": [],
+    "uav_geofence": [],
+    "uav_diagnose": [],
     "uav_calc": [],
     "reviewer": [
       "repo.read",

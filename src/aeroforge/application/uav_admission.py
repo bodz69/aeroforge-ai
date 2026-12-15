@@ -15,7 +15,7 @@ from aeroforge.domain.uav import ContentRef, ExperimentContract, MissionInputs, 
 _ROOT = Path(__file__).resolve().parents[3]
 _SCHEMA = _ROOT / "contracts/uav"
 _POLICY = _ROOT / "policies/uav.v1.json"
-_GEOFENCE_M = 250
+GEOFENCE_M = 250
 
 
 class RejectionCode(StrEnum):
@@ -93,7 +93,7 @@ def admit(
     inputs = data["inputs"]
     waypoints = tuple(Waypoint(**waypoint) for waypoint in inputs["waypoints"])
     for index, waypoint in enumerate(waypoints):
-        if math.hypot(waypoint.north_m, waypoint.east_m) > _GEOFENCE_M:
+        if math.hypot(waypoint.north_m, waypoint.east_m) > GEOFENCE_M:
             raise AdmissionRejected(RejectionCode.GEOFENCE, f"Waypoint {index + 1} exceeds the 250 m geofence")
 
     return AdmittedExperiment(

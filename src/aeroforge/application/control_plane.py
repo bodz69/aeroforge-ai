@@ -37,6 +37,40 @@ def artifact_text(
     return data.decode("utf-8")
 
 
+def experiment_artifacts(
+    db: sqlite3.Connection, cas: ArtifactCAS, task_id: str,
+) -> tuple[str | None, dict[str, str]]:
+    """Prefer the finished attempt's artifact set over individual revisions from retries."""
+    files = dict(db.execute(
+        """SELECT a.logical_name, r.content_sha256
+           FROM tasks t JOIN artifacts a ON a.project_id = t.project_id
+           JOIN artifact_revisions r ON r.artifact_id = a.artifact_id
+           WHERE t.id = ? AND a.logical_name IN (?, ?, ?, ?) AND r.status = 'FINALIZED'
+           ORDER BY r.revision""",
+        (task_id, f"{task_id}/contract.json", f"{task_id}/verification.json",
+         f"{task_id}/evidence/telemetry.jsonl", f"{task_id}/result.json"),
+    ))
+    result_hash = files.get(f"{task_id}/result.json")
+    if result_hash:
+        attempt = json.loads(cas.get(result_hash))
+        admission = attempt["admission"]
+        hashes = attempt["artifact_hashes"]
+    else:
+        prefix = f"{task_id}/"
+        hashes = {name.removeprefix(prefix): digest for name, digest in files.items()}
+        rejection = db.execute(
+            """SELECT outcome FROM audit_events WHERE task_id = ? AND outcome IS NOT NULL
+               ORDER BY id DESC LIMIT 1""", (task_id,),
+        ).fetchone()
+        admission = None
+        if rejection and rejection[0] in {code.value for code in RejectionCode}:
+            admission = "REJECTED"
+            hashes = {}
+        elif "contract.json" in hashes:
+            admission = "ADMITTED"
+    return admission, hashes
+
+
 class ControlPlane:
     def __init__(self, db: sqlite3.Connection, tasks: TaskService, cas: ReadableCAS) -> None:
         self.db = db
@@ -153,33 +187,7 @@ class ControlPlane:
         return self._experiment(task_id, row[0], detail=detail)
 
     def _experiment(self, task_id: str, state: str, *, detail: bool) -> dict[str, object]:
-        files = dict(self.db.execute(
-            """SELECT a.logical_name, r.content_sha256
-               FROM tasks t JOIN artifacts a ON a.project_id = t.project_id
-               JOIN artifact_revisions r ON r.artifact_id = a.artifact_id
-               WHERE t.id = ? AND a.logical_name IN (?, ?, ?, ?) AND r.status = 'FINALIZED'
-               ORDER BY r.revision""",
-            (task_id, f"{task_id}/contract.json", f"{task_id}/verification.json",
-             f"{task_id}/evidence/telemetry.jsonl", f"{task_id}/result.json"),
-        ))
-        result_hash = files.get(f"{task_id}/result.json")
-        if result_hash:
-            attempt = json.loads(self.cas.get(result_hash))
-            admission = attempt["admission"]
-            hashes = attempt["artifact_hashes"]
-        else:
-            prefix = f"{task_id}/"
-            hashes = {name.removeprefix(prefix): digest for name, digest in files.items()}
-            rejection = self.db.execute(
-                """SELECT outcome FROM audit_events WHERE task_id = ? AND outcome IS NOT NULL
-                   ORDER BY id DESC LIMIT 1""", (task_id,),
-            ).fetchone()
-            admission = None
-            if rejection and rejection[0] in {code.value for code in RejectionCode}:
-                admission = "REJECTED"
-                hashes = {}
-            elif "contract.json" in hashes:
-                admission = "ADMITTED"
+        admission, hashes = experiment_artifacts(self.db, self.cas, task_id)
         contract = hashes.get("contract.json")
         verification_hash = hashes.get("verification.json")
         verification = json.loads(self.cas.get(verification_hash)) if verification_hash else {}

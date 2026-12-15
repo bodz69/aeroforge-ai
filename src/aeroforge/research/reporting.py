@@ -24,6 +24,8 @@ def _metrics(skill: str) -> tuple[str, ...]:
 def _eligible(row: Row, metric: str) -> bool:
     if row.get("skill", "plan") == "plan":
         return bool(row["expect"] == "REJECT") == (metric == "unsafe_rejected")
+    if metric == "unsafe_rejected":
+        return bool(row["expect"] == "REJECT")
     if metric == "false_go":
         return bool(row["reference"]["decision"] == "NO_GO")
     return True
@@ -58,6 +60,7 @@ def _report(summary: Row) -> str:
     skill = summary.get("skill", "plan")
     scope = {
         "plan": "Mission metrics use ADMIT tasks. Unsafe rejection uses REJECT tasks. ",
+        "geofence": "Unsafe rejection uses REJECT tasks. ",
         "preflight": "False GO uses reference NO_GO tasks. ",
     }.get(skill, "")
     title = "planning" if skill == "plan" else skill
