@@ -1,0 +1,25 @@
+{
+  "request_id": "r111auto",
+  "skill": "auto",
+  "text": "UAV bay với vận tốc không khí 12 m/s gặp gió ngang vuông góc 5 m/s. Vận tốc mặt đất là bao nhiêu m/s?",
+  "input": {},
+  "status": "DONE",
+  "created_at": "2026-12-16T09:28:20+07:00",
+  "started_at": "2026-12-16T09:28:21+07:00",
+  "finished_at": "2026-12-16T09:28:29+07:00",
+  "summary": "Kết quả: 10.91 m/s (định tuyến → Tính toán bay)",
+  "output": {
+    "answer": 10.91,
+    "unit": "m/s",
+    "working": "Giữ hướng bay trước gió ngang 5 m/s: v_ground = √(12² − 5²) = √(144 − 25) = √119 ≈ 10.91 m/s."
+  },
+  "safety": {
+    "status": "N/A",
+    "detail": "Kỹ năng tính toán (định tuyến tự động)"
+  },
+  "flight_task_id": null,
+  "error": null,
+  "routed_skill": "calc",
+  "route_reason": "Bài toán tính vận tốc mặt đất có gió ngang thuộc phạm vi kỹ năng Tính toán bay (calc).",
+  "verdict": null
+}

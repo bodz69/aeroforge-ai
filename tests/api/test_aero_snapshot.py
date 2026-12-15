@@ -36,7 +36,7 @@ def db() -> Iterator[sqlite3.Connection]:
 # Fields the v2 contract allows to be null (docs/UAV_SKILLS.md section 4).
 NULLABLE = {"safety", "ci95", "output", "flight_task_id", "error", "started_at", "finished_at", "request_id"}
 # Skill-specific payloads whose shape is checked by the skill schemas, not by the snapshot contract.
-FREE_FORM = {"input", "output"}
+FREE_FORM = {"input", "output", "by_suggested_skill"}
 
 
 def assert_keys(actual: Any, expected: Any) -> None:
@@ -58,8 +58,8 @@ def test_empty_and_failed_probe(db: sqlite3.Connection, tmp_path: Path) -> None:
 
     db.execute("PRAGMA query_only=ON")
     data = aero.snapshot(db, FileSystemCAS(tmp_path), tmp_path, system_probe=failed)
-    assert data.keys() == MOCK.keys() | {"domains", "proposals", "open_requests"}
-    assert data["schema"] == "aero.snapshot.v3"
+    assert data.keys() == MOCK.keys()
+    assert data["schema"] == MOCK["schema"] == "aero.snapshot.v3"
     assert datetime.fromisoformat(data["generated_at"]).utcoffset() is not None
     assert data["activity"]["mode"] == "IDLE"
     assert data["last_flight"] is None
@@ -121,6 +121,13 @@ def test_seeded_snapshot(db: sqlite3.Connection, tmp_path: Path, monkeypatch: py
            VALUES ('r1', 'calc', 'How long?', '{}', 0, 'DONE', '{"answer": 2, "unit": "min"}',
                    '{"status": "N/A", "detail": ""}', '2 min', 'private', ?, ?, ?)""",
         (store.now(), store.now(), store.now()),
+    )
+    db.execute(
+        """INSERT INTO aero_skill_proposals (id, title, domain, description, examples_json, source, status,
+           skill_name, submitted_by, created_at, updated_at)
+           VALUES ('p1', 'Battery thermal', 'safety', 'Check battery temp', '["5C"]', 'human', 'PROPOSED',
+                   'battery_thermal', 'private', ?, ?)""",
+        (store.now(), store.now()),
     )
     db.execute("PRAGMA query_only=ON")
     data = read()

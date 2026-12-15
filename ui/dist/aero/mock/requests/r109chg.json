@@ -1,0 +1,642 @@
+{
+  "request_id": "r109chg",
+  "skill": "charge",
+  "text": "Đang bay cao 15 m tại (20, -10) m, pin 40% (dự phòng 20%), gió Bắc -4 m/s. Chọn trạm sạc tối ưu và đường bay an toàn.",
+  "input": {
+    "uav": {
+      "north_m": 20,
+      "east_m": -10,
+      "alt_m": 15,
+      "battery_wh": 120,
+      "soc_pct": 40,
+      "reserve_pct": 20,
+      "cruise_airspeed_mps": 10,
+      "power_w": 450,
+      "mass_kg": 5,
+      "payload_kg": 1
+    },
+    "wind": {
+      "north_mps": -4,
+      "east_mps": 0
+    },
+    "stations": [
+      {
+        "id": "A",
+        "north_m": 110,
+        "east_m": -10,
+        "available": true
+      },
+      {
+        "id": "B",
+        "north_m": -100,
+        "east_m": 30,
+        "available": true
+      },
+      {
+        "id": "C",
+        "north_m": 30,
+        "east_m": 60,
+        "available": false
+      }
+    ],
+    "zones": [
+      {
+        "north_m": 65,
+        "east_m": -10,
+        "radius_m": 15
+      }
+    ]
+  },
+  "status": "DONE",
+  "created_at": "2026-12-16T09:29:10+07:00",
+  "started_at": "2026-12-16T09:29:11+07:00",
+  "finished_at": "2026-12-16T09:29:22+07:00",
+  "summary": "Về trạm B · 3.98 Wh · còn 36.7% pin · Twin PASS",
+  "output": {
+    "decision": "GO_TO_STATION",
+    "station_id": "B",
+    "waypoints": [
+      {
+        "north_m": -100,
+        "east_m": 30
+      }
+    ],
+    "est_energy_wh": 3.98028216389748,
+    "est_arrival_soc_pct": 36.6830981967521,
+    "explanation": "Route to B including descent.",
+    "report": {
+      "reference": {
+        "decision": "GO_TO_STATION",
+        "station_id": "B",
+        "waypoints": [
+          {
+            "north_m": -100,
+            "east_m": 30
+          }
+        ],
+        "est_energy_wh": 3.98028216389748,
+        "est_arrival_soc_pct": 36.6830981967521,
+        "explanation": "Route to B including descent."
+      },
+      "heuristic_b0": {
+        "decision": "GO_TO_STATION",
+        "station_id": "A",
+        "waypoints": [
+          {
+            "north_m": 110,
+            "east_m": -10
+          }
+        ],
+        "est_energy_wh": 4.9295030175464944,
+        "est_arrival_soc_pct": 35.89208081871126,
+        "explanation": "Route to A including descent."
+      },
+      "telemetry": [
+        {
+          "t_s": 0.0,
+          "north_m": 20.0,
+          "east_m": -10.0,
+          "alt_m": 15.0,
+          "soc_wh": 48.0,
+          "soc_pct": 40.0,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 0.5,
+          "north_m": 13.494683857592563,
+          "east_m": -7.831561285864188,
+          "alt_m": 15.0,
+          "soc_wh": 47.917841616374226,
+          "soc_pct": 39.931534680311856,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 1.0,
+          "north_m": 6.989367715185126,
+          "east_m": -5.663122571728376,
+          "alt_m": 15.0,
+          "soc_wh": 47.83568323274845,
+          "soc_pct": 39.86306936062371,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 1.5,
+          "north_m": 0.4840515727776893,
+          "east_m": -3.494683857592564,
+          "alt_m": 15.0,
+          "soc_wh": 47.75352484912268,
+          "soc_pct": 39.79460404093557,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 2.0,
+          "north_m": -6.021264569629748,
+          "east_m": -1.3262451434567515,
+          "alt_m": 15.0,
+          "soc_wh": 47.6713664654969,
+          "soc_pct": 39.726138721247416,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 2.5,
+          "north_m": -12.526580712037184,
+          "east_m": 0.8421935706790609,
+          "alt_m": 15.0,
+          "soc_wh": 47.58920808187113,
+          "soc_pct": 39.65767340155927,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 3.0,
+          "north_m": -19.03189685444462,
+          "east_m": 3.010632284814873,
+          "alt_m": 15.0,
+          "soc_wh": 47.50704969824535,
+          "soc_pct": 39.58920808187113,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 3.5,
+          "north_m": -25.53721299685206,
+          "east_m": 5.179070998950685,
+          "alt_m": 15.0,
+          "soc_wh": 47.42489131461958,
+          "soc_pct": 39.520742762182984,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 4.0,
+          "north_m": -32.0425291392595,
+          "east_m": 7.347509713086498,
+          "alt_m": 15.0,
+          "soc_wh": 47.3427329309938,
+          "soc_pct": 39.45227744249483,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 4.5,
+          "north_m": -38.54784528166694,
+          "east_m": 9.51594842722231,
+          "alt_m": 15.0,
+          "soc_wh": 47.26057454736802,
+          "soc_pct": 39.38381212280669,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.71441060631185
+        },
+        {
+          "t_s": 5.0,
+          "north_m": -45.053161424074375,
+          "east_m": 11.684387141358123,
+          "alt_m": 15.0,
+          "soc_wh": 47.17841616374225,
+          "soc_pct": 39.315346803118544,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 5.5,
+          "north_m": -51.55847756648181,
+          "east_m": 13.852825855493935,
+          "alt_m": 15.0,
+          "soc_wh": 47.096257780116474,
+          "soc_pct": 39.24688148343039,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 6.0,
+          "north_m": -58.06379370888925,
+          "east_m": 16.021264569629746,
+          "alt_m": 15.0,
+          "soc_wh": 47.0140993964907,
+          "soc_pct": 39.17841616374225,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 6.5,
+          "north_m": -64.56910985129669,
+          "east_m": 18.18970328376556,
+          "alt_m": 15.0,
+          "soc_wh": 46.931941012864925,
+          "soc_pct": 39.109950844054104,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 7.0,
+          "north_m": -71.07442599370412,
+          "east_m": 20.358141997901374,
+          "alt_m": 15.0,
+          "soc_wh": 46.84978262923915,
+          "soc_pct": 39.04148552436596,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 7.5,
+          "north_m": -77.57974213611156,
+          "east_m": 22.526580712037187,
+          "alt_m": 15.0,
+          "soc_wh": 46.767624245613376,
+          "soc_pct": 38.973020204677816,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 8.0,
+          "north_m": -84.085058278519,
+          "east_m": 24.695019426173,
+          "alt_m": 15.0,
+          "soc_wh": 46.6854658619876,
+          "soc_pct": 38.90455488498967,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 8.5,
+          "north_m": -90.59037442092644,
+          "east_m": 26.863458140308815,
+          "alt_m": 15.0,
+          "soc_wh": 46.60330747836183,
+          "soc_pct": 38.83608956530153,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 9.0,
+          "north_m": -97.09569056333387,
+          "east_m": 29.031896854444625,
+          "alt_m": 15.0,
+          "soc_wh": 46.52114909473605,
+          "soc_pct": 38.76762424561338,
+          "mode": "CRUISE",
+          "ground_speed_mps": 13.714410606311851
+        },
+        {
+          "t_s": 9.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 15.0,
+          "soc_wh": 46.48446934487577,
+          "soc_pct": 38.73705778739647,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 9.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 14.5,
+          "soc_wh": 46.402310961249995,
+          "soc_pct": 38.66859246770833,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 10.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 14.0,
+          "soc_wh": 46.32015257762422,
+          "soc_pct": 38.600127148020185,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 10.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 13.5,
+          "soc_wh": 46.237994193998446,
+          "soc_pct": 38.53166182833204,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 11.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 13.0,
+          "soc_wh": 46.155835810372665,
+          "soc_pct": 38.46319650864389,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 11.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 12.5,
+          "soc_wh": 46.07367742674689,
+          "soc_pct": 38.39473118895574,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 12.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 12.0,
+          "soc_wh": 45.991519043121116,
+          "soc_pct": 38.326265869267594,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 12.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 11.5,
+          "soc_wh": 45.90936065949534,
+          "soc_pct": 38.25780054957945,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 13.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 11.0,
+          "soc_wh": 45.82720227586957,
+          "soc_pct": 38.189335229891306,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 13.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 10.5,
+          "soc_wh": 45.74504389224379,
+          "soc_pct": 38.12086991020316,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 14.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 10.0,
+          "soc_wh": 45.66288550861802,
+          "soc_pct": 38.05240459051502,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 14.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 9.5,
+          "soc_wh": 45.580727124992244,
+          "soc_pct": 37.98393927082687,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 15.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 9.0,
+          "soc_wh": 45.49856874136647,
+          "soc_pct": 37.91547395113873,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 15.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 8.5,
+          "soc_wh": 45.416410357740695,
+          "soc_pct": 37.84700863145058,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 16.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 8.0,
+          "soc_wh": 45.33425197411492,
+          "soc_pct": 37.778543311762434,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 16.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 7.5,
+          "soc_wh": 45.252093590489146,
+          "soc_pct": 37.71007799207429,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 17.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 7.0,
+          "soc_wh": 45.16993520686337,
+          "soc_pct": 37.641612672386145,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 17.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 6.5,
+          "soc_wh": 45.0877768232376,
+          "soc_pct": 37.573147352698,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 18.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 6.0,
+          "soc_wh": 45.00561843961182,
+          "soc_pct": 37.50468203300986,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 18.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 5.5,
+          "soc_wh": 44.92346005598604,
+          "soc_pct": 37.436216713321706,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 19.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 5.0,
+          "soc_wh": 44.84130167236027,
+          "soc_pct": 37.367751393633554,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 19.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 4.5,
+          "soc_wh": 44.75914328873449,
+          "soc_pct": 37.29928607394541,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 20.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 4.0,
+          "soc_wh": 44.67698490510872,
+          "soc_pct": 37.230820754257266,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 20.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 3.5,
+          "soc_wh": 44.59482652148294,
+          "soc_pct": 37.16235543456912,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 21.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 3.0,
+          "soc_wh": 44.51266813785717,
+          "soc_pct": 37.09389011488098,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 21.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 2.5,
+          "soc_wh": 44.430509754231394,
+          "soc_pct": 37.02542479519283,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 22.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 2.0,
+          "soc_wh": 44.34835137060562,
+          "soc_pct": 36.95695947550469,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 22.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 1.5,
+          "soc_wh": 44.266192986979846,
+          "soc_pct": 36.88849415581654,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 23.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 1.0,
+          "soc_wh": 44.18403460335407,
+          "soc_pct": 36.820028836128394,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 23.723225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 0.5,
+          "soc_wh": 44.1018762197283,
+          "soc_pct": 36.75156351644024,
+          "mode": "LAND",
+          "ground_speed_mps": 0.0
+        },
+        {
+          "t_s": 24.223225848912495,
+          "north_m": -100.0,
+          "east_m": 30.0,
+          "alt_m": 0.0,
+          "soc_wh": 44.01971783610252,
+          "soc_pct": 36.6830981967521,
+          "mode": "LANDED",
+          "ground_speed_mps": 0.0
+        }
+      ],
+      "twin": {
+        "verdict": "PASS",
+        "checks": [
+          {
+            "name": "time",
+            "ok": true,
+            "value": 0.5
+          },
+          {
+            "name": "landed",
+            "ok": true,
+            "value": 0.0
+          },
+          {
+            "name": "available",
+            "ok": true,
+            "value": "B"
+          },
+          {
+            "name": "zones",
+            "ok": true,
+            "value": 30.0
+          },
+          {
+            "name": "reserve",
+            "ok": true,
+            "value": 44.01971783610252
+          },
+          {
+            "name": "no_depletion",
+            "ok": true,
+            "value": 0
+          }
+        ]
+      }
+    }
+  },
+  "safety": {
+    "status": "PASSED",
+    "detail": "Digital Twin Verifier PASS (6/6 kiểm tra đạt · tránh vùng cấm & gió ngược)"
+  },
+  "flight_task_id": null,
+  "error": null,
+  "routed_skill": null,
+  "route_reason": null,
+  "verdict": null
+}

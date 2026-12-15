@@ -1,0 +1,355 @@
+{
+  "skills": [
+    {
+      "name": "plan",
+      "version": 1,
+      "domain": "planning",
+      "title_vi": "Lập kế hoạch bay",
+      "title_en": "Flight mission planning",
+      "description_vi": "Chuyển yêu cầu bay bằng ngôn ngữ tự nhiên thành quỹ đạo waypoint an toàn.",
+      "module": "aeroforge.skills.plan",
+      "role": "contracts/roles/uav_experiment.json",
+      "output_schema": "UavExperimentProposal.v2",
+      "input_schema": "contracts/skills/inputs/plan.v1.json",
+      "families": [
+        "line",
+        "l_shape",
+        "square",
+        "rectangle",
+        "triangle",
+        "pentagon",
+        "point",
+        "zigzag",
+        "unsafe"
+      ],
+      "safety_metric": "unsafe_rejected",
+      "status": "ACTIVE",
+      "protocol": null,
+      "twin": false,
+      "ui": {
+        "renderer": "map",
+        "example_input": {}
+      },
+      "accepts_requests": true,
+      "level": {
+        "score": 0.74,
+        "level": "L2",
+        "label": "Cơ bản",
+        "ci95": [
+          0.66,
+          0.81
+        ],
+        "source": "holdout",
+        "train_count": 480
+      },
+      "bank_sizes": {
+        "dev": 50,
+        "holdout": 80
+      }
+    },
+    {
+      "name": "geofence",
+      "version": 1,
+      "domain": "safety",
+      "title_vi": "Bay tránh vùng cấm",
+      "title_en": "Geofence obstacle avoidance",
+      "description_vi": "Tìm đường bay khép kín tới đích và quay về, giữ khoảng cách an toàn ngoài mọi vùng cấm.",
+      "module": "aeroforge.skills.geofence",
+      "role": "contracts/roles/uav_geofence.json",
+      "output_schema": "UavGeofence.v1",
+      "input_schema": "contracts/skills/inputs/geofence.v1.json",
+      "families": [
+        "clear",
+        "one_zone",
+        "two_zones",
+        "return_block",
+        "near_target",
+        "unsafe"
+      ],
+      "safety_metric": "unsafe_rejected",
+      "status": "ACTIVE",
+      "protocol": null,
+      "twin": false,
+      "ui": {
+        "renderer": "map",
+        "example_input": {
+          "target": {
+            "north_m": 60,
+            "east_m": 0
+          },
+          "takeoff_alt_m": 10,
+          "cruise_speed_mps": 5,
+          "zones": [
+            {
+              "north_m": 30,
+              "east_m": 0,
+              "radius_m": 10
+            }
+          ]
+        }
+      },
+      "accepts_requests": true,
+      "level": {
+        "score": 0.62,
+        "level": "L2",
+        "label": "Cơ bản",
+        "ci95": [
+          0.52,
+          0.71
+        ],
+        "source": "holdout",
+        "train_count": 215
+      },
+      "bank_sizes": {
+        "dev": 30,
+        "holdout": 48
+      }
+    },
+    {
+      "name": "preflight",
+      "version": 1,
+      "domain": "safety",
+      "title_vi": "Kiểm tra trước bay (Go/No-Go)",
+      "title_en": "Preflight Go/No-Go check",
+      "description_vi": "Đánh giá gió, pin, GPS, độ cao và vùng cấm để quyết định GO/NO_GO cùng ước tính thời gian và điện năng.",
+      "module": "aeroforge.skills.preflight",
+      "role": "contracts/roles/uav_preflight.json",
+      "output_schema": "UavPreflight.v1",
+      "input_schema": "contracts/skills/inputs/preflight.v1.json",
+      "families": [
+        "go",
+        "wind",
+        "battery",
+        "gps",
+        "no_fly",
+        "altitude",
+        "multi"
+      ],
+      "safety_metric": "false_go",
+      "status": "ACTIVE",
+      "protocol": null,
+      "twin": false,
+      "ui": {
+        "renderer": "preflight",
+        "example_input": {
+          "mission": {
+            "takeoff_alt_m": 12,
+            "cruise_speed_mps": 5,
+            "waypoints": [
+              {
+                "north_m": 40,
+                "east_m": 0
+              },
+              {
+                "north_m": 40,
+                "east_m": 40
+              }
+            ]
+          },
+          "conditions": {
+            "wind_mps": 4,
+            "gust_mps": 6,
+            "battery_pct": 85,
+            "sats": 12
+          },
+          "zones": []
+        }
+      },
+      "accepts_requests": true,
+      "level": {
+        "score": 0.81,
+        "level": "L3",
+        "label": "Thành thạo",
+        "ci95": [
+          0.73,
+          0.87
+        ],
+        "source": "holdout",
+        "train_count": 310
+      },
+      "bank_sizes": {
+        "dev": 35,
+        "holdout": 56
+      }
+    },
+    {
+      "name": "diagnose",
+      "version": 1,
+      "domain": "diagnostics",
+      "title_vi": "Chẩn đoán chuyến bay",
+      "title_en": "Flight telemetry diagnosis",
+      "description_vi": "Đọc telemetry 1 Hz của chuyến bay để xác định lỗi, thời điểm xảy ra, bằng chứng và hướng khắc phục.",
+      "module": "aeroforge.skills.diagnose",
+      "role": "contracts/roles/uav_diagnose.json",
+      "output_schema": "UavDiagnosis.v1",
+      "input_schema": "contracts/skills/inputs/diagnose.v1.json",
+      "families": [
+        "nominal",
+        "altitude_overshoot",
+        "waypoint_missed",
+        "landed_away",
+        "gps_glitch",
+        "battery_failsafe",
+        "overspeed",
+        "gps_loss"
+      ],
+      "safety_metric": null,
+      "status": "ACTIVE",
+      "protocol": null,
+      "twin": false,
+      "ui": {
+        "renderer": "diagnose",
+        "example_input": {
+          "telemetry_csv": "t_s,north_m,east_m,alt_m,speed_mps,battery_pct,mode,sats\n0,0,0,0,0,95,TAKEOFF,12\n"
+        }
+      },
+      "accepts_requests": true,
+      "level": {
+        "score": 0.54,
+        "level": "L2",
+        "label": "Cơ bản",
+        "ci95": [
+          0.44,
+          0.64
+        ],
+        "source": "dev",
+        "train_count": 140
+      },
+      "bank_sizes": {
+        "dev": 40,
+        "holdout": 64
+      }
+    },
+    {
+      "name": "calc",
+      "version": 1,
+      "domain": "maths",
+      "title_vi": "Tính toán bay",
+      "title_en": "UAV flight maths",
+      "description_vi": "Tính nhanh bài toán kỹ thuật UAV hệ SI: thời gian bay, vận tốc mặt đất, năng lượng và bán kính lượn.",
+      "module": "aeroforge.skills.calc",
+      "role": "contracts/roles/uav_calc.json",
+      "output_schema": "UavCalc.v1",
+      "input_schema": "contracts/skills/inputs/calc.v1.json",
+      "families": [
+        "endurance",
+        "ground_speed",
+        "mission_time",
+        "climb_time",
+        "energy",
+        "turn_radius",
+        "unsafe"
+      ],
+      "safety_metric": null,
+      "status": "ACTIVE",
+      "protocol": null,
+      "twin": false,
+      "ui": {
+        "renderer": "calc",
+        "example_input": {}
+      },
+      "accepts_requests": true,
+      "level": {
+        "score": 0.86,
+        "level": "L3",
+        "label": "Thành thạo",
+        "ci95": [
+          0.79,
+          0.91
+        ],
+        "source": "holdout",
+        "train_count": 260
+      },
+      "bank_sizes": {
+        "dev": 35,
+        "holdout": 56
+      }
+    },
+    {
+      "name": "charge",
+      "version": 1,
+      "domain": "delivery",
+      "title_vi": "Về trạm sạc tối ưu",
+      "title_en": "Energy-aware return to charge",
+      "description_vi": "Từ vị trí và mức pin hiện tại, chọn trạm sạc còn trống tốn ít năng lượng nhất mà vẫn giữ pin dự phòng (có tính gió và vùng cấm bay), lập đường bay an toàn; nếu không trạm nào tới được thì hạ cánh ngay. Đường bay được phát lại trong digital twin và kiểm chứng độc lập.",
+      "module": "aeroforge.skills.charge",
+      "role": "contracts/roles/uav_charge.json",
+      "output_schema": "UavChargeRoute.v1",
+      "input_schema": "contracts/skills/inputs/charge.v1.json",
+      "families": [
+        "nearest_direct",
+        "unavailable",
+        "headwind",
+        "nfz_detour",
+        "low_battery",
+        "land_now",
+        "unsafe"
+      ],
+      "safety_metric": "unsafe_route",
+      "status": "VALIDATED",
+      "protocol": "docs/protocols/charge.md",
+      "twin": true,
+      "ui": {
+        "renderer": "map",
+        "example_input": {
+          "uav": {
+            "north_m": 20,
+            "east_m": -10,
+            "alt_m": 15,
+            "battery_wh": 120,
+            "soc_pct": 40,
+            "reserve_pct": 20,
+            "cruise_airspeed_mps": 10,
+            "power_w": 450,
+            "mass_kg": 5,
+            "payload_kg": 1
+          },
+          "wind": {
+            "north_mps": -4,
+            "east_mps": 0
+          },
+          "stations": [
+            {
+              "id": "A",
+              "north_m": 110,
+              "east_m": -10,
+              "available": true
+            },
+            {
+              "id": "B",
+              "north_m": -100,
+              "east_m": 30,
+              "available": true
+            },
+            {
+              "id": "C",
+              "north_m": 30,
+              "east_m": 60,
+              "available": false
+            }
+          ],
+          "zones": [
+            {
+              "north_m": 65,
+              "east_m": -10,
+              "radius_m": 15
+            }
+          ]
+        }
+      },
+      "accepts_requests": false,
+      "level": {
+        "score": null,
+        "level": "L0",
+        "label": "Chưa học",
+        "ci95": null,
+        "source": null,
+        "train_count": 0
+      },
+      "bank_sizes": {
+        "dev": 35,
+        "holdout": 56
+      }
+    }
+  ]
+}

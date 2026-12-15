@@ -1,0 +1,33 @@
+{
+  "request_id": "r110open",
+  "skill": "open",
+  "text": "Pin LiPo 6S ở nhiệt độ môi trường 5°C ảnh hưởng thế nào tới thời gian bay và mức dự phòng an toàn?",
+  "input": {},
+  "status": "DONE",
+  "created_at": "2026-12-16T09:28:40+07:00",
+  "started_at": "2026-12-16T09:28:41+07:00",
+  "finished_at": "2026-12-16T09:28:50+07:00",
+  "summary": "UNVERIFIED · Nội trở pin tăng mạnh ở 5°C, nên làm ấm pin >15°C và tăng dự phòng lên ≥30%",
+  "output": {
+    "answer": "Ở nhiệt độ khoảng 5°C, nội trở của cell LiPo tăng đáng kể, gây sụt áp sớm khi tải cao và giảm dung lượng khả dụng thực tế khoảng 15–25%. Nên giữ ấm pin trên 15–20°C trước khi cất cánh, hover kiểm tra sụt áp 30–60 giây đầu và nâng ngưỡng pin dự phòng tối thiểu từ 20% lên 30–35%.",
+    "assumptions": [
+      "Sử dụng pin LiPo tiêu chuẩn không có bộ tự sưởi tích hợp.",
+      "Cường độ dòng xả bay hành trình trung bình 20–30 A."
+    ],
+    "safety_notes": [
+      "Không cất cánh nếu điện áp mỗi cell dưới 3.7 V khi đang hover tải thấp.",
+      "Câu trả lời tự do chưa qua kiểm chứng vật lý/oracle, không dùng để điều khiển bay trực tiếp."
+    ],
+    "suggested_skill": "battery_thermal",
+    "refused": false
+  },
+  "safety": {
+    "status": "N/A",
+    "detail": "UNVERIFIED · câu trả lời tự do chưa được kiểm chứng"
+  },
+  "flight_task_id": null,
+  "error": null,
+  "routed_skill": null,
+  "route_reason": null,
+  "verdict": "UNVERIFIED"
+}
