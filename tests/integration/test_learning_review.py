@@ -56,6 +56,7 @@ GOOD, BAD = proposal(True), proposal(False)
 
 @pytest.fixture
 def control(tmp_path, monkeypatch):
+    monkeypatch.setattr(episode, "select_skill", lambda *_: "plan")
     monkeypatch.setattr(episode, "sample_train", lambda *_: LINE)
     with closing(connect(tmp_path / "state.sqlite3")) as db:
         migrate(db)
@@ -170,8 +171,8 @@ def test_scheduled_gate_and_eval(control, monkeypatch, tmp_path):
         checks.append((window, threshold))
         return None
 
-    def evaluate(db, root, profile):
-        assert root == tmp_path and profile == PROFILE
+    def evaluate(db, root, profile, skill="plan"):
+        assert root == tmp_path and profile == PROFILE and skill == "plan"
         checks.append("eval")
 
     titles = []

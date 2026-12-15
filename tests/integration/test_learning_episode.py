@@ -77,6 +77,7 @@ def test_train_episode_live_status_prompt_and_export(control, seed_lesson, tmp_p
             assert reader.execute("SELECT finished_at FROM learning_episodes").fetchone() == (None,)
         return call(request, **kwargs)
 
+    monkeypatch.setattr(episode, "select_skill", lambda *_: "plan")
     monkeypatch.setattr(model, "call", check_progress)
     scores = episode.run_episode(control, model, Random(1))
     assert scores["pass_strict"]
@@ -120,6 +121,7 @@ def test_limit_lessons_and_keep_claims_whole(control, seed_lesson):
 @pytest.fixture
 def line(monkeypatch):
     task = sample_train(Random(4), "line")
+    monkeypatch.setattr(episode, "select_skill", lambda *_: "plan")
     monkeypatch.setattr(episode, "sample_train", lambda rng, family: task)
     return task
 

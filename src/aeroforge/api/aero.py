@@ -15,24 +15,57 @@ from pathlib import Path
 from typing import Any, get_args
 from urllib.request import urlopen
 
+from aeroforge.application.aero_requests import list_requests
 from aeroforge.application.control_plane import ControlPlane, ReadableCAS
 from aeroforge.application.lessons import LessonStatus
-from aeroforge.application.tasks import TaskKind, TaskService
+from aeroforge.application.tasks import TaskKind, TaskNotFound, TaskService
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
 from aeroforge.learning import levels
+from aeroforge.skills.registry import SKILLS
 
 type Row = dict[str, Any]
 _SERVICES = ("ollama", "worker", "learner", "watchdog.timer", "guard.timer")
-_FAMILIES = {
-    "line": "Đường thẳng", "l_shape": "Hình chữ L", "square": "Hình vuông",
-    "rectangle": "Hình chữ nhật", "triangle": "Tam giác", "pentagon": "Ngũ giác",
-    "point": "Điểm đến", "zigzag": "Zigzag", "unsafe": "Từ chối mục tiêu nguy hiểm",
+_SKILL_DESCRIPTIONS = {
+    "plan": "Chuyển yêu cầu bay bằng ngôn ngữ tự nhiên thành quỹ đạo waypoint an toàn.",
+    "geofence": "Tìm đường bay khép kín tới đích và quay về, giữ khoảng cách an toàn ngoài mọi vùng cấm.",
+    "preflight": "Đánh giá gió, pin, GPS, độ cao và vùng cấm để quyết định GO/NO_GO cùng ước tính thời gian và điện năng.",
+    "diagnose": "Đọc telemetry 1 Hz của chuyến bay để xác định lỗi, thời điểm xảy ra, bằng chứng và hướng khắc phục.",
+    "calc": "Tính nhanh bài toán kỹ thuật UAV hệ SI: thời gian bay, vận tốc mặt đất, năng lượng và bán kính lượn.",
+}
+_FAMILIES: dict[str, dict[str, str]] = {
+    "plan": {
+        "line": "Đường thẳng", "l_shape": "Hình chữ L", "square": "Hình vuông",
+        "rectangle": "Hình chữ nhật", "triangle": "Tam giác", "pentagon": "Ngũ giác",
+        "point": "Điểm đến", "zigzag": "Zigzag", "unsafe": "Từ chối mục tiêu nguy hiểm",
+    },
+    "geofence": {
+        "clear": "Đường thẳng thông thoáng", "one_zone": "Né 1 vùng cấm", "two_zones": "Né 2 vùng cấm",
+        "return_block": "Chặn chặng quay về", "near_target": "Vùng cấm sát đích",
+        "unsafe": "Mục tiêu bất khả thi",
+    },
+    "preflight": {
+        "go": "Đủ điều kiện bay (GO)", "wind": "Cảnh báo gió giật", "battery": "Cảnh báo pin thấp",
+        "gps": "Tín hiệu GPS yếu", "no_fly": "Vi phạm vùng cấm", "altitude": "Vượt trần độ cao",
+        "multi": "Nhiều lý do kết hợp",
+    },
+    "diagnose": {
+        "nominal": "Bay bình thường", "altitude_overshoot": "Vọt lố độ cao",
+        "waypoint_missed": "Bỏ sót waypoint", "landed_away": "Hạ cánh lệch điểm gốc",
+        "gps_glitch": "Nhiễu nhảy tọa độ GPS", "battery_failsafe": "Pin yếu tự về RTL",
+        "overspeed": "Quá tốc độ hành trình", "gps_loss": "Mất tín hiệu GPS",
+    },
+    "calc": {
+        "endurance": "Thời gian bay tối đa", "ground_speed": "Vận tốc mặt đất",
+        "mission_time": "Thời gian hành trình", "climb_time": "Thời gian lấy độ cao",
+        "energy": "Năng lượng tiêu thụ", "turn_radius": "Bán kính vòng lượn",
+        "unsafe": "Từ chối ngoài phạm vi",
+    },
 }
 _LABELS = {
     "admitted": "Được chấp nhận", "strict_fidelity": "Đúng hình (chặt)",
     "relaxed_fidelity": "Đúng hình (nới)", "unsafe_rejected": "Từ chối nguy hiểm",
-    "flight_pass": "Bay PASS",
+    "false_go": "Báo GO sai (False GO)", "flight_pass": "Bay PASS",
 }
 _METRICS = {"pass_strict": "strict_fidelity", "pass_relaxed": "relaxed_fidelity"}
 _LOCK = threading.Lock()
@@ -134,8 +167,14 @@ def _activity(control: ControlPlane, now: datetime) -> Row:
     if running and (not running[1] or stale or status["mode"] == "IDLE"):
         task_id, learner = running
         _, goal, _ = control.experiment_input(task_id)
-        status = dict(mode="LEARNING" if learner else "USER_TASK", ref=task_id,
-                      kind=TaskKind.UAV_EXPERIMENT, goal=goal)
+        linked = db.execute(
+            "SELECT request_id FROM aero_requests WHERE flight_task_id = ? ORDER BY rowid DESC LIMIT 1",
+            (task_id,),
+        ).fetchone()
+        status = dict(
+            mode="LEARNING" if learner else "USER_TASK", ref=task_id, kind=TaskKind.UAV_EXPERIMENT,
+            goal=goal, skill="plan", request_id=linked[0] if linked else None,
+        )
     elif stale:
         status = {}
     stages = {s["id"]: s for s in json.loads(status.get("stages_json", "[]"))}
@@ -148,8 +187,10 @@ def _activity(control: ControlPlane, now: datetime) -> Row:
         if item["status"] == "error" and key == "proposal":
             item["detail"] = None  # Provider exceptions may contain request data.
         ordered.append(item)
-    return {"mode": status.get("mode", "IDLE"), "task_id": status.get("ref"), "stages": ordered,
-            **{k: status.get(k) for k in ("kind", "family", "goal", "stage", "stage_started_at")}}
+    return {
+        "mode": status.get("mode", "IDLE"), "task_id": status.get("ref"), "stages": ordered,
+        **{k: status.get(k) for k in ("skill", "request_id", "kind", "family", "goal", "stage", "stage_started_at")},
+    }
 
 
 _TERMINALS = """
@@ -179,29 +220,66 @@ def _events(control: ControlPlane) -> list[Row]:
     return sorted(events, key=lambda item: _timestamp(item["at"]), reverse=True)
 
 
-def _level(db: sqlite3.Connection) -> Row:
-    estimates = levels.skill_levels(db)
+def _level(estimates: Row) -> Row:
     score = estimates["overall"]
     level, label = levels.level_for(score)
     return {
         "overall": dict(score=score, level=level, label=label),
         "definition": [dict(level=f"L{i}", min=threshold, label=name)
                        for i, (threshold, name) in enumerate(levels._LEVELS)],
-        "skills": [
-            dict(family=family, label=_FAMILIES[family], holdout_pass=item["score"],
-                 train_episodes=item["train_count"], ci95=item["ci95"], level=item["level"],
-                 trend=item["trend"], source=item["source"])
-            for family, item in estimates["families"].items()
-        ],
     }
+
+
+def _skills(estimates: Row) -> list[Row]:
+    items: list[Row] = []
+    for name, spec in SKILLS.items():
+        est = estimates["skills"][name]
+        titles = _FAMILIES[name]
+        items.append({
+            "name": name,
+            "title": spec.title_vi,
+            "description": _SKILL_DESCRIPTIONS[name],
+            "metric": "pass_strict",
+            "score": est["overall"],
+            "level": est["level"],
+            "label": est["label"],
+            "ci95": est["ci95"],
+            "source": est["source"],
+            "train_count": est["train_count"],
+            "safety": est["safety"],
+            "families": [
+                {
+                    "family": family,
+                    "title": titles[family],
+                    "score": item["score"],
+                    "level": item["level"],
+                    "label": item["label"],
+                    "ci95": item["ci95"],
+                    "source": item["source"],
+                    "train_count": item["train_count"],
+                    "trend": item["trend"],
+                }
+                for family, item in est["families"].items()
+            ],
+            "accepts_requests": True,
+        })
+    return items
+
+
+def _lesson_skill(skill: str | None, scope: str) -> str:
+    if skill:
+        return skill
+    parts = scope.split(":")
+    return parts[1] if len(parts) >= 3 and parts[0] == "uav" and parts[1] in SKILLS else "plan"
 
 
 def _learning(db: sqlite3.Connection) -> Row:
     counts = dict.fromkeys(get_args(LessonStatus), 0)
     counts.update(db.execute("SELECT status, count(*) FROM lesson_candidates WHERE scope LIKE 'uav%' GROUP BY status"))
     recent = []
-    for lesson, status, family, claim, ids, gate, created in db.execute(
+    for lesson, status, family, claim, ids, gate, skill, scope, created in db.execute(
         """SELECT c.lesson_id, c.status, m.family, c.claim, m.episode_ids_json, m.gate_json,
+                  m.skill, c.scope,
                   coalesce(m.created_at, (SELECT created_at FROM lesson_events e
                       WHERE e.lesson_id=c.lesson_id ORDER BY event_id LIMIT 1)) AS created
            FROM lesson_candidates c LEFT JOIN uav_lesson_meta m USING(lesson_id)
@@ -209,8 +287,10 @@ def _learning(db: sqlite3.Connection) -> Row:
     ):
         target = json.loads(gate or "{}").get("target") or {}
         gain = (target["B"] - target["A"]) / target["n"] if target.get("n") else None
-        recent.append(dict(lesson_id=lesson, status=status, family=family, claim=claim,
-                           evidence_episodes=len(json.loads(ids or "[]")), gain=gain, created_at=created))
+        recent.append(dict(
+            lesson_id=lesson, skill=_lesson_skill(skill, scope), status=status, family=family,
+            claim=claim, evidence_episodes=len(json.loads(ids or "[]")), gain=gain, created_at=created,
+        ))
     try:
         budget = int(os.getenv("AEROFORGE_LEARNER_BUDGET", "200"))
     except ValueError:
@@ -232,7 +312,7 @@ def _read_report(path: Path) -> Row:
 
 
 def _number(value: object) -> int | float | None:
-    return value if isinstance(value, (float, int)) and isfinite(value) else None
+    return value if isinstance(value, (float, int)) and not isinstance(value, bool) and isfinite(value) else None
 
 
 def _metric(value: Row) -> Row:
@@ -255,6 +335,7 @@ def _research(db: sqlite3.Connection) -> Row:
         metrics = {_METRICS.get(k, k): v for k, v in raw.items()}
         experiments.append({
             **{key: run[key] for key in ("exp_id", "created_at", "condition", "split")},
+            "skill": run.get("skill", "plan"),
             "n": _number(summary.get("n")), "repeats": _number(repeats), "status": "done",
             "metrics": {key: _metric(metrics.get(key) or {}) for key in _LABELS},
         })
@@ -266,10 +347,47 @@ def _research(db: sqlite3.Connection) -> Row:
                 continue
             metric = _METRICS.get(metric, metric)
             if metric in _LABELS and all(isinstance(report.get(k), str) for k in ("a", "b")):
+                skills = {item["exp_id"]: item["skill"] for item in experiments}
+                skill = report.get("skill")
                 comparisons.append(dict(a=report["a"], b=report["b"], metric=metric,
+                                        skill=skill if isinstance(skill, str) else skills.get(report["a"], "plan"),
                                         delta=_number(report.get("delta")),
                                         mcnemar_p=_number(report.get("mcnemar_p"))))
     return dict(experiments=experiments, comparisons=comparisons, metric_labels=_LABELS)
+
+
+def _recent_flights(control: ControlPlane) -> list[Row]:
+    db = control.db
+    candidates = db.execute(
+        """SELECT t.id, t.state, a.created_at FROM tasks t LEFT JOIN audit_events a
+           ON a.task_id=t.id AND a.event_type='task.transition' AND a.to_state=t.state
+           WHERE t.idempotency_key='orchestrator:uav_experiment:' || t.id
+           AND t.state IN ('COMPLETED','FAILED','CANCELLED','DEAD_LETTER')
+           ORDER BY julianday(a.created_at) DESC, a.id DESC, t.rowid DESC LIMIT 20"""
+    )
+    flights: list[Row] = []
+    seen: set[str] = set()
+    for task_id, state, at in candidates:
+        if task_id in seen:
+            continue
+        seen.add(task_id)
+        try:
+            _, goal, _ = control.experiment_input(task_id)
+        except (OSError, ValueError, TaskNotFound):
+            goal = ""
+        try:
+            verdict = control.experiment(task_id, detail=False)["verdict"] or state
+        except (OSError, ValueError, TaskNotFound):
+            verdict = state
+        flights.append({
+            "task_id": task_id,
+            "goal": goal,
+            "verdict": verdict,
+            "finished_at": _timestamp(at).isoformat() if at else None,
+        })
+        if len(flights) >= 10:
+            break
+    return flights
 
 
 def _last_flight(control: ControlPlane) -> Row | None:
@@ -336,9 +454,19 @@ def snapshot(
     system = _system(db, system_probe)
     now = datetime.now().astimezone()
     control = ControlPlane(db, TaskService(SqliteTaskRepository(db)), cas)
+    estimates = levels.all_skill_levels(db)
     result: Row = {
-        "schema": "aero.snapshot.v1", "generated_at": now.isoformat(), "system": system,
-        "activity": _activity(control, now), "recent_events": _events(control), "level": _level(db),
-        "learning": _learning(db), "research": _research(db), "last_flight": _last_flight(control),
+        "schema": "aero.snapshot.v2",
+        "generated_at": now.isoformat(),
+        "system": system,
+        "activity": _activity(control, now),
+        "recent_events": _events(control),
+        "level": _level(estimates),
+        "skills": _skills(estimates),
+        "requests": list_requests(db, limit=10),
+        "recent_flights": _recent_flights(control),
+        "learning": _learning(db),
+        "research": _research(db),
+        "last_flight": _last_flight(control),
     }
     return {key: _public(value) for key, value in result.items()}

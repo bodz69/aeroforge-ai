@@ -18,9 +18,10 @@ def now() -> str:
 def insert_episode(db: sqlite3.Connection, episode_id: str, task: Row, lessons_digest: str | None) -> None:
     db.execute(
         """INSERT INTO learning_episodes
-           (episode_id, started_at, family, split, lang, task_json, lessons_digest, tier)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'A')""",
-        (episode_id, now(), task["family"], task["split"], task["lang"], json.dumps(task), lessons_digest),
+           (episode_id, started_at, family, split, lang, task_json, lessons_digest, tier, skill)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'A', ?)""",
+        (episode_id, now(), task["family"], task["split"], task["lang"], json.dumps(task), lessons_digest,
+         task.get("skill", "plan")),
     )
 
 
@@ -81,7 +82,7 @@ def new_stages() -> dict[str, Stage]:
 def set_status(
     db: sqlite3.Connection, mode: Mode, *, ref: str | None = None, kind: str | None = None,
     family: str | None = None, goal: str | None = None, stage: str | None = None,
-    stages: dict[str, Stage] | None = None,
+    stages: dict[str, Stage] | None = None, skill: str | None = None, request_id: str | None = None,
 ) -> None:
     stages = stages or new_stages()
     if stage and stages[stage].status == "pending":
@@ -91,13 +92,14 @@ def set_status(
     payload = json.dumps([asdict(item) for item in stages.values()], ensure_ascii=False)
     db.execute(
         """INSERT INTO aero_status
-           (id, mode, ref, kind, family, goal, stage, stage_started_at, stages_json, updated_at)
-           VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           (id, mode, ref, kind, family, goal, stage, stage_started_at, stages_json, updated_at, skill, request_id)
+           VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET mode = excluded.mode, ref = excluded.ref, kind = excluded.kind,
            family = excluded.family, goal = excluded.goal, stage = excluded.stage,
            stage_started_at = excluded.stage_started_at, stages_json = excluded.stages_json,
-           updated_at = excluded.updated_at""",
-        (mode, ref, kind, family, goal, stage, started, payload, now()),
+           updated_at = excluded.updated_at, skill = excluded.skill, request_id = excluded.request_id""",
+        (mode, ref, kind, family, goal, stage, started, payload, now(),
+         skill or ("plan" if mode != "IDLE" else None), request_id),
     )
 
 
@@ -111,18 +113,22 @@ def get_status(db: sqlite3.Connection) -> Row | None:
     return rows[0] if rows else None
 
 
-def recent_episodes(db: sqlite3.Connection, family: str, limit: int = 20) -> list[Row]:
+def recent_episodes(db: sqlite3.Connection, family: str, limit: int = 20, skill: str = "plan") -> list[Row]:
     """Return the most recent completed train episodes in chronological order."""
     rows = _rows(db.execute(
         """SELECT * FROM learning_episodes
-           WHERE family = ? AND split = 'train' AND finished_at IS NOT NULL
-           ORDER BY finished_at DESC, rowid DESC LIMIT ?""", (family, limit),
+           WHERE skill = ? AND family = ? AND split = 'train' AND finished_at IS NOT NULL
+           ORDER BY finished_at DESC, rowid DESC LIMIT ?""", (skill, family, limit),
     ))
     rows.reverse()
     return rows
 
 
-def episode_count(db: sqlite3.Connection) -> int:
+def episode_count(db: sqlite3.Connection, skill: str | None = None) -> int:
+    if skill is not None:
+        return int(db.execute(
+            "SELECT count(*) FROM learning_episodes WHERE split = 'train' AND skill = ?", (skill,),
+        ).fetchone()[0])
     return int(db.execute("SELECT count(*) FROM learning_episodes WHERE split = 'train'").fetchone()[0])
 
 
@@ -134,14 +140,14 @@ def daily_episode_count(db: sqlite3.Connection) -> int:
 
 
 def register_eval_run(
-    db: sqlite3.Connection, exp_id: str, split: str, condition: str, root: str, summary: Row,
+    db: sqlite3.Connection, exp_id: str, split: str, condition: str, root: str, summary: Row, skill: str = "plan",
 ) -> None:
     db.execute(
-        """INSERT INTO eval_runs (exp_id, split, condition, root, summary_json, created_at)
-           VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(exp_id) DO UPDATE SET
+        """INSERT INTO eval_runs (exp_id, split, condition, root, summary_json, created_at, skill)
+           VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(exp_id) DO UPDATE SET
            split = excluded.split, condition = excluded.condition, root = excluded.root,
-           summary_json = excluded.summary_json""",
-        (exp_id, split, condition, root, json.dumps(summary), now()),
+           summary_json = excluded.summary_json, skill = excluded.skill""",
+        (exp_id, split, condition, root, json.dumps(summary), now(), skill),
     )
 
 

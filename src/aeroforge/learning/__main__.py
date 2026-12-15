@@ -1,4 +1,4 @@
-"""Practice UAV planning between user tasks, or inspect the current practice state."""
+"""Practice UAV skills between user tasks, or inspect the current practice state."""
 
 import argparse
 import json
@@ -23,12 +23,18 @@ from aeroforge.infrastructure.db.model_traces import SqliteModelTraces
 from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
 from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
 from aeroforge.learning.episode import reconcile_flights, run_episode
-from aeroforge.learning.evaluation import evaluate
+from aeroforge.learning.evaluation import bank_path, evaluate, next_skill
 from aeroforge.learning.gate import evaluate_candidate
 from aeroforge.learning.gpu import Window, gpu_delay, parse_window
 from aeroforge.learning.miner import mine
+from aeroforge.learning.requests import (
+    has_queued_request,
+    reconcile_requests,
+    recover_interrupted,
+    serve_next_request,
+)
 from aeroforge.ops.lifecycle import stop_on_sigterm
-from aeroforge.research.taskbank import BANK
+from aeroforge.skills.registry import SKILLS
 
 DEFAULT_ROOT = Path("/opt/aeroforge/research")
 
@@ -52,11 +58,28 @@ def wait_for_gpu(
     return False
 
 
+def _mine_one(db: sqlite3.Connection, gateway: Gateway, profile: str) -> str | None:
+    latest = db.execute(
+        """SELECT skill FROM learning_episodes
+           WHERE split = 'train' AND finished_at IS NOT NULL
+           ORDER BY finished_at DESC, rowid DESC LIMIT 1"""
+    ).fetchone()
+    order = list(SKILLS)
+    if latest and latest[0] in SKILLS:
+        order.remove(latest[0])
+        order.insert(0, latest[0])
+    for skill in order:
+        lesson_id = mine(db, gateway, profile, skill)
+        if lesson_id is not None:
+            return lesson_id
+    return None
+
+
 def _review_one(control: ControlPlane, gateway: Gateway, profile: str, ready: Callable[[], bool]) -> None:
     db = control.db
     # Review fresh drafts first, then retry the least recently evaluated candidate.
     pending = db.execute(
-        """SELECT lesson_id FROM uav_lesson_meta m JOIN lesson_candidates USING (lesson_id)
+        """SELECT lesson_id, skill FROM uav_lesson_meta m JOIN lesson_candidates USING (lesson_id)
            WHERE status = 'CANDIDATE'
            ORDER BY gate_json IS NOT NULL,
                     (SELECT max(event_id) FROM aero_events WHERE ref = m.lesson_id AND type = 'lesson'),
@@ -64,8 +87,8 @@ def _review_one(control: ControlPlane, gateway: Gateway, profile: str, ready: Ca
     ).fetchone()
     if pending is None or not ready():
         return
-    lesson_id, = pending
-    rows = [json.loads(line) for line in (BANK / "dev_v1.jsonl").read_bytes().splitlines()]
+    lesson_id, skill = pending
+    rows = [json.loads(line) for line in bank_path(skill, "dev").read_bytes().splitlines()]
     evaluate_candidate(db, control.cas, gateway, lesson_id, profile, rows)
 
 
@@ -91,6 +114,7 @@ def run_loop(
 ) -> None:
     db = control.db
     rng = Random()
+    recover_interrupted(db)
 
     def ready() -> bool:
         if stop.is_set() or control.pending_user_experiment() is not None:
@@ -102,11 +126,14 @@ def run_loop(
     try:
         while not stop.is_set():
             reconcile_flights(control)
+            reconcile_requests(control)
             delay = pause_s
             pending = control.pending_user_experiment()
             if pending is not None:
                 task_id, goal = pending
-                store.set_status(db, "USER_TASK", ref=task_id, kind=TaskKind.UAV_EXPERIMENT, goal=goal)
+                store.set_status(db, "USER_TASK", ref=task_id, kind=TaskKind.UAV_EXPERIMENT, goal=goal, skill="plan")
+            elif has_queued_request(db) and ready():
+                serve_next_request(control, gateway, profile=profile)
             elif not eval_due and store.daily_episode_count(db) >= budget_per_day:
                 store.set_status(db, "IDLE")
                 delay = seconds_to_midnight()
@@ -116,10 +143,10 @@ def run_loop(
                     delay = 60
                 eval_due = _eval_due(db, eval_every)
                 if ready():
-                    mine(db, gateway, profile)
+                    _mine_one(db, gateway, profile)
                     _review_one(control, gateway, profile, ready)
-            if eval_due and ready():
-                evaluate(db, research_root, profile=profile)
+            if eval_due and not has_queued_request(db) and ready():
+                evaluate(db, research_root, profile=profile, skill=next_skill(db))
                 eval_due = False
             if once or stop.is_set():
                 break
@@ -136,6 +163,7 @@ def main() -> int:
     holdout = commands.add_parser("evaluate")
     holdout.add_argument("--root", type=Path, required=True)
     holdout.add_argument("--repeats", type=int, default=1)
+    holdout.add_argument("--skill", default="plan", choices=tuple(SKILLS))
     for command in (run, holdout):
         command.add_argument("--profile", default="coder_primary")
         command.add_argument("--window", type=parse_window, default="")
@@ -148,6 +176,7 @@ def main() -> int:
     run.add_argument("--once", action="store_true")
     export = commands.add_parser("export-lessons")
     export.add_argument("--out", type=Path, required=True)
+    export.add_argument("--skill", default="plan", choices=tuple(SKILLS))
     for command in (run, holdout, export, commands.add_parser("status")):
         command.add_argument("--data-dir", type=Path, required=True)
     args = parser.parse_args()
@@ -157,7 +186,7 @@ def main() -> int:
         if args.command == "status":
             print(json.dumps(store.get_status(db), ensure_ascii=False))
         elif args.command == "export-lessons":
-            notes, _ = lessons_block(validated_uav_lessons(db))
+            notes, _ = lessons_block(validated_uav_lessons(db, args.skill))
             args.out.write_bytes((notes or "").encode())
         else:
             if args.min_free_vram_mb < 0:
@@ -171,7 +200,7 @@ def main() -> int:
                     parser.error("repeats must be positive")
                 with stop_on_sigterm(stop):
                     if wait_for_gpu(db, stop, args.window, args.min_free_vram_mb):
-                        print(evaluate(db, args.root, args.repeats, args.profile))
+                        print(evaluate(db, args.root, args.repeats, args.profile, skill=args.skill))
                 return 0
             limits = (args.budget_per_day, args.pause_s, args.flight_every, args.eval_every)
             if min(limits) < 0 or not isfinite(args.pause_s):

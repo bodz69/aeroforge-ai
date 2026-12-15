@@ -1,4 +1,4 @@
-"""Snapshot validated UAV notes and register a planning-only holdout run."""
+"""Snapshot validated UAV notes and register a per-skill holdout run."""
 
 import json
 import sqlite3
@@ -11,9 +11,28 @@ from aeroforge.infrastructure.db import learning as store
 from aeroforge.learning.progress import Progress, planning_progress
 from aeroforge.research import reporting, runner
 from aeroforge.research.taskbank import BANK, Row
+from aeroforge.skills.registry import SKILLS, get
 
 
-def evaluate(db: sqlite3.Connection, root: Path, repeats: int = 1, profile: str = "coder_primary") -> str:
+def bank_path(skill: str, split: str) -> Path:
+    directory = BANK if skill == "plan" else BANK / get(skill).name
+    return directory / f"{split}_v1.jsonl"
+
+
+def next_skill(db: sqlite3.Connection) -> str:
+    skills = tuple(SKILLS)
+    last = db.execute(
+        "SELECT skill FROM eval_runs WHERE split='holdout' ORDER BY created_at DESC, rowid DESC LIMIT 1"
+    ).fetchone()
+    if last and last[0] in skills:
+        return skills[(skills.index(last[0]) + 1) % len(skills)]
+    return skills[0]
+
+
+def evaluate(
+    db: sqlite3.Connection, root: Path, repeats: int = 1, profile: str = "coder_primary", skill: str = "plan",
+) -> str:
+    bank = bank_path(skill, "holdout")
     if repeats < 1:
         raise ValueError("Expected positive repeats")
     prefix = f"H{date.today():%Y%m%d}-"
@@ -35,17 +54,17 @@ def evaluate(db: sqlite3.Connection, root: Path, repeats: int = 1, profile: str 
         title = f"Đánh giá holdout {exp_id}: {i}/{total} — {task['family']}"
         return planning_progress(db, "EVALUATING", exp_id, title, task)
 
-    store.set_status(db, "EVALUATING", ref=exp_id, goal=f"Đánh giá holdout {exp_id}")
+    store.set_status(db, "EVALUATING", ref=exp_id, skill=skill, goal=f"Đánh giá holdout {exp_id}")
     try:
-        notes, _ = lessons_block(validated_uav_lessons(db))
+        notes, _ = lessons_block(validated_uav_lessons(db, skill))
         path = directory / "lessons.txt"
         path.write_bytes((notes or "").encode())
         condition = "lessons" if notes else "baseline"
-        runner.run(root, exp_id, BANK / "holdout_v1.jsonl", condition, repeats, profile, path if notes else None,
-                   on_row=on_row)
+        runner.run(root, exp_id, bank, condition, repeats, profile, path if notes else None,
+                   skill=skill, on_row=on_row)
         reporting.summarize(root, exp_id)
         summary = json.loads((directory / "summary.json").read_bytes())
-        store.register_eval_run(db, exp_id, "holdout", condition, str(root), summary)
+        store.register_eval_run(db, exp_id, "holdout", condition, str(root), summary, skill)
         rate = summary["overall"]["metrics"]["pass_strict"]["p"]
         result = f"{rate:.1%}" if rate is not None else "N/A"
         store.append_event(db, "success", "eval", f"Đánh giá holdout {exp_id} · Tỷ lệ đạt {result}", exp_id)

@@ -5,7 +5,8 @@ python -m aeroforge.api serve --data-dir DIR --host 127.0.0.1 --port 8780
 ```
 
 The server binds to loopback by default. Other hosts require `--allow-remote`.
-Send `Authorization: Bearer <token>` on every API request except `GET /api/health`.
+Send `Authorization: Bearer <token>` on every API request except `GET /api/health`,
+`GET /api/aero/snapshot`, `GET /api/aero/requests`, and `GET /api/aero/requests/<id>`.
 The server reads the token from `AEROFORGE_API_TOKEN` at startup. An unset or empty
 token leaves authenticated routes unavailable. Static pages and assets are public
 at the same origin under `/` and come from `ui/dist/`. The server sends
@@ -30,6 +31,10 @@ query parameters. List responses contain an empty array for zero matches.
 | `POST /api/experiments` | `{"goal":"Measure hover stability in SITL","profile":"coder_primary"}` | `202` `{"task_id":"t1"}` |
 | `POST /api/tasks/t1/cancel` | Empty body | `200` `{"id":"t1","state":"CANCELLED"}` |
 | `POST /api/approvals/17` | `{"decision":"APPROVE"}` or `{"decision":"REJECT"}` | `200` `{"approval_id":17,"decision":"APPROVE","approver":"operator"}` |
+| `GET /api/aero/snapshot` | No token needed | `200` `{"schema":"aero.snapshot.v2","generated_at":"…","system":{…},"activity":{…},"recent_events":[],"level":{"overall":{…},"definition":[…]},"skills":[…],"requests":[…],"recent_flights":[…],"learning":{…},"research":{…},"last_flight":null}` |
+| `GET /api/aero/requests?limit=20` | No token needed. Optional limit, default 20, range 1–100. Newest first. | `200` `{"requests":[{"request_id":"r8c1f2a","skill":"preflight","text":"…","input":{},"status":"DONE","created_at":"…","started_at":"…","finished_at":"…","summary":"…","output":{},"safety":{"status":"PASSED","detail":"…"},"flight_task_id":null,"error":null}]}` |
+| `GET /api/aero/requests/r8c1f2a` | No token needed. Request ID | `200` `{"request_id":"r8c1f2a","skill":"preflight","text":"…","input":{},"status":"DONE","created_at":"…","started_at":"…","finished_at":"…","summary":"…","output":{},"safety":{"status":"PASSED","detail":"…"},"flight_task_id":null,"error":null}` |
+| `POST /api/aero/requests` | `{"skill":"plan\|geofence\|preflight\|diagnose\|calc","text":"…","input":{},"fly":false}` | `202` `{"request_id":"r8c1f2a","flight_task_id":null}` |
 
 ## Field details
 
@@ -79,12 +84,23 @@ query parameters. List responses contain an empty array for zero matches.
   entries are shaped as `{"worker_id":"worker1","lease_until":"2026-12-08 10:00:30"}` and
   `{"resource":"sim1","owner":"run1","lease_until":1796724000}` respectively.
 
-All route errors return `{"error":"message"}`. Status codes are `400` for invalid
-input or encoding, `401` for missing or invalid credentials, `403` for a token
-with no configured approver on the approval route, `404` for missing resources,
-`409` for state or approval conflicts, `413` for oversized content or request
-bodies, `415` for a POST body sent without the required media type, and `500`
-for storage failures.
+- Aero human requests (`POST /api/aero/requests`) require a Bearer token; `submitted_by`
+  is recorded from `AEROFORGE_API_APPROVER` (or `"api"`) and omitted from all public
+  `GET /api/aero/requests` and snapshot responses. Supported skills are `plan`, `geofence`,
+  `preflight`, `diagnose`, and `calc` (see [UAV skills](UAV_SKILLS.md) §3). Inputs are
+  validated per skill (`text` ≤ 1000 chars, ≤ 8 zones, ≤ 5 waypoints, telemetry CSV ≤ 64 KiB)
+  and at most 5 requests may be `QUEUED` at once (`429` when full). For `plan`, the goal
+  guard runs first (`REJECTED` with detail on violation); `fly: true` enqueues a
+  `uav_experiment` task and returns its `flight_task_id`, whereas `fly: false` runs planning
+  only. `diagnose` accepts either `input.flight_task_id` (resampled from a finished flight)
+  or `input.telemetry_csv`. Request statuses are `QUEUED`, `RUNNING`, `DONE`, `FAILED`, and
+  `REJECTED`.
+- All route errors return `{"error":"message"}`. Status codes are `400` for invalid
+  input or encoding, `401` for missing or invalid credentials, `403` for a token
+  with no configured approver on the approval route, `404` for missing resources,
+  `409` for state or approval conflicts, `413` for oversized content or request
+  bodies, `415` for a POST body sent without the required media type, `429` when the
+  Aero request queue is full, and `500` for storage failures.
 
 ## Simulator deployment
 

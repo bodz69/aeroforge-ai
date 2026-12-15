@@ -15,6 +15,14 @@ from typing import cast, get_args
 from urllib.parse import parse_qs, unquote
 
 from aeroforge.api import aero
+from aeroforge.application.aero_requests import (
+    QueueFullError,
+    RequestNotFound,
+    ValidationError,
+    get_request,
+    list_requests,
+    submit_request,
+)
 from aeroforge.application.artifacts import ArtifactService, RevisionNotFound
 from aeroforge.application.control_plane import ContentTooLarge, ControlPlane, artifact_text
 from aeroforge.application.knowledge import KnowledgeService
@@ -137,14 +145,27 @@ class ApiHandler(BaseHTTPRequestHandler):
             if segments == ["api", "health"] and self.command in {"GET", "HEAD"}:
                 self._json(200, health(self.server.config.data_dir, database=self.server.config.database))
                 return
-            if segments == ["api", "aero", "snapshot"] and self.command == "GET":
+            if segments[:2] == ["api", "aero"] and self.command == "GET":
                 config = self.server.config
-                with closing(connect(config.database)) as db:
-                    dashboard = aero.snapshot(
-                        db, FileSystemCAS(config.data_dir), config.data_dir, system_probe=aero.system_probe,
-                    )
-                self._json(200, dashboard)
-                return
+                if segments == ["api", "aero", "snapshot"]:
+                    with closing(connect(config.database)) as db:
+                        dashboard = aero.snapshot(
+                            db, FileSystemCAS(config.data_dir), config.data_dir, system_probe=aero.system_probe,
+                        )
+                    self._json(200, dashboard)
+                    return
+                if segments == ["api", "aero", "requests"]:
+                    query = parse_qs(raw_query, keep_blank_values=True, max_num_fields=32, errors="strict")
+                    limit = _integer(_query_value(query, "limit", "20"), "limit", 100)
+                    with closing(connect(config.database)) as db:
+                        items = list_requests(db, limit=limit)
+                    self._json(200, {"requests": items})
+                    return
+                if len(segments) == 4 and segments[2] == "requests" and segments[3]:
+                    with closing(connect(config.database)) as db:
+                        item = get_request(db, segments[3])
+                    self._json(200, item)
+                    return
             auth = self.headers.get_all("Authorization", [])
             scheme, _, supplied = auth[0].partition(" ") if len(auth) == 1 else ("", "", "")
             matches = hmac.compare_digest(supplied.encode("utf-8"), self.server.config.token)
@@ -156,7 +177,11 @@ class ApiHandler(BaseHTTPRequestHandler):
             self._json(status, data)
         except RequestError as error:
             self._json(error.status, {"error": str(error)})
-        except (TaskNotFound, RevisionNotFound, FileNotFoundError):
+        except QueueFullError as error:
+            self._json(429, {"error": str(error)})
+        except ValidationError as error:
+            self._json(400, {"error": str(error)})
+        except (TaskNotFound, RevisionNotFound, RequestNotFound, FileNotFoundError):
             self._json(404, {"error": "Not found"})
         except ContentTooLarge:
             self._json(413, {"error": "Content exceeds 1048576 bytes"})
@@ -219,6 +244,10 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def _post(self, db: sqlite3.Connection, control: ControlPlane, route: list[str]) -> tuple[int, object]:
         match route:
+            case ["aero", "requests"]:
+                body = self._body()
+                actor = self.server.config.approver or "api"
+                return 202, submit_request(control, body, submitted_by=actor)
             case ["experiments"]:
                 body = self._body()
                 actor = self.server.config.approver or "api"

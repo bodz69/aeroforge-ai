@@ -33,10 +33,18 @@ def db() -> Iterator[sqlite3.Connection]:
         yield connection
 
 
+# Fields the v2 contract allows to be null (docs/UAV_SKILLS.md section 4).
+NULLABLE = {"safety", "ci95", "output", "flight_task_id", "error", "started_at", "finished_at", "request_id"}
+# Skill-specific payloads whose shape is checked by the skill schemas, not by the snapshot contract.
+FREE_FORM = {"input", "output"}
+
+
 def assert_keys(actual: Any, expected: Any) -> None:
     if isinstance(expected, dict):
         assert expected.keys() <= actual.keys()
         for key, value in expected.items():
+            if key in FREE_FORM or (actual[key] is None and key in NULLABLE):
+                continue
             assert_keys(actual[key], value)
     elif isinstance(expected, list) and expected and isinstance(expected[0], dict):
         assert actual
@@ -96,7 +104,7 @@ def test_seeded_snapshot(db: sqlite3.Connection, tmp_path: Path, monkeypatch: py
     store.set_status(db, "LEARNING", ref="ep", family="line", stage="grade", goal="Bay 12 m")
     db.execute("""INSERT INTO lesson_candidates VALUES
                   ('l1','CANDIDATE','Claim','[]','uav.line',0.5,'miner',1,'uav_ab')""")
-    db.execute("INSERT INTO uav_lesson_meta VALUES ('l1','line','error',?,?,NULL,?)",
+    db.execute("INSERT INTO uav_lesson_meta VALUES ('l1','line','error',?,?,NULL,?,'plan')",
                (json.dumps(["ep"]), json.dumps({"target": {"A": 2, "B": 3, "n": 5}}), store.now()))
     metric = {"p": 0.8, "ci95": [0.6, 0.9], "k": 8}
     group = {"metrics": {"pass_strict": metric}}
@@ -107,15 +115,25 @@ def test_seeded_snapshot(db: sqlite3.Connection, tmp_path: Path, monkeypatch: py
     (tmp_path / "compare_x.json").write_text(json.dumps({
         "a": "E1", "b": "E2", "metric": "pass_strict", "delta": 0.1, "mcnemar_p": 0.2, "root": "private",
     }))
+    db.execute(
+        """INSERT INTO aero_requests (request_id, skill, text, input_json, fly, status, output_json, safety_json,
+           summary, submitted_by, created_at, started_at, finished_at)
+           VALUES ('r1', 'calc', 'How long?', '{}', 0, 'DONE', '{"answer": 2, "unit": "min"}',
+                   '{"status": "N/A", "detail": ""}', '2 min', 'private', ?, ?, ?)""",
+        (store.now(), store.now(), store.now()),
+    )
     db.execute("PRAGMA query_only=ON")
     data = read()
     assert_keys(data, MOCK)
+    assert data["requests"][0]["request_id"] == "r1" and "submitted_by" not in data["requests"][0]
     assert "private" not in json.dumps(data) and str(tmp_path) not in json.dumps(data)
     assert data["activity"]["task_id"] == "ep"
     assert [s["id"] for s in data["activity"]["stages"]] == list(store.new_stages())
     assert {e["type"]: e["level"] for e in data["recent_events"]} == {"stage": "info", "verdict": "success"}
-    line, other = data["level"]["skills"][:2]
-    assert (line["source"], line["holdout_pass"], line["train_episodes"]) == ("holdout", 0.8, 1)
+    assert "skills" not in data["level"]
+    plan = next(skill for skill in data["skills"] if skill["name"] == "plan")
+    line, other = plan["families"][:2]
+    assert (line["family"], line["source"], line["score"], line["train_count"]) == ("line", "holdout", 0.8, 1)
     assert other["source"] == "train_estimate"
     learning = data["learning"]
     assert learning["episodes_today"] == learning["episodes_total"] == learning["lessons"]["CANDIDATE"] == 1

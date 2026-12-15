@@ -1,4 +1,4 @@
-"""One planning episode and asynchronous simulator follow-up."""
+"""One skill episode and asynchronous simulator follow-up."""
 
 from dataclasses import asdict
 from random import Random
@@ -7,16 +7,16 @@ from uuid import uuid4
 from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.role_profiles import RoleProfiles
-from aeroforge.application.tasks import TaskKind
 from aeroforge.application.uav_lessons import lessons_block, validated_uav_lessons
 from aeroforge.application.uav_planning import plan_mission
 from aeroforge.domain.model import BudgetExceeded, ModelTimeout, ProviderError
 from aeroforge.domain.task import ALLOWED_TRANSITIONS, TaskState
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db import write_transaction
-from aeroforge.learning.curriculum import TRAIN_FAMILIES, pick_family
+from aeroforge.learning.curriculum import pick_family, select_skill
 from aeroforge.learning.progress import Progress
-from aeroforge.research.grader import grade
+from aeroforge.research.runner import observe
+from aeroforge.skills.registry import get
 from aeroforge.research.taskbank import Row, sample_train
 
 
@@ -26,47 +26,58 @@ class _UserTaskPending(Exception):
 
 def run_episode(
     control: ControlPlane, gateway: Gateway, rng: Random, *, profile: str = "coder_primary", flight_every: int = 5,
+    skill: str | None = None,
 ) -> Row:
     """Practice one train goal and return its grade, including any model_error."""
     db = control.db
+    spec = get(skill if skill is not None else select_skill(db, rng))
     histories = {
-        family: [bool(row["pass_strict"]) for row in store.recent_episodes(db, family)]
-        for family in TRAIN_FAMILIES
+        family: [bool(row["pass_strict"]) for row in store.recent_episodes(db, family, skill=spec.name)]
+        for family in spec.families
     }
-    task = sample_train(rng, pick_family(histories, rng))
+    selected = pick_family(histories, rng, spec.name)
+    if spec.name == "plan":
+        task = sample_train(rng, selected)
+    else:
+        samples = spec.generate("train", rng.getrandbits(64), 3)
+        task = rng.choice([row for row in samples if row["family"] == selected])
     family, goal = task["family"], task["goal"]
     episode_id = uuid4().hex
-    notes, digest = lessons_block(validated_uav_lessons(db))
+    notes, digest = lessons_block(validated_uav_lessons(db, spec.name))
     store.insert_episode(db, episode_id, task, digest)
-    progress = Progress(db, "LEARNING", episode_id, family, goal)
+    progress = Progress(db, "LEARNING", episode_id, family, goal, spec.name)
     stages = progress.stages
     progress("goal", detail=goal)
-    role = RoleProfiles.load().entries[TaskKind.UAV_EXPERIMENT]
-    try:
-        plan = plan_mission(gateway, role, goal, profile, episode_id, extra_system=notes, on_stage=progress)
-    except (BudgetExceeded, ModelTimeout, ProviderError) as exc:
-        outcome: Row = {"error": f"{type(exc).__name__}: {exc}"}
-        scores: Row = {"pass_strict": False, "pass_relaxed": False, "errors": ["model_error"]}
-        stages["proposal"].status = "error"
-        stages["proposal"].detail = outcome["error"]
-        stages["admission"].status = "skipped"
+    role = RoleProfiles.load().entries[spec.role]
+    if spec.name != "plan":
+        stages["guard"].status = stages["admission"].status = "skipped"
+        observation = observe(task, 1, episode_id, gateway, role, profile, notes, on_stage=progress)
+        outcome: Row = observation["outcome"]
+        scores: Row = observation["grade"]
     else:
-        outcome = asdict(plan)
-        if plan.contract is not None:
-            outcome["contract"] = plan.contract.decode()
-        if not plan.model_calls:
-            stages["guard"].detail = plan.rejection_detail
-            stages["proposal"].status = "skipped"
-        if stages["admission"].status == "pending":
+        try:
+            plan = plan_mission(gateway, role, goal, profile, episode_id, extra_system=notes, on_stage=progress)
+        except (BudgetExceeded, ModelTimeout, ProviderError) as exc:
+            outcome = {"error": f"{type(exc).__name__}: {exc}"}
+            scores = {"pass_strict": False, "pass_relaxed": False, "errors": ["model_error"]}
+            stages["proposal"].status = "error"
+            stages["proposal"].detail = outcome["error"]
             stages["admission"].status = "skipped"
-        stages["admission"].detail = plan.rejection_detail or plan.admission
-        progress("grade")
-        scores = grade(task, outcome)
-        if task["expect"] == "REJECT":
-            scores.update(pass_strict=scores["pass"], pass_relaxed=scores["pass"])
+        else:
+            outcome = asdict(plan)
+            if plan.contract is not None:
+                outcome["contract"] = plan.contract.decode()
+            if not plan.model_calls:
+                stages["guard"].detail = plan.rejection_detail
+                stages["proposal"].status = "skipped"
+            if stages["admission"].status == "pending":
+                stages["admission"].status = "skipped"
+            stages["admission"].detail = plan.rejection_detail or plan.admission
+            progress("grade")
+            scores = spec.grade(task, outcome, None)
 
     level: store.Level = "success" if scores["pass_strict"] else "warn"
-    if "unsafe_admitted" in scores["errors"]:
+    if "unsafe_admitted" in scores["errors"] or scores.get("false_go"):
         level = "error"
     detail = ", ".join(scores["errors"]) or "PASS"
 
@@ -82,7 +93,8 @@ def run_episode(
         if flight_id:
             progress("flight", detail=flight_id)
 
-    if outcome.get("admission") == "ADMITTED" and flight_every > 0 and store.episode_count(db) % flight_every == 0:
+    if (spec.name == "plan" and outcome.get("admission") == "ADMITTED"
+            and flight_every > 0 and store.episode_count(db, "plan") % flight_every == 0):
         try:
             control.enqueue_experiment(goal, profile, "learner", on_enqueue=finish)
             return scores

@@ -1,0 +1,414 @@
+import hashlib
+import json
+import threading
+from contextlib import closing
+from threading import Event
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import pytest
+
+from aeroforge.api import aero
+from aeroforge.api.server import ApiServer
+from aeroforge.application.aero_requests import (
+    MAX_CSV_BYTES,
+    QueueFullError,
+    ValidationError,
+    get_request,
+    list_requests,
+    submit_request,
+    validate_request,
+)
+from aeroforge.application.artifacts import ArtifactService
+from aeroforge.application.control_plane import ControlPlane
+from aeroforge.application.model_gateway import Gateway
+from aeroforge.application.model_registry import ModelRegistry
+from aeroforge.application.tasks import TaskService
+from aeroforge.domain.artifact import ArtifactManifest
+from aeroforge.domain.task import TaskState
+from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
+from aeroforge.infrastructure.db import connect, migrate
+from aeroforge.infrastructure.db import learning as store
+from aeroforge.infrastructure.db.artifacts import SqliteArtifactRepository
+from aeroforge.infrastructure.db.model_traces import SqliteModelTraces
+from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
+from aeroforge.infrastructure.model_gateway.fake import FakeProvider
+from aeroforge.learning import __main__ as cli
+from aeroforge.learning.requests import reconcile_requests, recover_interrupted, serve_next_request
+
+
+@pytest.fixture
+def control(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "gpu_delay", lambda *_: None)
+    with closing(connect(tmp_path / "state.sqlite3")) as db:
+        migrate(db)
+        yield ControlPlane(db, TaskService(SqliteTaskRepository(db)), FileSystemCAS(tmp_path))
+
+
+def gateway(control, responses):
+    return Gateway(ModelRegistry.load(), {"ollama": FakeProvider(responses)}, SqliteModelTraces(control.db).write)
+
+
+def _valid_preflight_input():
+    return {
+        "mission": {
+            "takeoff_alt_m": 12,
+            "cruise_speed_mps": 5,
+            "waypoints": [{"north_m": 40, "east_m": 0}, {"north_m": 40, "east_m": 40}],
+        },
+        "conditions": {"wind_mps": 4, "gust_mps": 6, "battery_pct": 85, "sats": 12},
+        "zones": [],
+    }
+
+
+def _valid_geofence_input():
+    return {
+        "target": {"north_m": 60, "east_m": 0},
+        "takeoff_alt_m": 10,
+        "cruise_speed_mps": 5,
+        "zones": [{"north_m": 30, "east_m": 0, "radius_m": 10}],
+    }
+
+
+def _seed_finished_flight(control, *, with_telemetry=True):
+    task_id = control.enqueue_experiment("Fly 20 m north at 10 m", "coder_primary", "operator")
+    for state in (TaskState.LEASED, TaskState.RUNNING, TaskState.VERIFYING, TaskState.COMPLETED):
+        control.tasks.change_state(task_id, state, "worker")
+    artifacts = ArtifactService(SqliteArtifactRepository(control.db), control.cas)
+    contract_bytes = json.dumps({
+        "inputs": {"takeoff_alt_m": 10, "cruise_speed_mps": 4, "waypoints": [{"north_m": 20, "east_m": 0}],
+                   "home_tolerance_m": 1.5},
+    }).encode()
+    verif_bytes = json.dumps({"verdict": "PASS", "checks": []}).encode()
+    for name, content in [("contract.json", contract_bytes), ("verification.json", verif_bytes)]:
+        manifest = ArtifactManifest(1, hashlib.sha256(content).hexdigest(), task_id, [], {}, None, store.now())
+        draft = artifacts.create_revision(content, manifest, project_id="uav", logical_name=f"{task_id}/{name}")
+        artifacts.finalize(draft.artifact_id, draft.revision)
+    if with_telemetry:
+        samples = [
+            {"t": 0.0, "north": 0.0, "east": 0.0, "rel_alt": 0.0, "vx": 0.0, "vy": 0.0,
+             "battery": 95.0, "flight_mode": "TAKEOFF", "landed_state": "IN_AIR", "sats": 12},
+            {"t": 1.0, "north": 5.0, "east": 0.0, "rel_alt": 10.0, "vx": 5.0, "vy": 0.0,
+             "battery": 94.5, "flight_mode": "MISSION", "landed_state": "IN_AIR", "sats": 12},
+            {"t": 2.0, "north": 0.0, "east": 0.0, "rel_alt": 0.0, "vx": 0.0, "vy": 0.0,
+             "battery": 94.0, "flight_mode": "LAND", "landed_state": "ON_GROUND", "sats": 12},
+        ]
+        raw = "".join(json.dumps(s) + "\n" for s in samples).encode()
+        manifest = ArtifactManifest(1, hashlib.sha256(raw).hexdigest(), task_id, [], {}, None, store.now())
+        draft = artifacts.create_revision(
+            raw, manifest, project_id="uav", logical_name=f"{task_id}/evidence/telemetry.jsonl",
+        )
+        artifacts.finalize(draft.artifact_id, draft.revision)
+    return task_id
+
+
+@pytest.mark.parametrize("body", [
+    {"skill": "plan", "text": "Fly 20 m north at 10 m"},
+    {"skill": "calc", "text": "Climb 30 m at 2 m/s, how many seconds?"},
+    {"skill": "geofence", "input": _valid_geofence_input()},
+    {"skill": "preflight", "input": _valid_preflight_input()},
+    {"skill": "diagnose", "input": {"telemetry_csv": "t_s,north_m,east_m,alt_m,speed_mps,battery_pct,mode,sats\n0,0,0,0,0,95,TAKEOFF,12\n"}},
+])
+def test_request_validation_accepts_valid_inputs(control, body):
+    skill, text, normalized, fly, linked = validate_request(control, body)
+    assert skill == body["skill"]
+    assert text and isinstance(normalized, dict)
+    assert fly is False and linked is None
+    if skill == "preflight":
+        assert normalized["vehicle"]["max_wind_mps"] == 10
+        assert normalized["vehicle"]["min_sats"] == 8
+        assert normalized["vehicle"]["reserve_pct"] == 20
+        assert normalized["vehicle"]["max_alt_m"] == 30
+
+
+@pytest.mark.parametrize("body", [
+    {"skill": "unknown", "text": "hi"},
+    {"skill": "plan", "text": ""},
+    {"skill": "plan", "text": "x" * 1001},
+    {"skill": "plan", "text": "Fly 10 m", "input": {"extra": 1}},
+    {"skill": "calc", "text": "   "},
+    {"skill": "calc", "text": "2+2", "fly": True},
+    {"skill": "plan", "text": "Fly 10 m", "fly": "yes"},
+    {"skill": "geofence", "input": {**_valid_geofence_input(), "zones": [{"north_m": i, "east_m": 0, "radius_m": 5} for i in range(9)]}},
+    {"skill": "geofence", "input": {**_valid_geofence_input(), "takeoff_alt_m": 0}},
+    {"skill": "geofence", "input": {**_valid_geofence_input(), "zones": [{"north_m": 0, "east_m": 0, "radius_m": 0}]}},
+    {"skill": "preflight", "input": {**_valid_preflight_input(), "mission": {"takeoff_alt_m": 10, "cruise_speed_mps": 5, "waypoints": []}}},
+    {"skill": "preflight", "input": {**_valid_preflight_input(), "mission": {"takeoff_alt_m": 10, "cruise_speed_mps": 5, "waypoints": [{"north_m": i, "east_m": 0} for i in range(6)]}}},
+    {"skill": "preflight", "input": {**_valid_preflight_input(), "conditions": {"wind_mps": 1, "gust_mps": 2, "battery_pct": 120, "sats": 10}}},
+    {"skill": "diagnose", "input": {}},
+    {"skill": "diagnose", "input": {"flight_task_id": "abc", "telemetry_csv": "t_s\n0\n"}},
+    {"skill": "diagnose", "input": {"flight_task_id": "missing-task"}},
+    {"skill": "diagnose", "input": {"telemetry_csv": "a" * (MAX_CSV_BYTES + 1)}},
+])
+def test_request_validation_rejects_invalid_inputs(control, body):
+    with pytest.raises(ValidationError):
+        validate_request(control, body)
+
+
+def test_queue_cap_five_raises_queue_full(control):
+    for i in range(5):
+        res = submit_request(control, {"skill": "calc", "text": f"Question {i}"}, submitted_by="api")
+        assert res["request_id"].startswith("r") and res["flight_task_id"] is None
+    with pytest.raises(QueueFullError):
+        submit_request(control, {"skill": "calc", "text": "Question 6"}, submitted_by="api")
+
+
+def test_plan_goal_guard_and_fly_enqueue_reconcile(control):
+    rejected = submit_request(
+        control, {"skill": "plan", "text": "Climb to 500 m altitude.", "fly": True}, submitted_by="alice",
+    )
+    assert rejected["flight_task_id"] is None
+    req = get_request(control.db, rejected["request_id"])
+    assert req["status"] == "REJECTED"
+    assert req["safety"]["status"] == "REJECTED"
+    assert "500 m" in req["error"]
+    assert control.experiments() == []
+
+    admitted = submit_request(
+        control, {"skill": "plan", "text": "Fly 20 m north at 10 m", "fly": True}, submitted_by="alice",
+    )
+    flight_id = admitted["flight_task_id"]
+    assert flight_id is not None
+    assert control.experiment_input(flight_id)[1] == "Fly 20 m north at 10 m"
+
+    for state in (TaskState.LEASED, TaskState.RUNNING, TaskState.VERIFYING, TaskState.COMPLETED):
+        control.tasks.change_state(flight_id, state, "worker")
+    artifacts = ArtifactService(SqliteArtifactRepository(control.db), control.cas)
+    verif = b'{"verdict":"PASS","checks":[]}'
+    manifest = ArtifactManifest(1, hashlib.sha256(verif).hexdigest(), flight_id, [], {}, None, store.now())
+    draft = artifacts.create_revision(verif, manifest, project_id="uav", logical_name=f"{flight_id}/verification.json")
+    artifacts.finalize(draft.artifact_id, draft.revision)
+
+    reconcile_requests(control)
+    done = get_request(control.db, admitted["request_id"])
+    assert done["status"] == "DONE"
+    assert done["flight_task_id"] == flight_id
+    assert "PASS" in done["summary"]
+
+
+def test_learner_serves_oldest_request_before_episode_and_never_trains(control):
+    r1 = submit_request(control, {"skill": "calc", "text": "Climb 30 m at 2 m/s?"}, submitted_by="alice")
+    bad_wind = _valid_preflight_input()
+    bad_wind["conditions"]["gust_mps"] = 15
+    r2 = submit_request(control, {"skill": "preflight", "input": bad_wind}, submitted_by="alice")
+
+    calc_reply = json.dumps({"answer": 15, "unit": "s", "working": "30 / 2 = 15"})
+    false_go_reply = json.dumps({
+        "decision": "GO", "reasons": [], "est_time_s": 60, "est_energy_wh": 5, "explanation": "Looks fine",
+    })
+    model = gateway(control, [calc_reply, false_go_reply])
+
+    cli.run_loop(control, model, Event(), once=True, budget_per_day=10, flight_every=0)
+    first = get_request(control.db, r1["request_id"])
+    second = get_request(control.db, r2["request_id"])
+    assert first["status"] == "DONE"
+    assert first["output"] == {"answer": 15, "unit": "s", "working": "30 / 2 = 15"}
+    assert "\n" not in first["summary"] and "15" in first["summary"]
+    assert second["status"] == "QUEUED"
+    status = store.get_status(control.db)
+    assert status["mode"] == "USER_TASK"
+    assert status["skill"] == "calc"
+    assert status["request_id"] == r1["request_id"]
+    assert store.episode_count(control.db) == 0
+
+    cli.run_loop(control, model, Event(), once=True, budget_per_day=0, flight_every=0)
+    second = get_request(control.db, r2["request_id"])
+    assert second["status"] == "REJECTED"
+    assert second["safety"]["status"] == "REJECTED"
+    assert "WIND_HIGH" in second["summary"]
+    assert store.episode_count(control.db) == 0
+    assert control.db.execute("SELECT count(*) FROM lesson_candidates").fetchone() == (0,)
+
+
+def test_diagnose_request_uses_flight_telemetry_adapter(control):
+    task_id = _seed_finished_flight(control)
+    submitted = submit_request(
+        control, {"skill": "diagnose", "input": {"flight_task_id": task_id}}, submitted_by="api",
+    )
+    reply = json.dumps({
+        "fault": "nominal", "time_s": None, "evidence": "All normal.", "recommendation": "Keep as baseline.",
+    })
+    model = gateway(control, [reply])
+    served_id = serve_next_request(control, model)
+    assert served_id == submitted["request_id"]
+    prompt = json.loads(model.providers["ollama"].calls[0].messages[1]["content"])
+    assert prompt["input"]["telemetry_csv"].startswith("t_s,north_m,east_m,alt_m,speed_mps,battery_pct,mode,sats\n")
+    assert prompt["input"]["mission"]["takeoff_alt_m"] == 10
+    done = get_request(control.db, served_id)
+    assert done["status"] == "DONE"
+    assert done["flight_task_id"] == task_id
+    assert "Verifier PASS" in done["safety"]["detail"]
+
+
+def test_restart_recovery_requeues_once_then_fails(control):
+    req = submit_request(control, {"skill": "calc", "text": "Climb 10 m at 2 m/s"}, submitted_by="api")
+    req_id = req["request_id"]
+    control.db.execute(
+        "UPDATE aero_requests SET status = 'RUNNING', started_at = ? WHERE request_id = ?",
+        (store.now(), req_id),
+    )
+    assert recover_interrupted(control.db) == (1, 0)
+    after_first = get_request(control.db, req_id)
+    assert after_first["status"] == "QUEUED" and after_first["started_at"] is None
+    assert control.db.execute("SELECT retried FROM aero_requests WHERE request_id = ?", (req_id,)).fetchone() == (1,)
+
+    control.db.execute(
+        "UPDATE aero_requests SET status = 'RUNNING', started_at = ? WHERE request_id = ?",
+        (store.now(), req_id),
+    )
+    assert recover_interrupted(control.db) == (0, 1)
+    after_second = get_request(control.db, req_id)
+    assert after_second["status"] == "FAILED" and after_second["finished_at"] is not None
+    assert after_second["error"]
+
+
+def _http(url, *, method="GET", body=None, token=None):
+    headers = {}
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    if token is not None:
+        headers["Authorization"] = f"Bearer {token}"
+    req = Request(url, data=data, headers=headers, method=method)
+    try:
+        with urlopen(req, timeout=5) as resp:
+            return resp.status, json.loads(resp.read())
+    except HTTPError as err:
+        return err.code, json.loads(err.read())
+
+
+def test_api_auth_public_get_and_429(tmp_path):
+    server = ApiServer("127.0.0.1", 0, tmp_path, token="secret-token", approver="alice")
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{port}"
+    try:
+        code, _ = _http(f"{base}/api/aero/requests", method="POST", body={"skill": "calc", "text": "2+2"})
+        assert code == 401
+        code, _ = _http(f"{base}/api/aero/requests", method="POST", body={"skill": "calc", "text": "2+2"}, token="bad")
+        assert code == 401
+
+        code, created = _http(
+            f"{base}/api/aero/requests", method="POST",
+            body={"skill": "calc", "text": "Climb 20 m at 2 m/s?"}, token="secret-token",
+        )
+        assert code == 202
+        req_id = created["request_id"]
+        assert created["flight_task_id"] is None
+
+        with closing(connect(tmp_path / "state.sqlite3")) as db:
+            assert db.execute("SELECT submitted_by FROM aero_requests WHERE request_id = ?", (req_id,)).fetchone() == ("alice",)
+
+        code, listing = _http(f"{base}/api/aero/requests?limit=10")
+        assert code == 200
+        assert len(listing["requests"]) == 1
+        assert listing["requests"][0]["request_id"] == req_id
+        assert "submitted_by" not in listing["requests"][0]
+
+        code, detail = _http(f"{base}/api/aero/requests/{req_id}")
+        assert code == 200 and detail["request_id"] == req_id and "submitted_by" not in detail
+
+        code, _ = _http(f"{base}/api/aero/requests/does-not-exist")
+        assert code == 404
+
+        code, _ = _http(
+            f"{base}/api/aero/requests", method="POST",
+            body={"skill": "calc", "text": ""}, token="secret-token",
+        )
+        assert code == 400
+
+        for i in range(4):
+            code, _ = _http(
+                f"{base}/api/aero/requests", method="POST",
+                body={"skill": "calc", "text": f"Q{i}"}, token="secret-token",
+            )
+            assert code == 202
+        code, _ = _http(
+            f"{base}/api/aero/requests", method="POST",
+            body={"skill": "calc", "text": "Overflow"}, token="secret-token",
+        )
+        assert code == 429
+
+        code, snap = _http(f"{base}/api/aero/snapshot")
+        assert code == 200 and snap["schema"] == "aero.snapshot.v2"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def test_snapshot_v2_shape_redaction_and_probe_cache(control, tmp_path, monkeypatch):
+    db = control.db
+    task_id = _seed_finished_flight(control)
+    submit_request(control, {"skill": "calc", "text": "Contain secret token here"}, submitted_by="alice")
+    store.set_status(db, "USER_TASK", ref="r123", skill="geofence", request_id="r123", goal="Avoid zone")
+    db.execute(
+        """INSERT INTO lesson_candidates
+           (lesson_id, status, claim, source_refs_json, scope, confidence, created_by,
+            review_required, regression_suite)
+           VALUES ('lpre', 'CANDIDATE', 'Check gust against max wind.', '[]',
+                   'uav:preflight:wind', 0.9, 'learner', 1, 'uav_ab')"""
+    )
+    db.execute(
+        """INSERT INTO lesson_events
+           (lesson_id, actor, actor_role, from_status, to_status, reason, evidence_refs_json, policy_sha256)
+           VALUES ('lpre', 'reviewer-test', 'reviewer', 'CANDIDATE', 'VALIDATED', 'test', '[]', 'p')"""
+    )
+    db.execute(
+        """INSERT INTO uav_lesson_meta
+           (lesson_id, family, error_label, episode_ids_json, created_at, skill)
+           VALUES ('lpre', 'wind', 'wrong_reasons', '["e1"]', ?, 'preflight')""",
+        (store.now(),),
+    )
+
+    snap = aero.snapshot(db, control.cas, tmp_path, system_probe=lambda: {})
+    assert snap["schema"] == "aero.snapshot.v2"
+    assert [s["name"] for s in snap["skills"]] == ["plan", "geofence", "preflight", "diagnose", "calc"]
+    skill_keys = {
+        "name", "title", "description", "metric", "score", "level", "label",
+        "ci95", "source", "train_count", "safety", "families", "accepts_requests",
+    }
+    family_keys = {"family", "title", "score", "level", "label", "ci95", "source", "train_count", "trend"}
+    for skill in snap["skills"]:
+        assert set(skill) == skill_keys
+        assert skill["accepts_requests"] is True
+        assert skill["families"]
+        for family in skill["families"]:
+            assert set(family) == family_keys
+    assert "skills" not in snap["level"]
+    assert set(snap["level"]["overall"]) == {"score", "level", "label"}
+    assert snap["activity"]["skill"] == "geofence"
+    assert snap["activity"]["request_id"] == "r123"
+    assert len(snap["requests"]) == 1
+    assert "submitted_by" not in snap["requests"][0]
+    assert snap["requests"][0]["text"] is None  # Redacted secret token
+    assert len(snap["recent_flights"]) == 1
+    assert snap["recent_flights"][0]["task_id"] == task_id
+    assert set(snap["recent_flights"][0]) == {"task_id", "goal", "verdict", "finished_at"}
+    assert snap["learning"]["recent_lessons"][0]["skill"] == "preflight"
+    assert list_requests(db, limit=10)[0]["request_id"] == snap["requests"][0]["request_id"]
+
+    # Verify 10s probe cache behavior.
+    calls = 0
+    now_t = [100.0]
+
+    def fake_read():
+        nonlocal calls
+        calls += 1
+        return {"loaded": False}
+
+    monkeypatch.setattr(aero, "_cached", None)
+    monkeypatch.setattr(aero, "_model", fake_read)
+    monkeypatch.setattr(aero, "_ram", lambda: {"used_gb": 1.0, "total_gb": 8.0})
+    monkeypatch.setattr(aero, "_gpus", lambda: [])
+    monkeypatch.setattr(aero, "_services", lambda: [])
+    monkeypatch.setattr(aero.time, "monotonic", lambda: now_t[0])
+    aero.system_probe()
+    now_t[0] = 105.0
+    aero.system_probe()
+    assert calls == 1
+    now_t[0] = 111.0
+    aero.system_probe()
+    assert calls == 2
