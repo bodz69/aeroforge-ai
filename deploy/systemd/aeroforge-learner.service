@@ -1,13 +1,13 @@
 [Unit]
-Description=AeroForge UAV practice learner
+Description=AeroForge UAV practice learner (RESERVED; please do not stop)
 After=network-online.target
 
 [Service]
 Type=simple
 WorkingDirectory=/opt/aeroforge/app
 EnvironmentFile=%h/.config/aeroforge/worker.env
-ExecStart=/opt/aeroforge/venv/bin/python -m aeroforge.learning run --data-dir /opt/aeroforge/data
-Restart=on-failure
+ExecStart=/opt/aeroforge/venv/bin/python -m aeroforge.learning run --data-dir /opt/aeroforge/data --research-root /opt/aeroforge/research --budget-per-day 200 --flight-every 5 --eval-every 300
+Restart=always
 RestartSec=5s
 TimeoutStopSec=7min
 

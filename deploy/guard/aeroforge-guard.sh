@@ -33,12 +33,26 @@ for unit in aeroforge-ollama.service aeroforge-worker.service aeroforge-watchdog
   fi
 done
 # Hold the model resident on GPU 1 once there is room; never force it onto CPU.
-if curl -s -m 5 "$OLLAMA/api/ps" | grep -q "\"$MODEL\""; then
+ps_json=$(curl -s -m 5 "$OLLAMA/api/ps")
+if printf '%s' "$ps_json" | grep -q "\"$MODEL\""; then
   loaded=1
 else
   loaded=0
 fi
 free=$(nvidia-smi -i "$GPU" --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | tr -d ' ')
+# CPU fallback: when the model runs (partly) on CPU and GPU 1 has room again, reload it onto the GPU.
+on_gpu=$(printf '%s' "$ps_json" | /opt/aeroforge/venv/bin/python -c 'import json,sys
+try:
+    m=[x for x in json.load(sys.stdin).get("models",[]) if x.get("name")==sys.argv[1]]
+    print(1 if m and m[0].get("size_vram",0)>=m[0].get("size",1) else 0)
+except Exception:
+    print(0)' "$MODEL" 2>/dev/null)
+if [ "$loaded" = 1 ] && [ "$on_gpu" != 1 ] && [ -n "$free" ] && [ "$free" -ge "$NEED_MB" ]; then
+  curl -s -m 30 -o /dev/null "$OLLAMA/api/generate" -d "{\"model\":\"$MODEL\",\"keep_alive\":0}"
+  sleep 5
+  loaded=0
+  echo "$(ts) moving model from CPU to GPU $GPU (free ${free} MiB)" >> "$LOG"
+fi
 if [ "$loaded" = 1 ] || { [ -n "$free" ] && [ "$free" -ge "$NEED_MB" ]; }; then
   curl -s -m 170 -o /dev/null "$OLLAMA/api/generate" \
     -d "{\"model\":\"$MODEL\",\"keep_alive\":-1,\"options\":{\"num_ctx\":32768}}"

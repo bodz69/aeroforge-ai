@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import cast, get_args
 from urllib.parse import parse_qs, unquote
 
+from aeroforge.api import aero
 from aeroforge.application.artifacts import ArtifactService, RevisionNotFound
 from aeroforge.application.control_plane import ContentTooLarge, ControlPlane, artifact_text
 from aeroforge.application.knowledge import KnowledgeService
@@ -135,6 +136,14 @@ class ApiHandler(BaseHTTPRequestHandler):
                 return
             if segments == ["api", "health"] and self.command in {"GET", "HEAD"}:
                 self._json(200, health(self.server.config.data_dir, database=self.server.config.database))
+                return
+            if segments == ["api", "aero", "snapshot"] and self.command == "GET":
+                config = self.server.config
+                with closing(connect(config.database)) as db:
+                    dashboard = aero.snapshot(
+                        db, FileSystemCAS(config.data_dir), config.data_dir, system_probe=aero.system_probe,
+                    )
+                self._json(200, dashboard)
                 return
             auth = self.headers.get_all("Authorization", [])
             scheme, _, supplied = auth[0].partition(" ") if len(auth) == 1 else ("", "", "")

@@ -36,7 +36,12 @@ def _commit() -> str | None:
             ["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent, text=True, stderr=subprocess.DEVNULL,
         ).strip()
     except (OSError, subprocess.CalledProcessError):
-        return None
+        # Deployments are exported with `git archive` plus a REVISION file at the app root.
+        revision = Path(__file__).resolve().parents[3] / "REVISION"
+        try:
+            return revision.read_text(encoding="utf-8").strip() or None
+        except OSError:
+            return None
 
 
 def _preregister(directory: Path, protocol: Row) -> None:

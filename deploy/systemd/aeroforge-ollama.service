@@ -1,18 +1,21 @@
 [Unit]
-Description=AeroForge private Ollama (user, read-only shared model store)
+Description=AeroForge private Ollama (RESERVED 7 GB on GPU 1; please do not stop)
 
 [Service]
+Environment=CUDA_VISIBLE_DEVICES=1
 Environment=OLLAMA_HOST=127.0.0.1:11436
 Environment=OLLAMA_MODELS=/usr/share/ollama/.ollama/models
 Environment=OLLAMA_NOPRUNE=1
 Environment=OLLAMA_FLASH_ATTENTION=1
 Environment=OLLAMA_KV_CACHE_TYPE=q8_0
-Environment=OLLAMA_SCHED_SPREAD=1
 Environment=OLLAMA_MAX_LOADED_MODELS=1
 Environment=OLLAMA_NUM_PARALLEL=1
 Environment=OLLAMA_KEEP_ALIVE=30m
 ExecStart=/usr/local/bin/ollama serve
-Restart=on-failure
+CPUQuota=500%
+Nice=10
+MemoryHigh=9G
+Restart=always
 RestartSec=10s
 
 [Install]

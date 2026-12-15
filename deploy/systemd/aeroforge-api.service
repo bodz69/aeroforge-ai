@@ -1,0 +1,14 @@
+[Unit]
+Description=AeroForge API (RESERVED)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/aeroforge/app
+EnvironmentFile=%h/.config/aeroforge/worker.env
+ExecStart=/opt/aeroforge/venv/bin/python -m aeroforge.api serve --data-dir /opt/aeroforge/data --host 100.125.145.15 --port 8780 --allow-remote
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

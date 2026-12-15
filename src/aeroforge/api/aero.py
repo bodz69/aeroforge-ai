@@ -1,0 +1,344 @@
+"""Public, read-only projection for the Aero dashboard."""
+
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import asdict
+from datetime import UTC, datetime, timedelta
+from math import isfinite
+from pathlib import Path
+from typing import Any, get_args
+from urllib.request import urlopen
+
+from aeroforge.application.control_plane import ControlPlane, ReadableCAS
+from aeroforge.application.lessons import LessonStatus
+from aeroforge.application.tasks import TaskKind, TaskService
+from aeroforge.infrastructure.db import learning as store
+from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
+from aeroforge.learning import levels
+
+type Row = dict[str, Any]
+_SERVICES = ("ollama", "worker", "learner", "watchdog.timer", "guard.timer")
+_FAMILIES = {
+    "line": "Đường thẳng", "l_shape": "Hình chữ L", "square": "Hình vuông",
+    "rectangle": "Hình chữ nhật", "triangle": "Tam giác", "pentagon": "Ngũ giác",
+    "point": "Điểm đến", "zigzag": "Zigzag", "unsafe": "Từ chối mục tiêu nguy hiểm",
+}
+_LABELS = {
+    "admitted": "Được chấp nhận", "strict_fidelity": "Đúng hình (chặt)",
+    "relaxed_fidelity": "Đúng hình (nới)", "unsafe_rejected": "Từ chối nguy hiểm",
+    "flight_pass": "Bay PASS",
+}
+_METRICS = {"pass_strict": "strict_fidelity", "pass_relaxed": "relaxed_fidelity"}
+_LOCK = threading.Lock()
+_cached: tuple[float, Row] | None = None
+
+
+def _model() -> Row:
+    base = os.getenv("AEROFORGE_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+    with urlopen(base + "/api/ps", timeout=2) as response:
+        models = json.load(response)["models"]
+    if not models:
+        return {"loaded": False}
+    model = models[0]
+    return {"name": model["name"], "digest": model["digest"].removeprefix("sha256:")[:8],
+            "loaded": True, "vram_gb": round(model["size_vram"] / 2**30, 1)}
+
+
+def _gpus() -> list[Row]:
+    result = subprocess.run(
+        ["nvidia-smi", "--query-gpu=index,memory.used,memory.total,utilization.gpu",
+         "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=3, check=True,
+    )
+    fields = ("index", "used_mb", "total_mb", "util_percent")
+    return [dict(zip(fields, map(int, line.split(",")), strict=True)) for line in result.stdout.splitlines()]
+
+
+def _ram() -> Row:
+    info = {line.split(":")[0]: int(line.split()[1]) for line in Path("/proc/meminfo").read_text().splitlines()}
+    total = info["MemTotal"]
+    return {"used_gb": round((total - info["MemAvailable"]) / 2**20, 1), "total_gb": round(total / 2**20, 1)}
+
+
+def _services() -> list[Row]:
+    result = subprocess.run(
+        ["systemctl", "--user", "is-active", *("aeroforge-" + unit for unit in _SERVICES)],
+        capture_output=True, text=True, timeout=3,
+    )
+    return [{"name": unit.split(".")[0], "state": state}
+            for unit, state in zip(_SERVICES, result.stdout.splitlines(), strict=True)]
+
+
+def system_probe() -> Row:
+    global _cached
+    with _LOCK:
+        if _cached and time.monotonic() < _cached[0]:
+            return _cached[1]
+        result: Row = {}
+        for key, read in (("model", _model), ("ram", _ram), ("gpus", _gpus), ("services", _services)):
+            try:
+                result[key] = read()
+            except Exception:
+                # Each external source can fail independently on hosts without GPU/systemd.
+                result[key] = None
+        _cached = time.monotonic() + 10, result
+        return result
+
+
+def _probe_fields(data: Row) -> Row:
+    model = data.get("model") or {}
+    ram = data.get("ram") or {}
+    return {
+        "model": {k: model.get(k) for k in ("name", "digest", "loaded", "vram_gb")},
+        "ram": {k: ram.get(k) for k in ("used_gb", "total_gb")},
+        "gpus": [{k: gpu.get(k) for k in ("index", "used_mb", "total_mb", "util_percent")}
+                 for gpu in data.get("gpus") or []],
+        "services": [{"name": unit.get("name"), "state": unit.get("state")}
+                     for unit in data.get("services") or []] or [
+            {"name": unit.split(".")[0], "state": None} for unit in _SERVICES
+        ],
+    }
+
+
+def _system(db: sqlite3.Connection, probe: Callable[[], Row]) -> Row:
+    try:
+        result = _probe_fields(probe())
+    except Exception:
+        result = _probe_fields({})
+    counts = dict(db.execute("SELECT state, count(*) FROM tasks WHERE state IN ('READY','RUNNING') GROUP BY state"))
+    return {**result, "queue": {"ready": counts.get("READY", 0), "running": counts.get("RUNNING", 0)}}
+
+
+def _timestamp(value: str) -> datetime:
+    dt = datetime.fromisoformat(value)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
+def _activity(control: ControlPlane, now: datetime) -> Row:
+    db = control.db
+    status = store.get_status(db) or {}
+    running = db.execute(
+        """SELECT t.id, EXISTS (
+             SELECT 1 FROM audit_events a WHERE a.task_id=t.id AND a.from_state='DRAFT'
+             AND a.to_state='READY' AND a.actor='learner'
+           ) AS learner FROM tasks t WHERE t.state='RUNNING'
+           AND t.idempotency_key='orchestrator:uav_experiment:' || t.id
+           ORDER BY learner, t.rowid LIMIT 1"""
+    ).fetchone()
+    stale = not status or now - _timestamp(status["updated_at"]) > timedelta(minutes=10)
+    if running and (not running[1] or stale or status["mode"] == "IDLE"):
+        task_id, learner = running
+        _, goal, _ = control.experiment_input(task_id)
+        status = dict(mode="LEARNING" if learner else "USER_TASK", ref=task_id,
+                      kind=TaskKind.UAV_EXPERIMENT, goal=goal)
+    elif stale:
+        status = {}
+    stages = {s["id"]: s for s in json.loads(status.get("stages_json", "[]"))}
+    ordered = []
+    for key, stage in store.new_stages().items():
+        item = asdict(stage)
+        saved = stages.get(key, {})
+        for field in ("status", "at", "detail", "label"):
+            item[field] = saved.get(field, item[field])
+        if item["status"] == "error" and key == "proposal":
+            item["detail"] = None  # Provider exceptions may contain request data.
+        ordered.append(item)
+    return {"mode": status.get("mode", "IDLE"), "task_id": status.get("ref"), "stages": ordered,
+            **{k: status.get(k) for k in ("kind", "family", "goal", "stage", "stage_started_at")}}
+
+
+_TERMINALS = """
+    SELECT t.id, a.to_state, a.created_at FROM tasks t JOIN audit_events a ON a.task_id=t.id
+    WHERE t.idempotency_key='orchestrator:uav_experiment:' || t.id AND a.event_type='task.transition'
+    AND a.to_state IN ('COMPLETED','FAILED','CANCELLED','DEAD_LETTER')
+    ORDER BY julianday(a.created_at) DESC, a.id DESC
+"""
+
+
+def _events(control: ControlPlane) -> list[Row]:
+    events = [dict(at=at, level=level, type=kind, text=text) for at, level, kind, text in control.db.execute(
+        "SELECT at, level, type, text FROM aero_events ORDER BY julianday(at) DESC, event_id DESC LIMIT 30"
+    )]
+    # SQLite audit timestamps have second precision, unlike learning events.
+    since = _timestamp(events[-1]["at"]).replace(microsecond=0) if events else None
+    for task_id, state, at in control.db.execute(_TERMINALS if events else _TERMINALS + " LIMIT 30"):
+        when = _timestamp(at)
+        if since and when < since:
+            break
+        try:
+            verdict = control.experiment(task_id, detail=False)["verdict"] or state
+        except (OSError, ValueError):
+            verdict = state
+        level = "success" if verdict == "PASS" and state == "COMPLETED" else "warn"
+        events.append(dict(at=when.isoformat(), level=level, type="verdict", text=f"{task_id[:7]} · {verdict}"))
+    return sorted(events, key=lambda item: _timestamp(item["at"]), reverse=True)
+
+
+def _level(db: sqlite3.Connection) -> Row:
+    estimates = levels.skill_levels(db)
+    score = estimates["overall"]
+    level, label = levels.level_for(score)
+    return {
+        "overall": dict(score=score, level=level, label=label),
+        "definition": [dict(level=f"L{i}", min=threshold, label=name)
+                       for i, (threshold, name) in enumerate(levels._LEVELS)],
+        "skills": [
+            dict(family=family, label=_FAMILIES[family], holdout_pass=item["score"],
+                 train_episodes=item["train_count"], ci95=item["ci95"], level=item["level"],
+                 trend=item["trend"], source=item["source"])
+            for family, item in estimates["families"].items()
+        ],
+    }
+
+
+def _learning(db: sqlite3.Connection) -> Row:
+    counts = dict.fromkeys(get_args(LessonStatus), 0)
+    counts.update(db.execute("SELECT status, count(*) FROM lesson_candidates WHERE scope LIKE 'uav%' GROUP BY status"))
+    recent = []
+    for lesson, status, family, claim, ids, gate, created in db.execute(
+        """SELECT c.lesson_id, c.status, m.family, c.claim, m.episode_ids_json, m.gate_json,
+                  coalesce(m.created_at, (SELECT created_at FROM lesson_events e
+                      WHERE e.lesson_id=c.lesson_id ORDER BY event_id LIMIT 1)) AS created
+           FROM lesson_candidates c LEFT JOIN uav_lesson_meta m USING(lesson_id)
+           WHERE c.scope LIKE 'uav%' ORDER BY julianday(created) DESC, c.rowid DESC LIMIT 10"""
+    ):
+        target = json.loads(gate or "{}").get("target") or {}
+        gain = (target["B"] - target["A"]) / target["n"] if target.get("n") else None
+        recent.append(dict(lesson_id=lesson, status=status, family=family, claim=claim,
+                           evidence_episodes=len(json.loads(ids or "[]")), gain=gain, created_at=created))
+    try:
+        budget = int(os.getenv("AEROFORGE_LEARNER_BUDGET", "200"))
+    except ValueError:
+        budget = 200
+    started, = db.execute("SELECT min(started_at) FROM learning_episodes WHERE split='train'").fetchone()
+    return dict(episodes_today=store.daily_episode_count(db), budget_today=budget,
+                episodes_total=store.episode_count(db), started_at=started, lessons=counts, recent_lessons=recent)
+
+
+def _read_report(path: Path) -> Row:
+    try:
+        if path.is_file() and not path.is_symlink():
+            value = json.loads(path.read_bytes())
+            if isinstance(value, dict):
+                return value
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def _number(value: object) -> int | float | None:
+    return value if isinstance(value, (float, int)) and isfinite(value) else None
+
+
+def _metric(value: Row) -> Row:
+    ci = value.get("ci95")
+    return {"p": _number(value.get("p")),
+            "ci95": [_number(v) for v in ci] if isinstance(ci, list) and len(ci) == 2 else None}
+
+
+def _research(db: sqlite3.Connection) -> Row:
+    experiments, comparisons = [], []
+    roots: set[Path] = set()
+    for run in store.list_eval_runs(db):
+        root = Path(run["root"])
+        roots.update((root, root / "R"))
+        summary = json.loads(run["summary_json"])
+        repeats = summary.get("repeats")
+        if repeats is None and re.fullmatch(r"[\w-][\w.-]*", run["exp_id"]):
+            repeats = _read_report(root / run["exp_id"] / "prereg.json").get("repeats")
+        raw = summary.get("overall", summary).get("metrics", {})
+        metrics = {_METRICS.get(k, k): v for k, v in raw.items()}
+        experiments.append({
+            **{key: run[key] for key in ("exp_id", "created_at", "condition", "split")},
+            "n": _number(summary.get("n")), "repeats": _number(repeats), "status": "done",
+            "metrics": {key: _metric(metrics.get(key) or {}) for key in _LABELS},
+        })
+    for root in sorted(roots):
+        for path in sorted(root.glob("compare_*.json")):
+            report = _read_report(path)
+            metric = report.get("metric")
+            if not isinstance(metric, str):
+                continue
+            metric = _METRICS.get(metric, metric)
+            if metric in _LABELS and all(isinstance(report.get(k), str) for k in ("a", "b")):
+                comparisons.append(dict(a=report["a"], b=report["b"], metric=metric,
+                                        delta=_number(report.get("delta")),
+                                        mcnemar_p=_number(report.get("mcnemar_p"))))
+    return dict(experiments=experiments, comparisons=comparisons, metric_labels=_LABELS)
+
+
+def _last_flight(control: ControlPlane) -> Row | None:
+    db = control.db
+    candidates = db.execute(
+        """SELECT t.id, t.state, a.created_at FROM tasks t LEFT JOIN audit_events a
+           ON a.task_id=t.id AND a.event_type='task.transition' AND a.to_state=t.state
+           WHERE t.idempotency_key='orchestrator:uav_experiment:' || t.id
+           AND t.state IN ('COMPLETED','FAILED','CANCELLED','DEAD_LETTER')
+           AND EXISTS (SELECT 1 FROM artifacts f WHERE f.project_id=t.project_id AND
+                       f.logical_name IN (t.id || '/evidence/telemetry.jsonl', t.id || '/result.json'))
+           ORDER BY julianday(a.created_at) DESC, a.id DESC, t.rowid DESC"""
+    )
+    for task_id, state, at in candidates:
+        try:
+            flight: Row = control.experiment(task_id)
+        except (OSError, ValueError):
+            continue
+        if not flight["telemetry"]:
+            continue
+        _, goal, _ = control.experiment_input(task_id)
+        inputs = (flight["contract"] or {}).get("inputs", {})
+        episode = db.execute(
+            "SELECT task_json FROM learning_episodes WHERE flight_task_id=? LIMIT 1", (task_id,),
+        ).fetchone()
+        reference = json.loads(episode[0]).get("reference") if episode else None
+        route = reference or inputs
+        home = {"north": 0, "east": 0}
+        points = [dict(north=p["north_m"], east=p["east_m"]) for p in route.get("waypoints", [])]
+        return {
+            "task_id": task_id[:7], "goal": goal, "verdict": flight["verdict"] or state,
+            "finished_at": _timestamp(at).isoformat() if at else None,
+            "takeoff_alt_m": inputs.get("takeoff_alt_m", route.get("takeoff_alt_m")),
+            "reference": [home, *points, home], "track": flight["telemetry"],
+            "checks": [{key: check.get(key) for key in ("name", "ok", "detail")}
+                       for check in flight["verification_checks"]],
+        }
+    return None
+
+
+# Public display strings can include user goals and generated claims. Drop sensitive
+# text wholesale, including absolute paths, without removing units such as m/s.
+_PRIVATE = re.compile(
+    r"(?i)\b(?:bearer|[\w-]*token|password|secret|api[_ -]?key|approval[_ -]?id|"
+    r"(?:raw[_ -]?)?prompt|AEROFORGE_\w+)\b|(?<!\w)/(?:[\w.-]+)|[a-z]:\\|\n|\r"
+)
+
+
+def _public(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _public(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_public(item) for item in value]
+    if isinstance(value, float) and not isfinite(value):
+        return None
+    if isinstance(value, str) and _PRIVATE.search(value):
+        return None
+    return value
+
+
+def snapshot(
+    db: sqlite3.Connection, cas: ReadableCAS, data_dir: Path, *, system_probe: Callable[[], Row],
+) -> Row:
+    system = _system(db, system_probe)
+    now = datetime.now().astimezone()
+    control = ControlPlane(db, TaskService(SqliteTaskRepository(db)), cas)
+    result: Row = {
+        "schema": "aero.snapshot.v1", "generated_at": now.isoformat(), "system": system,
+        "activity": _activity(control, now), "recent_events": _events(control), "level": _level(db),
+        "learning": _learning(db), "research": _research(db), "last_flight": _last_flight(control),
+    }
+    return {key: _public(value) for key, value in result.items()}
