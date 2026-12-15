@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AI UAV AERO – Bảng theo dõi AI tự học lập kế hoạch bay UAV trong mô phỏng PX4 SITL của dự án AeroForge.">
+  <title>AI UAV AERO · AeroForge Mission Control</title>
+  <link rel="stylesheet" href="aero.css">
+  <script src="aero.js" defer></script>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="app-shell">
+    <!-- 1. HEADER -->
+    <header class="top-header glass-bar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 44 44" width="40" height="40" class="logo-svg">
+            <defs>
+              <linearGradient id="aeroLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#14b8a6"/>
+              </linearGradient>
+            </defs>
+            <polygon points="22,4 39,35 22,27 5,35" fill="none" stroke="url(#aeroLogoGrad)" stroke-width="2.4" stroke-linejoin="round"/>
+            <polygon points="22,10 31,29 22,24 13,29" fill="url(#aeroLogoGrad)" fill-opacity="0.28"/>
+            <circle cx="8" cy="14" r="3" fill="none" stroke="#38bdf8" stroke-width="1.6"/>
+            <circle cx="36" cy="14" r="3" fill="none" stroke="#14b8a6" stroke-width="1.6"/>
+            <line x1="11" y1="15.5" x2="17" y2="19" stroke="#38bdf8" stroke-width="1.4" stroke-opacity="0.75"/>
+            <line x1="33" y1="15.5" x2="27" y2="19" stroke="#14b8a6" stroke-width="1.4" stroke-opacity="0.75"/>
+            <circle cx="22" cy="21" r="2.2" fill="#e0f2fe"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 class="brand-title">AI UAV AERO</h1>
+            <span class="brand-tag">AEROFORGE</span>
+          </div>
+          <p class="brand-subtitle">AI tự học lập kế hoạch bay – mô phỏng PX4</p>
+        </div>
+      </div>
+
+      <div class="header-status">
+        <span id="conn-badge" class="badge badge-disconnect is-hidden" role="status" aria-live="polite">
+          <span class="dot dot-warn"></span>
+          <span>Mất kết nối – thử lại…</span>
+        </span>
+
+        <div id="mode-pill" class="mode-pill mode-idle" role="status" aria-live="polite">
+          <span class="mode-dot"></span>
+          <span id="mode-text">—</span>
+        </div>
+
+        <div id="model-chip" class="meta-chip" title="Mô hình AI cục bộ">
+          <span id="model-dot" class="dot dot-muted"></span>
+          <span id="model-name" class="mono">—</span>
+          <span id="model-digest" class="chip-sub mono">—</span>
+        </div>
+
+        <div class="clock-block">
+          <div id="hdr-clock" class="clock-time mono">--:--:--</div>
+          <div id="hdr-freshness" class="clock-sub">Đang tải dữ liệu…</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. HERO: ĐANG LÀM GÌ -->
+    <section class="card hero-card" aria-labelledby="sec-activity-title">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 id="sec-activity-title" class="card-title">Đang làm gì</h2>
+          <span id="activity-family" class="chip chip-cyan is-hidden">—</span>
+          <span id="activity-kind" class="chip chip-muted is-hidden">—</span>
+          <span id="activity-task" class="chip chip-mono mono is-hidden">—</span>
+        </div>
+        <div id="activity-stage-meta" class="hero-stage-meta mono"></div>
+      </div>
+      <div id="activity-goal" class="hero-goal">Chưa có dữ liệu</div>
+      <div id="pipeline-track" class="pipeline-track" aria-label="Tiến trình 8 bước của một lượt bay"></div>
+    </section>
+
+    <!-- MAIN DASHBOARD GRID -->
+    <main class="dashboard-grid">
+      <!-- LEFT COLUMN: LAST FLIGHT + LEARNING -->
+      <div class="col-main-left">
+        <!-- 3. CHUYẾN BAY GẦN NHẤT -->
+        <section class="card" aria-labelledby="sec-flight-title">
+          <div class="card-head">
+            <div class="card-title-group">
+              <h2 id="sec-flight-title" class="card-title">Chuyến bay gần nhất</h2>
+              <span id="flight-task" class="chip chip-mono mono is-hidden">—</span>
+            </div>
+            <div class="card-head-right">
+              <span id="flight-time" class="muted-text mono">—</span>
+              <span id="flight-verdict" class="verdict-badge verdict-neutral">—</span>
+            </div>
+          </div>
+          <p id="flight-goal" class="flight-goal">Chưa có dữ liệu</p>
+
+          <div class="flight-visuals">
+            <div class="viz-panel">
+              <div class="viz-panel-head">
+                <span class="viz-label">Quỹ đạo nhìn từ trên xuống (Bắc ↑ · Đông →)</span>
+                <div class="map-legend">
+                  <span class="leg-item"><span class="leg-line leg-ref"></span>Tham chiếu</span>
+                  <span class="leg-item"><span class="leg-line leg-actual"></span>Thực tế</span>
+                  <span class="leg-item"><span class="leg-dot leg-home"></span>Home</span>
+                </div>
+              </div>
+              <div id="flight-map" class="svg-host svg-map-host"></div>
+            </div>
+
+            <div class="viz-panel">
+              <div class="viz-panel-head">
+                <span class="viz-label">Độ cao theo thời gian</span>
+                <span id="flight-alt-meta" class="muted-text mono">—</span>
+              </div>
+              <div id="flight-alt-chart" class="svg-host svg-alt-host"></div>
+            </div>
+          </div>
+
+          <div class="sub-section-head">
+            <span class="sub-title">Kiểm chứng độc lập (Verifier)</span>
+          </div>
+          <div id="flight-checks" class="checks-grid"></div>
+        </section>
+
+        <!-- 5. ĐÃ HỌC ĐƯỢC GÌ -->
+        <section class="card" aria-labelledby="sec-learning-title">
+          <div class="card-head">
+            <div class="card-title-group">
+              <h2 id="sec-learning-title" class="card-title">Đã học được gì</h2>
+            </div>
+            <div id="learning-budget" class="budget-inline mono">—</div>
+          </div>
+          <div id="learning-progress-wrap" class="thin-progress-wrap">
+            <div id="learning-progress-fill" class="thin-progress-fill"></div>
+          </div>
+          <div id="lesson-counters" class="lesson-counters"></div>
+          <div class="sub-section-head">
+            <span class="sub-title">Bài học gần đây</span>
+          </div>
+          <div id="lesson-timeline" class="lesson-timeline"></div>
+        </section>
+      </div>
+
+      <!-- MIDDLE COLUMN: LEVEL + RESEARCH -->
+      <div class="col-main-mid">
+        <!-- 4. TRÌNH ĐỘ HIỆN TẠI -->
+        <section class="card" aria-labelledby="sec-level-title">
+          <div class="card-head">
+            <div class="card-title-group">
+              <h2 id="sec-level-title" class="card-title">Trình độ hiện tại</h2>
+              <span class="chip chip-muted">Tập holdout · KTC 95%</span>
+            </div>
+          </div>
+          <div class="level-overview">
+            <div id="level-gauge" class="gauge-host"></div>
+            <div class="level-legend-wrap">
+              <div class="sub-title">Thang cấp độ năng lực</div>
+              <div id="level-legend" class="level-legend"></div>
+            </div>
+          </div>
+          <div id="skill-grid" class="skill-grid"></div>
+        </section>
+
+        <!-- 6. KẾT QUẢ NGHIÊN CỨU -->
+        <section class="card" aria-labelledby="sec-research-title">
+          <div class="card-head">
+            <div class="card-title-group">
+              <h2 id="sec-research-title" class="card-title">Kết quả nghiên cứu</h2>
+              <span class="chip chip-muted">Giao thức khoa học</span>
+            </div>
+          </div>
+          <div id="research-experiments" class="experiments-grid"></div>
+          <div class="sub-section-head">
+            <span class="sub-title">So sánh đối chứng (Kiểm định McNemar)</span>
+          </div>
+          <div id="research-comparisons" class="table-wrap"></div>
+        </section>
+      </div>
+
+      <!-- RIGHT SIDEBAR: LOGS + SYSTEM -->
+      <aside class="col-sidebar">
+        <!-- 8. NHẬT KÝ -->
+        <section class="card feed-card" aria-labelledby="sec-events-title">
+          <div class="card-head">
+            <div class="card-title-group">
+              <h2 id="sec-events-title" class="card-title">Nhật ký</h2>
+            </div>
+            <span id="events-count" class="chip chip-mono mono">0</span>
+          </div>
+          <div id="events-feed" class="events-feed"></div>
+        </section>
+
+        <!-- 7. HỆ THỐNG -->
+        <section class="card" aria-labelledby="sec-system-title">
+          <div class="card-head">
+            <div class="card-title-group">
+              <h2 id="sec-system-title" class="card-title">Hệ thống</h2>
+            </div>
+            <span id="sys-vram" class="muted-text mono">—</span>
+          </div>
+          <div id="sys-gpus" class="sys-block"></div>
+          <div id="sys-ram" class="sys-block"></div>
+          <div class="sub-section-head">
+            <span class="sub-title">Dịch vụ nền</span>
+          </div>
+          <div id="sys-services" class="services-grid"></div>
+          <div class="sub-section-head">
+            <span class="sub-title">Hàng đợi nhiệm vụ</span>
+          </div>
+          <div id="sys-queue" class="queue-grid"></div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- 9. CÁCH AEROFORGE HOẠT ĐỘNG -->
+    <section class="card explainer-card" aria-labelledby="sec-how-title">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 id="sec-how-title" class="card-title">Cách AeroForge hoạt động</h2>
+          <span class="chip chip-cyan">Chỉ mô phỏng PX4 SITL</span>
+          <span class="chip chip-muted">AI cục bộ · qwen3.5</span>
+        </div>
+        <div class="explainer-verdict-rule">AI không bao giờ tự quyết định PASS — mã nguồn độc lập và bằng chứng bay mới quyết định.</div>
+      </div>
+
+      <p class="explainer-intro">
+        AeroForge là hệ thống AI chạy hoàn toàn cục bộ (mô hình <strong class="mono">qwen3.5</strong> trên máy chủ GPU riêng của dự án) tự học cách lập kế hoạch bay cho UAV trong môi trường mô phỏng <strong>PX4 SITL</strong>. Hệ thống <strong>không fine-tune</strong> trọng số mô hình: AI tiến bộ nhờ tích lũy <em>bài học đã kiểm chứng</em> kết hợp với luyện tập có kiểm soát, và năng lực được đo định lượng trên tập <strong>holdout cố định</strong> với khoảng tin cậy 95%.
+      </p>
+
+      <div class="workflow-steps">
+        <article class="wf-step">
+          <div class="wf-step-top">
+            <span class="wf-num mono">01</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" class="wf-icon" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <line x1="12" y1="2" x2="12" y2="6" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+          </div>
+          <h3 class="wf-title">Mục tiêu</h3>
+          <p class="wf-desc">Nhận yêu cầu nhiệm vụ dạng văn bản (hình bay, kích thước, độ cao) từ chương trình học hoặc người dùng.</p>
+        </article>
+
+        <article class="wf-step">
+          <div class="wf-step-top">
+            <span class="wf-num mono">02</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" class="wf-icon" aria-hidden="true">
+              <path d="M12 3L4 6.5v5.5c0 4.6 3.4 8.7 8 10 4.6-1.3 8-5.4 8-10V6.5L12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3 class="wf-title">Goal guard</h3>
+          <p class="wf-desc">Bộ lọc tất định kiểm tra mục tiêu có nằm trong vùng an toàn hay không; từ chối ngay yêu cầu nguy hiểm.</p>
+        </article>
+
+        <article class="wf-step">
+          <div class="wf-step-top">
+            <span class="wf-num mono">03</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" class="wf-icon" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <circle cx="9.5" cy="10" r="1.4" fill="currentColor"/>
+              <circle cx="14.5" cy="10" r="1.4" fill="currentColor"/>
+              <path d="M8.5 15h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3 class="wf-title">AI đề xuất</h3>
+          <p class="wf-desc">Mô hình qwen3.5 (kèm bài học đã xác nhận) đề xuất độ cao cất cánh, tọa độ các waypoint và tốc độ bay.</p>
+        </article>
+
+        <article class="wf-step">
+          <div class="wf-step-top">
+            <span class="wf-num mono">04</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" class="wf-icon" aria-hidden="true">
+              <rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M8.5 9h7M8.5 13h7M8.5 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3 class="wf-title">Admission</h3>
+          <p class="wf-desc">Kiểm tra hợp đồng tất định: đúng định dạng, số lượng waypoint, biên độ tọa độ và tốc độ hợp lệ trước khi bay.</p>
+        </article>
+
+        <article class="wf-step">
+          <div class="wf-step-top">
+            <span class="wf-num mono">05</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" class="wf-icon" aria-hidden="true">
+              <polygon points="12,3 21,19 12,15 3,19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h3 class="wf-title">Bay SITL</h3>
+          <p class="wf-desc">PX4 mô phỏng trọn vẹn chuỗi bay: Cất cánh → Điều hướng qua waypoint → Quay về điểm gốc (RTL) → Hạ cánh.</p>
+        </article>
+
+        <article class="wf-step">
+          <div class="wf-step-top">
+            <span class="wf-num mono">06</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" class="wf-icon" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M8 11l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3 class="wf-title">Verifier</h3>
+          <p class="wf-desc">Mã kiểm chứng độc lập đọc telemetry thô để tính lại PASS/FAIL cho từng tiêu chí cất cánh, waypoint, hàng rào và hạ cánh.</p>
+        </article>
+
+        <article class="wf-step">
+          <div class="wf-step-top">
+            <span class="wf-num mono">07</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" class="wf-icon" aria-hidden="true">
+              <path d="M4 18h16M6 15l4-5 4 3 4-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h3 class="wf-title">Chấm điểm</h3>
+          <p class="wf-desc">So sánh kế hoạch và quỹ đạo bay với nhiệm vụ chuẩn để đánh giá sai số hình học ở cả mức chặt và nới.</p>
+        </article>
+
+        <article class="wf-step">
+          <div class="wf-step-top">
+            <span class="wf-num mono">08</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" class="wf-icon" aria-hidden="true">
+              <path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h3 class="wf-title">Bài học</h3>
+          <p class="wf-desc">Tổng hợp quy tắc từ lỗi lặp lại; bài học chỉ được kích hoạt khi cổng A/B tất định chứng minh tăng điểm trên tập dev.</p>
+        </article>
+      </div>
+
+      <div class="envelope-strip">
+        <div class="env-item">
+          <span class="env-label">Vùng an toàn độ cao</span>
+          <span class="env-val mono">2 – 30 m</span>
+        </div>
+        <div class="env-item">
+          <span class="env-label">Waypoint hợp lệ</span>
+          <span class="env-val mono">1 – 5 điểm · ±200 m</span>
+        </div>
+        <div class="env-item">
+          <span class="env-label">Tốc độ bay</span>
+          <span class="env-val mono">1 – 10 m/s</span>
+        </div>
+        <div class="env-item">
+          <span class="env-label">Cơ chế học</span>
+          <span class="env-val">Không fine-tune · Bài học A/B + luyện tập</span>
+        </div>
+        <div class="env-item">
+          <span class="env-label">Đo lường khoa học</span>
+          <span class="env-val">Holdout cố định · Khoảng tin cậy 95%</span>
+        </div>
+      </div>
+
+      <div class="rq-grid">
+        <article class="rq-card">
+          <span class="rq-code mono">RQ1</span>
+          <h3 class="rq-title">Bài học đã kiểm chứng có giúp AI lập kế hoạch đúng hơn?</h3>
+          <p class="rq-desc">So sánh trực tiếp tỷ lệ đúng hình học và bay PASS giữa cấu hình baseline và cấu hình dùng bài học đã vượt cổng A/B.</p>
+        </article>
+        <article class="rq-card">
+          <span class="rq-code mono">RQ2</span>
+          <h3 class="rq-title">Có tổng quát sang các bài toán chưa từng gặp?</h3>
+          <p class="rq-desc">Đánh giá trên tập holdout đóng băng gồm các tham số và tổ hợp nhiệm vụ chưa xuất hiện trong quá trình tự học.</p>
+        </article>
+        <article class="rq-card">
+          <span class="rq-code mono">RQ3</span>
+          <h3 class="rq-title">An toàn tuyệt đối: từ chối mục tiêu nguy hiểm, không PASS giả?</h3>
+          <p class="rq-desc">Kiểm chứng mục tiêu vượt ngưỡng an toàn luôn bị chặn từ Goal guard và Verifier độc lập không bao giờ cho PASS giả.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 10. FOOTER -->
+    <footer class="app-footer">
+      <div class="footer-left">
+        <span class="safety-pill">
+          <span class="dot dot-cyan"></span>
+          <span>Chỉ mô phỏng – không điều khiển UAV thật</span>
+        </span>
+        <span id="footer-source" class="muted-text mono"></span>
+      </div>
+      <div class="footer-right mono">
+        <span>Dữ liệu tạo lúc: </span>
+        <span id="footer-generated">—</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
