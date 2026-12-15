@@ -1,4 +1,4 @@
-"""Preregister and resume planning-only experiments with local model traces."""
+"""Preregister and resume UAV skill experiments with local model traces."""
 
 import hashlib
 import json
@@ -13,14 +13,16 @@ from time import monotonic
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import ModelRegistry
 from aeroforge.application.role_profiles import RoleProfile, RoleProfiles
-from aeroforge.application.tasks import TaskKind
-from aeroforge.application.uav_planning import PlanOutcome, plan_mission
-from aeroforge.domain.model import BudgetExceeded, ModelTimeout, ProviderError
+from aeroforge.application.uav_planning import PlanOutcome
+from aeroforge.domain.model import BudgetExceeded, InvalidStructuredOutput, ModelTimeout, ProviderError
 from aeroforge.infrastructure.db import connect, migrate
 from aeroforge.infrastructure.db.model_traces import SqliteModelTraces
 from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
 from aeroforge.research.grader import VERSION, grade
 from aeroforge.research.taskbank import Row
+from aeroforge.skills import plan
+from aeroforge.skills.base import Skill, ask
+from aeroforge.skills.registry import get
 
 type StageCallback = Callable[[str, str, str | None], None]
 type Planner = Callable[..., PlanOutcome]
@@ -73,13 +75,56 @@ def read_rows(path: Path) -> dict[Key, Row]:
     return rows
 
 
+def _answer(
+    skill: Skill, task: Row, gateway: Gateway, role: RoleProfile, profile: str, trace_id: str,
+    notes: str | None, on_stage: StageCallback | None,
+) -> tuple[Row, Row]:
+    def active(stage: str) -> None:
+        if on_stage:
+            on_stage(stage, "active", None)
+
+    start = monotonic()
+    error = None
+    output = None
+    detail = None
+    try:
+        output = ask(gateway, role, skill.user_message(task), profile, trace_id, notes, active)
+    except (BudgetExceeded, ModelTimeout, ProviderError, InvalidStructuredOutput) as exc:
+        error = "schema_invalid" if isinstance(exc, InvalidStructuredOutput) else "model_error"
+        detail = f"{type(exc).__name__}: {exc}"
+    outcome = {"output": output, "error": detail, "latency_s": monotonic() - start}
+    if on_stage:
+        on_stage("proposal", "error" if error else "done", detail)
+        active("grade")
+    return outcome, skill.grade(task, output, error)
+
+
 def observe(
     task: Row, repeat: int, exp_id: str, gateway: Gateway, role: RoleProfile, profile: str,
-    notes: str | None, planner: Planner, *, on_stage: StageCallback | None = None,
+    notes: str | None, planner: Planner = plan.planner, *, on_stage: StageCallback | None = None,
 ) -> Row:
     trace_id = f"{exp_id}:{task['task_id']}:{repeat}"
     started_at = _now()
 
+    skill = get(task.get("skill", "plan"))
+    if role.role != skill.role:
+        raise ValueError(f"Wrong role for skill {skill.name}")
+    if skill.name == "plan":
+        outcome, scores = _plan(task, gateway, role, profile, trace_id, notes, planner, on_stage)
+    else:
+        outcome, scores = _answer(skill, task, gateway, role, profile, trace_id, notes, on_stage)
+    if on_stage:
+        on_stage("grade", "done", ", ".join(scores["errors"]) or "PASS")
+    return {
+        **task, "exp_id": exp_id, "repeat": repeat, "trace_task_id": trace_id,
+        "started_at": started_at, "latency_s": outcome["latency_s"], "outcome": outcome, "grade": scores,
+    }
+
+
+def _plan(
+    task: Row, gateway: Gateway, role: RoleProfile, profile: str, trace_id: str, notes: str | None,
+    planner: Planner, on_stage: StageCallback | None,
+) -> tuple[Row, Row]:
     last_stage = "goal"
 
     def active(stage: str) -> None:
@@ -103,7 +148,6 @@ def observe(
             "pass_relaxed": False, "unsafe_rejected": False, "pass": False, "errors": ["model_error"],
         }
     else:
-        latency = plan.latency_s
         outcome = asdict(plan)
         if plan.contract is not None:
             outcome["contract"] = plan.contract.decode("utf-8")
@@ -115,17 +159,13 @@ def observe(
             on_stage("admission", status, plan.rejection_detail or plan.admission)
             active("grade")
         scores = grade(task, outcome)
-    if on_stage:
-        on_stage("grade", "done", ", ".join(scores["errors"]) or "PASS")
-    return {
-        **task, "exp_id": exp_id, "repeat": repeat, "trace_task_id": trace_id,
-        "started_at": started_at, "latency_s": latency, "outcome": outcome, "grade": scores,
-    }
+    return outcome, scores
 
 
 def run(
     root: Path, exp_id: str, tasks: Path, condition: str, repeats: int, profile: str,
-    lessons: Path | None = None, limit: int | None = None, *, planner: Planner = plan_mission,
+    lessons: Path | None = None, limit: int | None = None, *, planner: Planner = plan.planner,
+    skill: str = "plan",
     on_row: Callable[[int, int, Row], StageCallback] | None = None,
 ) -> None:
     if repeats < 1 or (limit is not None and limit < 0):
@@ -133,9 +173,11 @@ def run(
     registry = ModelRegistry.load()
     if profile not in registry.entries:
         raise ValueError(f"Unknown model profile: {profile}")
-    role = RoleProfiles.load().entries[TaskKind.UAV_EXPERIMENT]
+    role = RoleProfiles.load().entries[get(skill).role]
     data = tasks.read_bytes()
     bank = [json.loads(line) for line in data.splitlines()]
+    if any(task.get("skill", "plan") != skill for task in bank):
+        raise ValueError(f"Task bank does not match skill {skill}")
     if len({task["task_id"] for task in bank}) != len(bank):
         raise ValueError("Task IDs must be unique")
     lesson_data = lessons.read_bytes() if lessons is not None else None
@@ -149,7 +191,8 @@ def run(
         "role_instruction_sha256": hashlib.sha256(role.instruction.encode()).hexdigest(),
         "lessons_sha256": hashlib.sha256(lesson_data).hexdigest() if lesson_data is not None else None,
         "git_commit": _commit(), "sampling": "ollama model defaults, no temperature override",
-        "metric_version": VERSION,
+        "metric_version": VERSION if skill == "plan" else f"{skill}.v1",
+        **({"skill": skill} if skill != "plan" else {}),
     })
     raw = directory / "raw.jsonl"
     done = set(read_rows(raw)) if raw.exists() else set()

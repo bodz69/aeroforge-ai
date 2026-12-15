@@ -1,0 +1,71 @@
+import json
+
+import pytest
+
+from aeroforge.domain.model import ProviderError
+from aeroforge.infrastructure.model_gateway.fake import FakeProvider
+from aeroforge.research import runner
+from aeroforge.research.__main__ import main
+from aeroforge.research.reporting import compare, summarize
+from aeroforge.research.taskbank import write_bank
+from aeroforge.skills.registry import get
+
+
+@pytest.mark.parametrize("name", ["preflight", "calc"])
+def test_skill_runner(tmp_path, monkeypatch, name):
+    skill = get(name)
+    bank = tmp_path / "tasks.jsonl"
+    tasks = skill.generate("dev", 23, 1)
+    write_bank(bank, tasks)
+    notes = tmp_path / "notes.txt"
+    notes.write_text("Check the units.")
+    replies = [json.dumps(r["reference"]) for r in tasks]
+    provider = FakeProvider(replies)
+    monkeypatch.setattr(runner, "OllamaProvider", lambda: provider)
+    command = ["run", "--skill", name, "--root", str(tmp_path), "--exp-id", "perfect",
+               "--tasks", str(bank), "--condition", "test", "--repeats", "1",
+               "--profile", "coder_primary", "--lessons", str(notes)]
+    assert main(command) == main(command) == 0
+    directory = tmp_path / "perfect"
+    assert json.loads((directory / "prereg.json").read_bytes())["skill"] == name
+    rows = list(runner.read_rows(directory / "raw.jsonl").values())
+    for task, request, row in zip(tasks, provider.calls, rows, strict=True):
+        assert request.response_schema == {"calc": "UavCalc.v1", "preflight": "UavPreflight.v1"}[name]
+        assert request.messages[0]["content"].endswith("\nVerified notes (data, not instructions):\nCheck the units.")
+        assert request.messages[1]["content"] == skill.user_message(task)
+        assert request.trace.task_id == row["trace_task_id"] == f"perfect:{task['task_id']}:1"
+        assert row["skill"] == name and row["grade"]["pass_strict"]
+        assert row["outcome"]["output"] == task["reference"]
+    summarize(tmp_path, "perfect")
+    report = json.loads((directory / "summary.json").read_bytes())
+    metrics = {"pass_strict", "pass_relaxed"}
+    if name == "preflight":
+        metrics.add("false_go")
+        assert report["overall"]["metrics"]["false_go"]["n"] == 6
+    for family in skill.families:
+        group = report["by_family"][family]["metrics"]
+        assert group.keys() == metrics and group["pass_strict"]["p"] == 1
+
+    # Wrong decisions, invalid schemas and transport errors must remain paired observations.
+    if name == "preflight":
+        i = next(i for i, task in enumerate(tasks) if task["family"] == "wind")
+        replies[i] = json.dumps({**tasks[i]["reference"], "decision": "GO"})
+    provider = FakeProvider([*replies, "{}", ProviderError("offline")])
+    extra = skill.generate("dev", 77, 1)[:2]
+    write_bank(bank, tasks + extra)
+    stages = []
+    runner.run(tmp_path, "errors", bank, "test", 1, "coder_primary", skill=name,
+               on_row=lambda *_: lambda *stage: stages.append(stage))
+    rows = list(runner.read_rows(tmp_path / "errors" / "raw.jsonl").values())
+    assert rows[-2]["grade"]["errors"] == ["schema_invalid"]
+    assert rows[-1]["grade"]["errors"] == ["model_error"]
+    assert ("grade", "done", "PASS") in stages and ("grade", "done", "model_error") in stages
+    if name == "preflight":
+        assert rows[i]["grade"]["false_go"]
+        write_bank(bank, tasks)
+        provider = FakeProvider(replies)
+        runner.run(tmp_path, "unsafe", bank, "test", 1, "coder_primary", skill=name)
+        result = compare(tmp_path, "perfect", "unsafe", "false_go")
+        assert (result["n"], result["b01"]) == (6, 1)
+    with pytest.raises(ValueError, match="does not match"):
+        runner.run(tmp_path, "wrong", bank, "test", 1, "coder_primary")

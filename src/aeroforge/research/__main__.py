@@ -1,13 +1,14 @@
-"""Command line interface for the UAV task bank and planning experiments."""
+"""Command line interface for the UAV skill banks and experiments."""
 
 import argparse
 import json
 from pathlib import Path
 
-from aeroforge.application.uav_planning import plan_mission
 from aeroforge.research.reporting import METRICS, compare, summarize
 from aeroforge.research.runner import Planner, run
 from aeroforge.research.taskbank import generate, write_bank
+from aeroforge.skills import plan
+from aeroforge.skills.registry import SKILLS, get
 
 
 def _identifier(value: str) -> str:
@@ -16,17 +17,19 @@ def _identifier(value: str) -> str:
     return value
 
 
-def main(argv: list[str] | None = None, *, planner: Planner = plan_mission) -> int:
+def main(argv: list[str] | None = None, *, planner: Planner = plan.planner) -> int:
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
     bank = commands.add_parser("taskbank")
-    bank.add_argument("--split", required=True, choices=("dev", "holdout"))
+    bank.add_argument("--split", required=True, choices=("train", "dev", "holdout"))
     bank.add_argument("--seed", required=True, type=int)
-    bank.add_argument("--per-family", required=True, type=int)
-    bank.add_argument("--unsafe", required=True, type=int)
+    bank.add_argument("--per-family", type=int)
+    bank.add_argument("--unsafe", type=int)
     bank.add_argument("--out", required=True, type=Path)
 
     experiment = commands.add_parser("run")
+    for command in (bank, experiment):
+        command.add_argument("--skill", choices=SKILLS, default="plan")
     experiment.add_argument("--tasks", required=True, type=Path)
     experiment.add_argument("--condition", required=True)
     experiment.add_argument("--repeats", required=True, type=int)
@@ -48,7 +51,17 @@ def main(argv: list[str] | None = None, *, planner: Planner = plan_mission) -> i
     try:
         if action == "taskbank":
             path = args.pop("out")
-            write_bank(path, generate(**args))
+            skill = get(args.pop("skill"))
+            unsafe = args.pop("unsafe")
+            if skill.name == "plan" and args["split"] != "train":
+                if unsafe is None or args["per_family"] is None:
+                    parser.error("plan requires --per-family and --unsafe")
+                rows = generate(**args, unsafe=unsafe)
+            else:
+                if unsafe is not None:
+                    parser.error("--unsafe applies only to the original plan dev and holdout banks")
+                rows = skill.generate(**args)
+            write_bank(path, rows)
         elif action == "run":
             run(**args, planner=planner)
         elif action == "summarize":

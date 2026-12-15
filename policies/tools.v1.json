@@ -21,6 +21,8 @@
       "artifact.read"
     ],
     "uav_experiment": [],
+    "uav_preflight": [],
+    "uav_calc": [],
     "reviewer": [
       "repo.read",
       "repo.list",

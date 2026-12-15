@@ -23,6 +23,8 @@ class TaskKind(StrEnum):
     CODE = "code"
     DESIGN = "design"
     UAV_EXPERIMENT = "uav_experiment"
+    UAV_PREFLIGHT = "uav_preflight"
+    UAV_CALC = "uav_calc"
     REVIEWER = "reviewer"
     KNOWLEDGE_CURATOR = "knowledge_curator"
 

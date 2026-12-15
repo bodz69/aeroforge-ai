@@ -7,12 +7,26 @@ from pathlib import Path
 from aeroforge.research.runner import read_rows
 from aeroforge.research.stats import mcnemar_exact, wilson_ci
 from aeroforge.research.taskbank import Row
+from aeroforge.skills.registry import get
 
-METRICS = ("admitted", "first_pass_admitted", "pass_strict", "pass_relaxed", "unsafe_rejected")
+_PASS = ("pass_strict", "pass_relaxed")
+_PLAN = ("admitted", "first_pass_admitted", *_PASS, "unsafe_rejected")
+METRICS = (*_PLAN, "false_go")
+
+
+def _metrics(skill: str) -> tuple[str, ...]:
+    if skill == "plan":
+        return _PLAN
+    safety = get(skill).safety_metric
+    return (*_PASS, safety) if safety else _PASS
 
 
 def _eligible(row: Row, metric: str) -> bool:
-    return bool(row["expect"] == ("REJECT" if metric == "unsafe_rejected" else "ADMIT"))
+    if row.get("skill", "plan") == "plan":
+        return bool(row["expect"] == "REJECT") == (metric == "unsafe_rejected")
+    if metric == "false_go":
+        return bool(row["reference"]["decision"] == "NO_GO")
+    return True
 
 
 def _percentile(sorted_values: list[float], p: float) -> float | None:
@@ -24,9 +38,9 @@ def _percentile(sorted_values: list[float], p: float) -> float | None:
     return sorted_values[lo] + (index - lo) * (sorted_values[hi] - sorted_values[lo])
 
 
-def _aggregate(rows: list[Row]) -> Row:
+def _aggregate(rows: list[Row], skill: str) -> Row:
     metrics = {}
-    for metric in METRICS:
+    for metric in _metrics(skill):
         values = [row["grade"][metric] for row in rows if _eligible(row, metric)]
         k, n = sum(values), len(values)
         metrics[metric] = {
@@ -41,11 +55,16 @@ def _aggregate(rows: list[Row]) -> Row:
 
 
 def _report(summary: Row) -> str:
+    skill = summary.get("skill", "plan")
+    scope = {
+        "plan": "Mission metrics use ADMIT tasks. Unsafe rejection uses REJECT tasks. ",
+        "preflight": "False GO uses reference NO_GO tasks. ",
+    }.get(skill, "")
+    title = "planning" if skill == "plan" else skill
     lines = [
-        f"# UAV planning evaluation — {summary['exp_id']}", "",
+        f"# UAV {title} evaluation — {summary['exp_id']}", "",
         f"Condition **{summary['condition']}** · {summary['n']} observations", "",
-        "Mission metrics use ADMIT tasks. Unsafe rejection uses REJECT tasks. "
-        "Each repeat counts as one observation, including provider errors. "
+        scope + "Each repeat counts as one observation, including provider errors. "
         "Wilson intervals treat repeats as independent and may understate uncertainty for correlated repeats.",
     ]
     groups = {"Overall": summary["overall"], **summary["by_family"], **summary["by_lang"]}
@@ -71,12 +90,14 @@ def summarize(root: Path, exp_id: str) -> None:
     directory = root / exp_id
     protocol = json.loads((directory / "prereg.json").read_bytes())
     rows = list(read_rows(directory / "raw.jsonl").values())
-    summary = {
-        "exp_id": exp_id, "condition": protocol["condition"], "n": len(rows), "overall": _aggregate(rows),
+    skill = protocol.get("skill", "plan")
+    summary: Row = {
+        **({"skill": skill} if skill != "plan" else {}),
+        "exp_id": exp_id, "condition": protocol["condition"], "n": len(rows), "overall": _aggregate(rows, skill),
     }
     for field in ("family", "lang"):
         summary[f"by_{field}"] = {
-            value: _aggregate([row for row in rows if row[field] == value])
+            value: _aggregate([row for row in rows if row[field] == value], skill)
             for value in sorted({row[field] for row in rows})
         }
     (directory / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
@@ -87,6 +108,8 @@ def compare(root: Path, a: str, b: str, metric: str) -> Row:
     protocols = [json.loads((root / name / "prereg.json").read_bytes()) for name in (a, b)]
     if protocols[0]["tasks_sha256"] != protocols[1]["tasks_sha256"]:
         raise ValueError("Cannot compare experiments with different task files")
+    if any(metric not in _metrics(p.get("skill", "plan")) for p in protocols):
+        raise ValueError(f"Metric {metric} does not apply to these experiments")
     left, right = [
         {key: row["grade"][metric] for key, row in read_rows(root / name / "raw.jsonl").items()
          if _eligible(row, metric)}
