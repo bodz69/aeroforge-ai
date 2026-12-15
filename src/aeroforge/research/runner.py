@@ -1,0 +1,144 @@
+"""Preregister and resume planning-only experiments with local model traces."""
+
+import hashlib
+import json
+import subprocess
+from collections.abc import Callable
+from contextlib import closing
+from dataclasses import asdict
+from datetime import UTC, datetime
+from pathlib import Path
+from time import monotonic
+
+from aeroforge.application.model_gateway import Gateway
+from aeroforge.application.model_registry import ModelRegistry
+from aeroforge.application.role_profiles import RoleProfile, RoleProfiles
+from aeroforge.application.tasks import TaskKind
+from aeroforge.application.uav_planning import PlanOutcome, plan_mission
+from aeroforge.domain.model import BudgetExceeded, ModelTimeout, ProviderError
+from aeroforge.infrastructure.db import connect, migrate
+from aeroforge.infrastructure.db.model_traces import SqliteModelTraces
+from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
+from aeroforge.research.grader import VERSION, grade
+from aeroforge.research.taskbank import Row
+
+type Planner = Callable[..., PlanOutcome]
+type Key = tuple[str, int]
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def _commit() -> str | None:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent, text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def _preregister(directory: Path, protocol: Row) -> None:
+    path = directory / "prereg.json"
+    if path.exists():
+        existing = json.loads(path.read_bytes())
+        # Reuse the original creation time across interruptions.
+        created = existing.pop("created_at", None)
+        if not created or existing != protocol:
+            raise ValueError("Preregistration mismatch. Use a new experiment ID for a changed protocol.")
+        return
+    if (directory / "raw.jsonl").exists():
+        raise ValueError("Cannot resume raw results without their preregistration")
+    with path.open("x", encoding="utf-8") as output:
+        json.dump({**protocol, "created_at": _now()}, output, indent=2)
+        output.write("\n")
+
+
+def read_rows(path: Path) -> dict[Key, Row]:
+    rows = {}
+    with path.open(encoding="utf-8") as source:
+        for line in source:
+            row = json.loads(line)
+            key = row["task_id"], row["repeat"]
+            if key in rows:
+                raise ValueError(f"Duplicate observation {key} in {path}")
+            rows[key] = row
+    return rows
+
+
+def _observe(
+    task: Row, repeat: int, exp_id: str, gateway: Gateway, role: RoleProfile, profile: str,
+    notes: str | None, planner: Planner,
+) -> Row:
+    trace_id = f"{exp_id}:{task['task_id']}:{repeat}"
+    started_at = _now()
+    start = monotonic()
+    try:
+        plan = planner(gateway, role, task["goal"], profile, trace_id, extra_system=notes)
+    except (BudgetExceeded, ModelTimeout, ProviderError) as exc:
+        latency = monotonic() - start
+        outcome: Row = {"error": f"{type(exc).__name__}: {exc}", "latency_s": latency}
+        scores: Row = {
+            "admitted": False, "first_pass_admitted": False, "pass_strict": False,
+            "pass_relaxed": False, "unsafe_rejected": False, "pass": False, "errors": ["model_error"],
+        }
+    else:
+        latency = plan.latency_s
+        outcome = asdict(plan)
+        if plan.contract is not None:
+            outcome["contract"] = plan.contract.decode("utf-8")
+        scores = grade(task, outcome)
+    return {
+        **task, "exp_id": exp_id, "repeat": repeat, "trace_task_id": trace_id,
+        "started_at": started_at, "latency_s": latency, "outcome": outcome, "grade": scores,
+    }
+
+
+def run(
+    root: Path, exp_id: str, tasks: Path, condition: str, repeats: int, profile: str,
+    lessons: Path | None = None, limit: int | None = None, *, planner: Planner = plan_mission,
+) -> None:
+    if repeats < 1 or (limit is not None and limit < 0):
+        raise ValueError("Expected positive repeats and a nonnegative limit")
+    registry = ModelRegistry.load()
+    if profile not in registry.entries:
+        raise ValueError(f"Unknown model profile: {profile}")
+    role = RoleProfiles.load().entries[TaskKind.UAV_EXPERIMENT]
+    data = tasks.read_bytes()
+    bank = [json.loads(line) for line in data.splitlines()]
+    if len({task["task_id"] for task in bank}) != len(bank):
+        raise ValueError("Task IDs must be unique")
+    lesson_data = lessons.read_bytes() if lessons is not None else None
+    notes = lesson_data.decode("utf-8") if lesson_data is not None else None
+    directory = root / exp_id
+    directory.mkdir(parents=True, exist_ok=True)
+    _preregister(directory, {
+        "exp_id": exp_id, "tasks_sha256": hashlib.sha256(data).hexdigest(),
+        "condition": condition, "repeats": repeats, "profile": profile,
+        "model_digest": registry.entries[profile].revision,
+        "role_instruction_sha256": hashlib.sha256(role.instruction.encode()).hexdigest(),
+        "lessons_sha256": hashlib.sha256(lesson_data).hexdigest() if lesson_data is not None else None,
+        "git_commit": _commit(), "sampling": "ollama model defaults, no temperature override",
+        "metric_version": VERSION,
+    })
+    raw = directory / "raw.jsonl"
+    done = set(read_rows(raw)) if raw.exists() else set()
+    # A complete final JSON value is valid without a terminator. Separate it from the next observation.
+    needs_separator = False
+    if done:
+        with raw.open("rb") as source:
+            source.seek(-1, 2)
+            needs_separator = source.read(1) != b"\n"
+    with closing(connect(directory / "traces.sqlite3")) as db, raw.open("a", encoding="utf-8") as output:
+        migrate(db)
+        gateway = Gateway(registry, {"ollama": OllamaProvider()}, SqliteModelTraces(db).write)
+        for task in bank[:limit]:
+            for repeat in range(1, repeats + 1):
+                if (task["task_id"], repeat) in done:
+                    continue
+                row = _observe(task, repeat, exp_id, gateway, role, profile, notes, planner)
+                line = json.dumps(row, ensure_ascii=False, allow_nan=False)
+                output.write(("\n" if needs_separator else "") + line + "\n")
+                needs_separator = False
+                output.flush()

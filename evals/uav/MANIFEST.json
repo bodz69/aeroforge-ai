@@ -1,0 +1,9 @@
+{
+  "seed": 20261215,
+  "generator_commit": null,
+  "sha256": {
+    "templates_v1.json": "e0f285689b3599160aad1856dbfea51154a3dd6796b642722d13961653cd87fb",
+    "dev_v1.jsonl": "9e97643e1fcaba11de0769bab010665d49b5a44971da04edd0ec6d659ce97da8",
+    "holdout_v1.jsonl": "7e1921a924896e073bb13e0a2006329cab4a93ce5100cb5cfec9ec2c48350e07"
+  }
+}

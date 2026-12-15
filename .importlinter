@@ -28,3 +28,13 @@ source_modules =
 forbidden_modules =
     aeroforge.infrastructure
     aeroforge.api
+
+[importlinter:contract:research]
+name = Research stays independent of UAV execution, API and workers
+type = forbidden
+source_modules =
+    aeroforge.research
+forbidden_modules =
+    aeroforge.uav_runner
+    aeroforge.api
+    aeroforge.workers

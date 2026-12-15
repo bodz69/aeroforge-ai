@@ -9,29 +9,21 @@ from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
-from typing import Literal, Protocol, cast
+from typing import Protocol
 
-from aeroforge.application import uav_admission
 from aeroforge.application.artifacts import ArtifactService
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.role_profiles import RoleProfiles
 from aeroforge.application.tasks import TaskDefinition, TaskKind, TaskReason, TaskService
-from aeroforge.application.uav_goal_guard import check_goal
+from aeroforge.application.uav_planning import Admission, experiment_run_id as experiment_run_id, plan_mission
 from aeroforge.domain.artifact import ArtifactManifest, IntegrityError
-from aeroforge.domain.model import (
-    BudgetExceeded, InvalidStructuredOutput, ModelRequest, ModelTimeout, ModelTrace, ProviderError,
-)
+from aeroforge.domain.model import BudgetExceeded, ModelTimeout, ProviderError
 from aeroforge.domain.task import TaskState
 from aeroforge.domain.uav import SimulatorBusy, SimulatorLease, StaleSimulatorLease
 from aeroforge.verification import uav_verifier
 
-_ROOT = Path(__file__).resolve().parents[3]
-_POLICY = _ROOT / "policies/uav.v1.json"
-_CONTRACT_SCHEMA = _ROOT / "contracts/uav/experiment.v1.json"
 _ACTOR = TaskKind.UAV_EXPERIMENT.value
 _LEASE_S = 30
-
-Admission = Literal["ADMITTED", "REJECTED"]
 
 
 class RemoteExecutionError(RuntimeError):
@@ -67,10 +59,6 @@ class UavRunResult:
     verdict: uav_verifier.Verdict | None
     artifact_hashes: dict[str, str]
     reason: TaskReason | None = None
-
-
-def experiment_run_id(task_id: str) -> str:
-    return hashlib.sha256(task_id.encode()).hexdigest()[:32]
 
 
 class UavPipeline:
@@ -119,55 +107,30 @@ class UavPipeline:
             self._save(task, "result.json", report, list(hashes.values()))
             return replace(result, state=state, reason=reason)
 
-        def propose_and_admit(error: str | None = None) -> tuple[uav_admission.AdmittedExperiment, str]:
-            content = {"goal": goal}
-            if error is not None:
-                content["admission_error"] = error
-            proposal = self.gateway.call(ModelRequest(
-                model_profile,
-                [
-                    {"role": "system", "content": self.role.instruction},
-                    {"role": "user", "content": json.dumps(content)},
-                ],
-                self.role.output_schema, [], self.role.model_budget, ModelTrace(task.id, 1 if error is None else 2),
-            ), repair_invalid=False)
-            parsed = cast(dict[str, object], proposal.parsed)
-            if parsed["goal_fits_envelope"] is False:
-                raise uav_admission.AdmissionRejected(
-                    uav_admission.RejectionCode.GOAL, "Model marked the original goal outside the envelope",
-                )
-            contract = self._contract(run_id, parsed["inputs"])
-            return uav_admission.admit(contract, run_id=run_id), proposal.model_revision
+        def before_repair() -> None:
+            nonlocal repair_used
+            if checkpoint is not None:
+                checkpoint()
+            repair_used = True
 
         if checkpoint is not None:
             checkpoint()
         result = UavRunResult(task.id, run_id, TaskState.RUNNING, None, None, hashes)
-        check = check_goal(goal)
-        if not check.ok:
-            reason = TaskReason(uav_admission.RejectionCode.GOAL, check.detail)
-            return end(replace(result, admission="REJECTED"), TaskState.FAILED, reason)
         try:
-            try:
-                admitted, model_revision = propose_and_admit()
-            except uav_admission.AdmissionRejected as exc:
-                if exc.code not in (uav_admission.RejectionCode.RANGE, uav_admission.RejectionCode.GEOFENCE):
-                    raise
-                if checkpoint is not None:
-                    checkpoint()
-                repair_used = True
-                admitted, model_revision = propose_and_admit(str(exc))
-        except (InvalidStructuredOutput, uav_admission.AdmissionRejected) as exc:
-            rejection = (
-                exc.code if isinstance(exc, uav_admission.AdmissionRejected) else uav_admission.RejectionCode.SCHEMA
+            plan = plan_mission(
+                self.gateway, self.role, goal, model_profile, task.id, run_id=run_id, before_repair=before_repair,
             )
-            return end(replace(result, admission="REJECTED"), TaskState.FAILED, TaskReason(rejection, str(exc)))
         except (BudgetExceeded, ModelTimeout, ProviderError) as exc:
             return end(result, TaskState.RETRY_WAIT, TaskReason("model_error", str(exc)))
         except OSError as exc:
             return end(result, TaskState.FAILED, TaskReason("contract_unavailable", str(exc)))
 
-        result = replace(result, admission="ADMITTED")
-        contract = admitted.contract.canonical_json()
+        result = replace(result, admission=plan.admission)
+        if plan.admission == "REJECTED":
+            assert plan.rejection_code is not None and plan.rejection_detail is not None
+            return end(result, TaskState.FAILED, TaskReason(plan.rejection_code, plan.rejection_detail))
+        contract = plan.contract
+        assert contract is not None and plan.max_duration_s is not None
         try:
             with TemporaryDirectory(prefix="aeroforge-uav-") as directory:
                 work = Path(directory)
@@ -176,12 +139,12 @@ class UavPipeline:
                     checkpoint()
                 frozen = self.tasks.frozen_requirement(task.requirement_version_id)
                 hashes["contract.json"] = self._save(
-                    task, "contract.json", contract, [frozen.sha256], model_revision=model_revision,
+                    task, "contract.json", contract, [frozen.sha256], model_revision=plan.model_revision,
                 )
                 contract_path = work / "submitted.json"
                 contract_path.write_bytes(contract)
                 try:
-                    self._execute(contract_path, download, run_id, admitted.policy.max_duration_s + 60, checkpoint)
+                    self._execute(contract_path, download, run_id, plan.max_duration_s + 60, checkpoint)
                 except SimulatorBusy as exc:
                     return end(result, TaskState.RETRY_WAIT, TaskReason("simulator_busy", str(exc)))
                 except (TimeoutError, StaleSimulatorLease, RemoteExecutionError) as exc:
@@ -200,24 +163,6 @@ class UavPipeline:
         if verdict == "PASS":
             return end(result, TaskState.COMPLETED)
         return end(result, TaskState.FAILED, TaskReason(verdict, f"Independent UAV verification returned {verdict}"))
-
-    @staticmethod
-    def _contract(experiment_id: str, inputs: object) -> dict[str, object]:
-        raw_policy = _POLICY.read_bytes()
-        policy = uav_admission.UavPolicy(**json.loads(raw_policy))
-        mission_profile, = json.loads(_CONTRACT_SCHEMA.read_bytes())["properties"]["mission_profile"]["enum"]
-        return {
-            "experiment_id": experiment_id,
-            "simulator": {
-                "px4_release": policy.px4_release,
-                "image_digest": policy.allowed_image_digest,
-                "world_sha256": policy.world_sha256,
-            },
-            "mission_profile": mission_profile,
-            "inputs": inputs,
-            "policy_ref": {"id": policy.id, "sha256": hashlib.sha256(raw_policy).hexdigest()},
-            "verifier_ref": {"id": uav_verifier.VERIFIER_ID, "sha256": uav_verifier.verifier_sha256()},
-        }
 
     def _execute(
         self, contract: Path, out: Path, run_id: str, timeout: float, checkpoint: Callable[[], None] | None,
