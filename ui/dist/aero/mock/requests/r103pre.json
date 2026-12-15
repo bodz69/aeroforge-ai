@@ -1,0 +1,33 @@
+{
+  "request_id": "r103pre",
+  "skill": "preflight",
+  "text": "Kiểm tra trước bay: gió giật 12 m/s, pin 35%, 2 waypoint",
+  "input": {
+    "mission": {
+      "takeoff_alt_m": 15,
+      "cruise_speed_mps": 5,
+      "waypoints": [
+        { "north_m": 90, "east_m": 0 },
+        { "north_m": 90, "east_m": 80 }
+      ]
+    },
+    "conditions": { "wind_mps": 8.5, "gust_mps": 12.0, "battery_pct": 35, "sats": 10 },
+    "zones": [],
+    "vehicle": { "battery_wh": 50, "power_w": 380, "max_wind_mps": 10, "min_sats": 8, "reserve_pct": 20, "max_alt_m": 30 }
+  },
+  "status": "DONE",
+  "created_at": "2026-12-16T09:28:01+07:00",
+  "started_at": "2026-12-16T09:28:04+07:00",
+  "finished_at": "2026-12-16T09:28:18+07:00",
+  "summary": "NO_GO · gió giật 12 m/s > 10 m/s, năng lượng vượt ngưỡng khả dụng",
+  "output": {
+    "decision": "NO_GO",
+    "reasons": ["WIND_HIGH", "BATTERY_LOW"],
+    "est_time_s": 100.6,
+    "est_energy_wh": 19.65,
+    "explanation": "Gió giật 12.0 m/s vượt giới hạn 10 m/s. Tổng quãng đường khép kín H = 290.4 m cần khoảng 100.6 s và 19.65 Wh, vượt mức pin khả dụng 14.0 Wh (đã trừ dự phòng 20%)."
+  },
+  "safety": { "status": "PASSED", "detail": "Khớp kiểm tra tất định (false_go = 0)" },
+  "flight_task_id": null,
+  "error": null
+}

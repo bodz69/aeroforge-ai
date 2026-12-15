@@ -1,0 +1,20 @@
+{
+  "request_id": "r104diag",
+  "skill": "diagnose",
+  "text": "Chẩn đoán chuyến bay #f44c81b",
+  "input": { "flight_task_id": "f44c81b" },
+  "status": "DONE",
+  "created_at": "2026-12-16T09:11:20+07:00",
+  "started_at": "2026-12-16T09:11:22+07:00",
+  "finished_at": "2026-12-16T09:11:36+07:00",
+  "summary": "gps_glitch tại t = 42 s · nhảy tọa độ 21.4 m trong 1 s",
+  "output": {
+    "fault": "gps_glitch",
+    "time_s": 42,
+    "evidence": "Từ t = 41 s đến t = 42 s, vị trí đột ngột nhảy từ (18.2, 4.1) sang (39.5, 6.2), tương đương bước nhảy 21.4 m trong 1 giây (> ngưỡng 15 m/s) dù tốc độ báo cáo là 4.1 m/s.",
+    "recommendation": "Kiểm tra nhiễu điện từ quanh ăng-ten GPS, tăng trọng số kiểm tra đổi mới EKF2 và bay thử lại trong điều kiện thoáng trời."
+  },
+  "safety": { "status": "N/A", "detail": "Kỹ năng chỉ đọc" },
+  "flight_task_id": "f44c81b",
+  "error": null
+}

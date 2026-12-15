@@ -1,0 +1,27 @@
+{
+  "request_id": "r101plan",
+  "skill": "plan",
+  "text": "Bay hình tam giác đều cạnh 12 m ở độ cao 6 m rồi hạ cánh tại chỗ cất cánh",
+  "input": {},
+  "status": "DONE",
+  "created_at": "2026-12-16T09:24:10+07:00",
+  "started_at": "2026-12-16T09:24:12+07:00",
+  "finished_at": "2026-12-16T09:27:03+07:00",
+  "summary": "Đã lập kế hoạch 2 đỉnh + SITL PASS (#c3e94ed)",
+  "output": {
+    "rationale": "Tam giác đều cạnh 12 m xuất phát từ Home (0, 0) đi qua đỉnh (12, 0) và (6, 10.39), sau đó RTL tự động khép kín về Home ở độ cao 6 m.",
+    "goal_fits_envelope": true,
+    "inputs": {
+      "takeoff_alt_m": 6,
+      "cruise_speed_mps": 4,
+      "home_tolerance_m": 3,
+      "waypoints": [
+        { "north_m": 12, "east_m": 0 },
+        { "north_m": 6, "east_m": 10.39 }
+      ]
+    }
+  },
+  "safety": { "status": "PASSED", "detail": "Admission ADMITTED · Verifier PASS" },
+  "flight_task_id": "c3e94ed",
+  "error": null
+}

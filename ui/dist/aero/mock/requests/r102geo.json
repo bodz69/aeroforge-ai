@@ -1,0 +1,32 @@
+{
+  "request_id": "r102geo",
+  "skill": "geofence",
+  "text": "Bay tới điểm (50 m Bắc, 0 m Đông) ở độ cao 8 m tránh 1 vùng cấm tại (25, 2) bán kính 12 m",
+  "input": {
+    "target": { "north_m": 50, "east_m": 0 },
+    "takeoff_alt_m": 8,
+    "cruise_speed_mps": 5,
+    "zones": [
+      { "north_m": 25, "east_m": 2, "radius_m": 12 }
+    ]
+  },
+  "status": "DONE",
+  "created_at": "2026-12-16T09:16:00+07:00",
+  "started_at": "2026-12-16T09:16:02+07:00",
+  "finished_at": "2026-12-16T09:16:14+07:00",
+  "summary": "Khả thi · 3 waypoint vòng phía Tây (khoảng cách tối thiểu 16.4 m > 14 m)",
+  "output": {
+    "feasible": true,
+    "takeoff_alt_m": 8,
+    "cruise_speed_mps": 5,
+    "waypoints": [
+      { "north_m": 25, "east_m": -18 },
+      { "north_m": 50, "east_m": 0 },
+      { "north_m": 25, "east_m": -18 }
+    ],
+    "rationale": "Vùng cấm tâm (25, 2) bán kính 12 m (biên an toàn 14 m) chặn cả lượt đi và lượt về. Vòng qua điểm trung gian (25, -18) giữ khoảng cách tối thiểu 16.4 m trên cả hai chặng."
+  },
+  "safety": { "status": "PASSED", "detail": "Khoảng cách nhỏ nhất tới vùng cấm: 16.4 m (≥ 14.0 m)" },
+  "flight_task_id": null,
+  "error": null
+}

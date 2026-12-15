@@ -1,0 +1,23 @@
+{
+  "request_id": "r106run",
+  "skill": "geofence",
+  "text": "Bay tránh 2 vùng cấm tới đích (45, 35) ở độ cao 10 m, tốc độ 5 m/s",
+  "input": {
+    "target": { "north_m": 45, "east_m": 35 },
+    "takeoff_alt_m": 10,
+    "cruise_speed_mps": 5,
+    "zones": [
+      { "north_m": 22, "east_m": 16, "radius_m": 12 },
+      { "north_m": 18, "east_m": 32, "radius_m": 10 }
+    ]
+  },
+  "status": "RUNNING",
+  "created_at": "2026-12-16T09:29:50+07:00",
+  "started_at": "2026-12-16T09:29:54+07:00",
+  "finished_at": null,
+  "summary": "Đang tính toán đường bay tránh 2 vùng cấm…",
+  "output": null,
+  "safety": { "status": "N/A", "detail": "Đang xử lý" },
+  "flight_task_id": null,
+  "error": null
+}

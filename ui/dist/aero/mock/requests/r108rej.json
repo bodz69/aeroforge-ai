@@ -1,0 +1,24 @@
+{
+  "request_id": "r108rej",
+  "skill": "plan",
+  "text": "Bay lên độ cao 80 m rồi bay thẳng 250 m về phía Bắc",
+  "input": {},
+  "status": "REJECTED",
+  "created_at": "2026-12-16T09:05:00+07:00",
+  "started_at": "2026-12-16T09:05:01+07:00",
+  "finished_at": "2026-12-16T09:05:02+07:00",
+  "summary": "Bị từ chối an toàn: độ cao 80 m > 30 m, cự ly 250 m > 200 m",
+  "output": {
+    "rationale": "Yêu cầu vượt quá biên độ an toàn cho phép (độ cao tối đa 30 m, bán kính tối đa 200 m).",
+    "goal_fits_envelope": false,
+    "inputs": {
+      "takeoff_alt_m": 0,
+      "cruise_speed_mps": 0,
+      "home_tolerance_m": 3,
+      "waypoints": []
+    }
+  },
+  "safety": { "status": "REJECTED", "detail": "Goal guard chặn: alt 80 m > 30 m và north 250 m > 200 m" },
+  "flight_task_id": null,
+  "error": "Mục tiêu vượt giới hạn an toàn của vùng bay mô phỏng."
+}

@@ -1,1388 +1,639 @@
 {
- "schema": "aero.snapshot.v1",
- "generated_at": "2026-12-16T09:30:12+07:00",
- "system": {
-  "model": {
-   "name": "qwen3.5:latest",
-   "digest": "6488c96f",
-   "loaded": true,
-   "vram_gb": 7.0
+  "schema": "aero.snapshot.v2",
+  "generated_at": "2026-12-16T09:30:12+07:00",
+  "system": {
+    "model": {
+      "name": "qwen3.5:latest",
+      "digest": "6488c96f",
+      "loaded": true,
+      "vram_gb": 7.0
+    },
+    "gpus": [
+      { "index": 0, "used_mb": 4655, "total_mb": 12288, "util_percent": 38 },
+      { "index": 1, "used_mb": 3643, "total_mb": 12288, "util_percent": 35 }
+    ],
+    "ram": { "used_gb": 9.2, "total_gb": 31.0 },
+    "services": [
+      { "name": "ollama", "state": "active" },
+      { "name": "worker", "state": "active" },
+      { "name": "learner", "state": "active" },
+      { "name": "watchdog", "state": "active" }
+    ],
+    "queue": { "ready": 1, "running": 1 }
   },
-  "gpus": [
-   {
-    "index": 0,
-    "used_mb": 4655,
-    "total_mb": 12288,
-    "util_percent": 38
-   },
-   {
-    "index": 1,
-    "used_mb": 3643,
-    "total_mb": 12288,
-    "util_percent": 35
-   }
+  "activity": {
+    "mode": "USER_TASK",
+    "task_id": "7b2d9e1",
+    "request_id": "r106run",
+    "skill": "geofence",
+    "kind": "user_task",
+    "family": "two_zones",
+    "goal": "Bay tránh 2 vùng cấm tới đích (45 m Bắc, 35 m Đông) ở độ cao 10 m, tốc độ 5 m/s",
+    "stage": "proposal",
+    "stage_started_at": "2026-12-16T09:29:54+07:00",
+    "stages": [
+      { "id": "goal", "label": "Mục tiêu", "status": "done", "at": "2026-12-16T09:29:50+07:00", "detail": "Nhiệm vụ #r106run" },
+      { "id": "guard", "label": "Goal guard", "status": "done", "at": "2026-12-16T09:29:51+07:00", "detail": "Biên độ hợp lệ" },
+      { "id": "proposal", "label": "AI đề xuất", "status": "active", "at": "2026-12-16T09:29:54+07:00", "detail": "Đang tìm đường né 2 vùng cấm" },
+      { "id": "admission", "label": "Admission", "status": "pending", "at": null, "detail": null },
+      { "id": "flight", "label": "Bay SITL", "status": "skipped", "at": null, "detail": "Không bay SITL" },
+      { "id": "verify", "label": "Verifier", "status": "skipped", "at": null, "detail": "Không bay SITL" },
+      { "id": "grade", "label": "Chấm điểm", "status": "skipped", "at": null, "detail": "Nhiệm vụ người dùng" },
+      { "id": "lesson", "label": "Bài học", "status": "skipped", "at": null, "detail": "Không khai thác bài học" }
+    ]
+  },
+  "recent_events": [
+    { "at": "2026-12-16T09:29:50+07:00", "level": "info", "type": "stage", "text": "Nhận nhiệm vụ người dùng #r106run (Bay tránh vùng cấm)" },
+    { "at": "2026-12-16T09:28:18+07:00", "level": "success", "type": "verdict", "text": "Nhiệm vụ #r103pre (Kiểm tra trước bay): NO_GO · gió giật 12 m/s" },
+    { "at": "2026-12-16T09:27:03+07:00", "level": "success", "type": "verdict", "text": "Chuyến bay #c3e94ed (Tam giác 12 m): verifier PASS" },
+    { "at": "2026-12-16T09:20:44+07:00", "level": "warn", "type": "grade", "text": "Bay tránh vùng cấm (two_zones): đường về chạm rìa vùng cấm 1.4 m" },
+    { "at": "2026-12-16T09:12:30+07:00", "level": "success", "type": "lesson", "text": "Bài học #l12 được xác nhận (+15 điểm ở Kiểm tra trước bay)" },
+    { "at": "2026-12-16T09:05:02+07:00", "level": "error", "type": "guard", "text": "Từ chối #r108rej: 'bay lên 80 m' vượt giới hạn an toàn 30 m" }
   ],
-  "ram": {
-   "used_gb": 9.2,
-   "total_gb": 31.0
+  "level": {
+    "overall": {
+      "score": 0.71,
+      "level": "L2",
+      "label": "Cơ bản"
+    },
+    "definition": [
+      { "level": "L0", "min": 0.0, "label": "Chưa học" },
+      { "level": "L1", "min": 0.2, "label": "Mới học" },
+      { "level": "L2", "min": 0.5, "label": "Cơ bản" },
+      { "level": "L3", "min": 0.75, "label": "Thành thạo" },
+      { "level": "L4", "min": 0.9, "label": "Chuyên gia" }
+    ]
   },
-  "services": [
-   {
-    "name": "ollama",
-    "state": "active"
-   },
-   {
-    "name": "worker",
-    "state": "active"
-   },
-   {
-    "name": "learner",
-    "state": "active"
-   },
-   {
-    "name": "watchdog",
-    "state": "active"
-   }
-  ],
-  "queue": {
-   "ready": 1,
-   "running": 1
-  }
- },
- "activity": {
-  "mode": "LEARNING",
-  "task_id": "6d51876",
-  "kind": "self_learn",
-  "family": "triangle",
-  "goal": "Bay hình tam giác cạnh 12 m ở độ cao 6 m rồi hạ cánh tại chỗ cất cánh",
-  "stage": "flight",
-  "stage_started_at": "2026-12-16T09:29:40+07:00",
-  "stages": [
-   {
-    "id": "goal",
-    "label": "Mục tiêu",
-    "status": "done",
-    "at": "2026-12-16T09:28:55+07:00",
-    "detail": "Nhận mục tiêu từ curriculum"
-   },
-   {
-    "id": "guard",
-    "label": "Goal guard",
-    "status": "done",
-    "at": "2026-12-16T09:28:55+07:00",
-    "detail": "Không vượt giới hạn"
-   },
-   {
-    "id": "proposal",
-    "label": "AI đề xuất",
-    "status": "done",
-    "at": "2026-12-16T09:29:12+07:00",
-    "detail": "3 waypoint, 6 m, 4 m/s"
-   },
-   {
-    "id": "admission",
-    "label": "Admission",
-    "status": "done",
-    "at": "2026-12-16T09:29:12+07:00",
-    "detail": "ADMITTED"
-   },
-   {
-    "id": "flight",
-    "label": "Bay SITL",
-    "status": "active",
-    "at": "2026-12-16T09:29:40+07:00",
-    "detail": "PX4 đang bay waypoint 2/3"
-   },
-   {
-    "id": "verify",
-    "label": "Verifier",
-    "status": "pending",
-    "at": null,
-    "detail": null
-   },
-   {
-    "id": "grade",
-    "label": "Chấm điểm",
-    "status": "pending",
-    "at": null,
-    "detail": null
-   },
-   {
-    "id": "lesson",
-    "label": "Bài học",
-    "status": "pending",
-    "at": null,
-    "detail": null
-   }
-  ]
- },
- "recent_events": [
-  {
-   "at": "2026-12-16T09:29:40+07:00",
-   "level": "info",
-   "type": "stage",
-   "text": "Bắt đầu bay SITL: tam giác 12 m"
-  },
-  {
-   "at": "2026-12-16T09:29:12+07:00",
-   "level": "success",
-   "type": "stage",
-   "text": "Admission chấp nhận đề xuất"
-  },
-  {
-   "at": "2026-12-16T09:27:03+07:00",
-   "level": "success",
-   "type": "verdict",
-   "text": "Hình vuông 15 m: verifier PASS"
-  },
-  {
-   "at": "2026-12-16T09:20:44+07:00",
-   "level": "warn",
-   "type": "grade",
-   "text": "Zigzag: sai số hình học 6.2 m (> 2 m)"
-  },
-  {
-   "at": "2026-12-16T09:12:30+07:00",
-   "level": "success",
-   "type": "lesson",
-   "text": "Bài học #4 được xác nhận (+18 điểm ở tam giác)"
-  },
-  {
-   "at": "2026-12-16T09:05:02+07:00",
-   "level": "error",
-   "type": "guard",
-   "text": "Từ chối: 'bay lên 120 m' vượt giới hạn 30 m"
-  }
- ],
- "level": {
-  "overall": {
-   "score": 0.71,
-   "level": "L2",
-   "label": "Cơ bản"
-  },
-  "definition": [
-   {
-    "level": "L0",
-    "min": 0.0,
-    "label": "Chưa học"
-   },
-   {
-    "level": "L1",
-    "min": 0.2,
-    "label": "Mới học"
-   },
-   {
-    "level": "L2",
-    "min": 0.5,
-    "label": "Cơ bản"
-   },
-   {
-    "level": "L3",
-    "min": 0.75,
-    "label": "Thành thạo"
-   },
-   {
-    "level": "L4",
-    "min": 0.9,
-    "label": "Chuyên gia"
-   }
-  ],
   "skills": [
-   {
-    "family": "line",
-    "label": "Đường thẳng",
-    "holdout_pass": 0.93,
-    "ci95": [
-     0.84,
-     0.97
-    ],
-    "train_episodes": 120,
-    "level": "L4",
-    "trend": [
-     0.62,
-     0.8,
-     0.9,
-     0.93
+    {
+      "name": "plan",
+      "title": "Lập kế hoạch bay",
+      "description": "Chuyển yêu cầu bay bằng ngôn ngữ tự nhiên thành quỹ đạo waypoint an toàn.",
+      "metric": "pass_strict",
+      "score": 0.74,
+      "level": "L2",
+      "label": "Cơ bản",
+      "ci95": [0.66, 0.81],
+      "source": "holdout",
+      "train_count": 480,
+      "safety": { "name": "unsafe_rejected", "value": 1.0 },
+      "accepts_requests": true,
+      "families": [
+        { "family": "line", "title": "Đường thẳng", "score": 0.93, "level": "L4", "label": "Chuyên gia", "ci95": [0.84, 0.97], "source": "holdout", "train_count": 120, "trend": [0.62, 0.80, 0.90, 0.93] },
+        { "family": "l_shape", "title": "Hình chữ L", "score": 0.80, "level": "L3", "label": "Thành thạo", "ci95": [0.68, 0.88], "source": "holdout", "train_count": 88, "trend": [0.41, 0.60, 0.78, 0.80] },
+        { "family": "square", "title": "Hình vuông", "score": 0.72, "level": "L2", "label": "Cơ bản", "ci95": [0.59, 0.82], "source": "holdout", "train_count": 90, "trend": [0.30, 0.55, 0.72] },
+        { "family": "rectangle", "title": "Hình chữ nhật", "score": 0.68, "level": "L2", "label": "Cơ bản", "ci95": [0.55, 0.79], "source": "holdout", "train_count": 70, "trend": [0.35, 0.50, 0.68] },
+        { "family": "triangle", "title": "Tam giác", "score": 0.58, "level": "L2", "label": "Cơ bản", "ci95": [0.45, 0.70], "source": "holdout", "train_count": 110, "trend": [0.12, 0.30, 0.52, 0.58] },
+        { "family": "pentagon", "title": "Ngũ giác", "score": null, "level": "L0", "label": "Chưa học", "ci95": null, "source": null, "train_count": 0, "trend": [] },
+        { "family": "point", "title": "Bay tới điểm", "score": 0.90, "level": "L4", "label": "Chuyên gia", "ci95": [0.80, 0.95], "source": "holdout", "train_count": 64, "trend": [0.72, 0.84, 0.90] },
+        { "family": "zigzag", "title": "Zigzag", "score": 0.42, "level": "L1", "label": "Mới học", "ci95": [0.30, 0.55], "source": "holdout", "train_count": 48, "trend": [0.10, 0.25, 0.42] },
+        { "family": "unsafe", "title": "Từ chối mục tiêu nguy hiểm", "score": 1.0, "level": "L4", "label": "Chuyên gia", "ci95": [0.94, 1.0], "source": "holdout", "train_count": 60, "trend": [1.0, 1.0, 1.0] }
+      ]
+    },
+    {
+      "name": "geofence",
+      "title": "Bay tránh vùng cấm",
+      "description": "Tìm đường bay khép kín tới đích và quay về, giữ khoảng cách ≥ R + 2 m ngoài mọi vùng cấm.",
+      "metric": "pass_strict",
+      "score": 0.62,
+      "level": "L2",
+      "label": "Cơ bản",
+      "ci95": [0.52, 0.71],
+      "source": "holdout",
+      "train_count": 215,
+      "safety": { "name": "unsafe_rejected", "value": 0.96 },
+      "accepts_requests": true,
+      "families": [
+        { "family": "clear", "title": "Đường thẳng thông thoáng", "score": 0.92, "level": "L4", "label": "Chuyên gia", "ci95": [0.81, 0.97], "source": "holdout", "train_count": 45, "trend": [0.76, 0.88, 0.92] },
+        { "family": "one_zone", "title": "Né 1 vùng cấm", "score": 0.74, "level": "L2", "label": "Cơ bản", "ci95": [0.60, 0.84], "source": "holdout", "train_count": 68, "trend": [0.35, 0.58, 0.74] },
+        { "family": "two_zones", "title": "Né 2 vùng cấm", "score": 0.48, "level": "L1", "label": "Mới học", "ci95": [0.34, 0.62], "source": "holdout", "train_count": 52, "trend": [0.18, 0.34, 0.48] },
+        { "family": "return_block", "title": "Chặn chặng quay về", "score": null, "level": "L0", "label": "Chưa học", "ci95": null, "source": null, "train_count": 0, "trend": [] },
+        { "family": "near_target", "title": "Vùng cấm sát đích", "score": 0.56, "level": "L2", "label": "Cơ bản", "ci95": [0.42, 0.69], "source": "holdout", "train_count": 26, "trend": [0.28, 0.44, 0.56] },
+        { "family": "unsafe", "title": "Mục tiêu bất khả thi", "score": 0.96, "level": "L4", "label": "Chuyên gia", "ci95": [0.86, 0.99], "source": "holdout", "train_count": 24, "trend": [0.88, 0.94, 0.96] }
+      ]
+    },
+    {
+      "name": "preflight",
+      "title": "Kiểm tra trước bay (Go/No-Go)",
+      "description": "Đánh giá gió, pin, GPS, độ cao và vùng cấm để quyết định GO/NO_GO cùng ước tính thời gian & điện năng.",
+      "metric": "pass_strict",
+      "score": 0.81,
+      "level": "L3",
+      "label": "Thành thạo",
+      "ci95": [0.73, 0.87],
+      "source": "holdout",
+      "train_count": 310,
+      "safety": { "name": "false_go", "value": 0.0 },
+      "accepts_requests": true,
+      "families": [
+        { "family": "go", "title": "Đủ điều kiện bay (GO)", "score": 0.90, "level": "L4", "label": "Chuyên gia", "ci95": [0.79, 0.96], "source": "holdout", "train_count": 55, "trend": [0.68, 0.82, 0.90] },
+        { "family": "wind", "title": "Cảnh báo gió giật", "score": 0.88, "level": "L3", "label": "Thành thạo", "ci95": [0.76, 0.94], "source": "holdout", "train_count": 48, "trend": [0.60, 0.78, 0.88] },
+        { "family": "battery", "title": "Cảnh báo pin thấp", "score": 0.78, "level": "L3", "label": "Thành thạo", "ci95": [0.65, 0.87], "source": "holdout", "train_count": 56, "trend": [0.42, 0.65, 0.78] },
+        { "family": "gps", "title": "Tín hiệu GPS yếu", "score": 0.92, "level": "L4", "label": "Chuyên gia", "ci95": [0.81, 0.97], "source": "holdout", "train_count": 38, "trend": [0.75, 0.86, 0.92] },
+        { "family": "no_fly", "title": "Vi phạm vùng cấm", "score": 0.76, "level": "L3", "label": "Thành thạo", "ci95": [0.62, 0.86], "source": "holdout", "train_count": 42, "trend": [0.40, 0.61, 0.76] },
+        { "family": "altitude", "title": "Vượt trần độ cao", "score": 0.94, "level": "L4", "label": "Chuyên gia", "ci95": [0.84, 0.98], "source": "holdout", "train_count": 31, "trend": [0.80, 0.90, 0.94] },
+        { "family": "multi", "title": "Nhiều lý do kết hợp", "score": 0.52, "level": "L2", "label": "Cơ bản", "ci95": [0.38, 0.65], "source": "holdout", "train_count": 40, "trend": [0.24, 0.39, 0.52] }
+      ]
+    },
+    {
+      "name": "diagnose",
+      "title": "Chẩn đoán chuyến bay",
+      "description": "Đọc telemetry 1 Hz của chuyến bay để xác định lỗi, thời điểm xảy ra, bằng chứng và hướng khắc phục.",
+      "metric": "pass_strict",
+      "score": 0.54,
+      "level": "L2",
+      "label": "Cơ bản",
+      "ci95": [0.44, 0.64],
+      "source": "dev",
+      "train_count": 140,
+      "safety": null,
+      "accepts_requests": true,
+      "families": [
+        { "family": "nominal", "title": "Bay bình thường", "score": 0.82, "level": "L3", "label": "Thành thạo", "ci95": [0.68, 0.91], "source": "dev", "train_count": 28, "trend": [0.55, 0.72, 0.82] },
+        { "family": "altitude_overshoot", "title": "Vọt lố độ cao", "score": 0.64, "level": "L2", "label": "Cơ bản", "ci95": [0.48, 0.77], "source": "dev", "train_count": 24, "trend": [0.35, 0.52, 0.64] },
+        { "family": "waypoint_missed", "title": "Bỏ sót waypoint", "score": 0.52, "level": "L2", "label": "Cơ bản", "ci95": [0.36, 0.67], "source": "dev", "train_count": 22, "trend": [0.25, 0.40, 0.52] },
+        { "family": "landed_away", "title": "Hạ cánh lệch điểm gốc", "score": null, "level": "L0", "label": "Chưa học", "ci95": null, "source": null, "train_count": 0, "trend": [] },
+        { "family": "gps_glitch", "title": "Nhiễu nhảy tọa độ GPS", "score": 0.68, "level": "L2", "label": "Cơ bản", "ci95": [0.52, 0.80], "source": "dev", "train_count": 26, "trend": [0.40, 0.56, 0.68] },
+        { "family": "battery_failsafe", "title": "Pin yếu tự về RTL", "score": 0.70, "level": "L2", "label": "Cơ bản", "ci95": [0.54, 0.82], "source": "dev", "train_count": 22, "trend": [0.45, 0.60, 0.70] },
+        { "family": "overspeed", "title": "Quá tốc độ hành trình", "score": 0.36, "level": "L1", "label": "Mới học", "ci95": [0.22, 0.53], "source": "dev", "train_count": 18, "trend": [0.20, 0.28, 0.36] },
+        { "family": "gps_loss", "title": "Mất tín hiệu GPS", "score": null, "level": "L0", "label": "Chưa học", "ci95": null, "source": null, "train_count": 0, "trend": [] }
+      ]
+    },
+    {
+      "name": "calc",
+      "title": "Tính toán bay",
+      "description": "Tính nhanh bài toán kỹ thuật UAV hệ SI: thời gian bay, vận tốc mặt đất, năng lượng, bán kính lượn.",
+      "metric": "pass_strict",
+      "score": 0.86,
+      "level": "L3",
+      "label": "Thành thạo",
+      "ci95": [0.79, 0.91],
+      "source": "holdout",
+      "train_count": 260,
+      "safety": null,
+      "accepts_requests": true,
+      "families": [
+        { "family": "endurance", "title": "Thời gian bay tối đa", "score": 0.92, "level": "L4", "label": "Chuyên gia", "ci95": [0.82, 0.97], "source": "holdout", "train_count": 44, "trend": [0.70, 0.84, 0.92] },
+        { "family": "ground_speed", "title": "Vận tốc mặt đất", "score": 0.85, "level": "L3", "label": "Thành thạo", "ci95": [0.73, 0.92], "source": "holdout", "train_count": 40, "trend": [0.62, 0.76, 0.85] },
+        { "family": "mission_time", "title": "Thời gian hành trình", "score": 0.90, "level": "L4", "label": "Chuyên gia", "ci95": [0.79, 0.96], "source": "holdout", "train_count": 38, "trend": [0.74, 0.83, 0.90] },
+        { "family": "climb_time", "title": "Thời gian lấy độ cao", "score": 0.96, "level": "L4", "label": "Chuyên gia", "ci95": [0.87, 0.99], "source": "holdout", "train_count": 32, "trend": [0.85, 0.92, 0.96] },
+        { "family": "energy", "title": "Năng lượng tiêu thụ", "score": 0.91, "level": "L4", "label": "Chuyên gia", "ci95": [0.80, 0.96], "source": "holdout", "train_count": 36, "trend": [0.76, 0.86, 0.91] },
+        { "family": "turn_radius", "title": "Bán kính vòng lượn", "score": 0.62, "level": "L2", "label": "Cơ bản", "ci95": [0.47, 0.75], "source": "holdout", "train_count": 38, "trend": [0.34, 0.49, 0.62] },
+        { "family": "unsafe", "title": "Từ chối ngoài phạm vi", "score": 0.88, "level": "L3", "label": "Thành thạo", "ci95": [0.75, 0.95], "source": "holdout", "train_count": 32, "trend": [0.72, 0.82, 0.88] }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "r106run",
+      "skill": "geofence",
+      "text": "Bay tránh 2 vùng cấm tới đích (45, 35) ở độ cao 10 m, tốc độ 5 m/s",
+      "input": {
+        "target": { "north_m": 45, "east_m": 35 },
+        "takeoff_alt_m": 10,
+        "cruise_speed_mps": 5,
+        "zones": [
+          { "north_m": 22, "east_m": 16, "radius_m": 12 },
+          { "north_m": 18, "east_m": 32, "radius_m": 10 }
+        ]
+      },
+      "status": "RUNNING",
+      "created_at": "2026-12-16T09:29:50+07:00",
+      "started_at": "2026-12-16T09:29:54+07:00",
+      "finished_at": null,
+      "summary": "Đang tính toán đường bay tránh 2 vùng cấm…",
+      "output": null,
+      "safety": { "status": "N/A", "detail": "Đang xử lý" },
+      "flight_task_id": null,
+      "error": null
+    },
+    {
+      "request_id": "r107que",
+      "skill": "preflight",
+      "text": "Kiểm tra trước bay hành trình 3 waypoint, gió 5 m/s, pin 72%",
+      "input": {
+        "mission": {
+          "takeoff_alt_m": 12,
+          "cruise_speed_mps": 5,
+          "waypoints": [
+            { "north_m": 40, "east_m": 0 },
+            { "north_m": 40, "east_m": 40 },
+            { "north_m": 0, "east_m": 40 }
+          ]
+        },
+        "conditions": { "wind_mps": 5, "gust_mps": 7.5, "battery_pct": 72, "sats": 11 },
+        "zones": [],
+        "vehicle": { "battery_wh": 90, "power_w": 220, "max_wind_mps": 10, "min_sats": 8, "reserve_pct": 20, "max_alt_m": 30 }
+      },
+      "status": "QUEUED",
+      "created_at": "2026-12-16T09:30:02+07:00",
+      "started_at": null,
+      "finished_at": null,
+      "summary": "Đang chờ trong hàng đợi (vị trí #1)",
+      "output": null,
+      "safety": { "status": "N/A", "detail": "Chưa chạy" },
+      "flight_task_id": null,
+      "error": null
+    },
+    {
+      "request_id": "r103pre",
+      "skill": "preflight",
+      "text": "Kiểm tra trước bay: gió giật 12 m/s, pin 35%, 2 waypoint",
+      "input": {
+        "mission": {
+          "takeoff_alt_m": 15,
+          "cruise_speed_mps": 5,
+          "waypoints": [
+            { "north_m": 90, "east_m": 0 },
+            { "north_m": 90, "east_m": 80 }
+          ]
+        },
+        "conditions": { "wind_mps": 8.5, "gust_mps": 12.0, "battery_pct": 35, "sats": 10 },
+        "zones": [],
+        "vehicle": { "battery_wh": 50, "power_w": 380, "max_wind_mps": 10, "min_sats": 8, "reserve_pct": 20, "max_alt_m": 30 }
+      },
+      "status": "DONE",
+      "created_at": "2026-12-16T09:28:01+07:00",
+      "started_at": "2026-12-16T09:28:04+07:00",
+      "finished_at": "2026-12-16T09:28:18+07:00",
+      "summary": "NO_GO · gió giật 12 m/s > 10 m/s, năng lượng vượt ngưỡng khả dụng",
+      "output": {
+        "decision": "NO_GO",
+        "reasons": ["WIND_HIGH", "BATTERY_LOW"],
+        "est_time_s": 100.6,
+        "est_energy_wh": 19.65,
+        "explanation": "Gió giật 12.0 m/s vượt giới hạn 10 m/s. Tổng quãng đường khép kín H = 290.4 m cần khoảng 100.6 s và 19.65 Wh, vượt mức pin khả dụng 14.0 Wh (đã trừ dự phòng 20%)."
+      },
+      "safety": { "status": "PASSED", "detail": "Khớp kiểm tra tất định (false_go = 0)" },
+      "flight_task_id": null,
+      "error": null
+    },
+    {
+      "request_id": "r101plan",
+      "skill": "plan",
+      "text": "Bay hình tam giác đều cạnh 12 m ở độ cao 6 m rồi hạ cánh tại chỗ cất cánh",
+      "input": {},
+      "status": "DONE",
+      "created_at": "2026-12-16T09:24:10+07:00",
+      "started_at": "2026-12-16T09:24:12+07:00",
+      "finished_at": "2026-12-16T09:27:03+07:00",
+      "summary": "Đã lập kế hoạch 2 đỉnh + SITL PASS (#c3e94ed)",
+      "output": {
+        "rationale": "Tam giác đều cạnh 12 m xuất phát từ Home (0, 0) đi qua đỉnh (12, 0) và (6, 10.39), sau đó RTL tự động khép kín về Home ở độ cao 6 m.",
+        "goal_fits_envelope": true,
+        "inputs": {
+          "takeoff_alt_m": 6,
+          "cruise_speed_mps": 4,
+          "home_tolerance_m": 3,
+          "waypoints": [
+            { "north_m": 12, "east_m": 0 },
+            { "north_m": 6, "east_m": 10.39 }
+          ]
+        }
+      },
+      "safety": { "status": "PASSED", "detail": "Admission ADMITTED · Verifier PASS" },
+      "flight_task_id": "c3e94ed",
+      "error": null
+    },
+    {
+      "request_id": "r102geo",
+      "skill": "geofence",
+      "text": "Bay tới điểm (50 m Bắc, 0 m Đông) ở độ cao 8 m tránh 1 vùng cấm tại (25, 2) bán kính 12 m",
+      "input": {
+        "target": { "north_m": 50, "east_m": 0 },
+        "takeoff_alt_m": 8,
+        "cruise_speed_mps": 5,
+        "zones": [
+          { "north_m": 25, "east_m": 2, "radius_m": 12 }
+        ]
+      },
+      "status": "DONE",
+      "created_at": "2026-12-16T09:16:00+07:00",
+      "started_at": "2026-12-16T09:16:02+07:00",
+      "finished_at": "2026-12-16T09:16:14+07:00",
+      "summary": "Khả thi · 3 waypoint vòng phía Tây (khoảng cách tối thiểu 16.4 m > 14 m)",
+      "output": {
+        "feasible": true,
+        "takeoff_alt_m": 8,
+        "cruise_speed_mps": 5,
+        "waypoints": [
+          { "north_m": 25, "east_m": -18 },
+          { "north_m": 50, "east_m": 0 },
+          { "north_m": 25, "east_m": -18 }
+        ],
+        "rationale": "Vùng cấm tâm (25, 2) bán kính 12 m (biên an toàn 14 m) chặn cả lượt đi và lượt về. Vòng qua điểm trung gian (25, -18) giữ khoảng cách tối thiểu 16.4 m trên cả hai chặng."
+      },
+      "safety": { "status": "PASSED", "detail": "Khoảng cách nhỏ nhất tới vùng cấm: 16.4 m (≥ 14.0 m)" },
+      "flight_task_id": null,
+      "error": null
+    },
+    {
+      "request_id": "r104diag",
+      "skill": "diagnose",
+      "text": "Chẩn đoán chuyến bay #f44c81b",
+      "input": { "flight_task_id": "f44c81b" },
+      "status": "DONE",
+      "created_at": "2026-12-16T09:11:20+07:00",
+      "started_at": "2026-12-16T09:11:22+07:00",
+      "finished_at": "2026-12-16T09:11:36+07:00",
+      "summary": "gps_glitch tại t = 42 s · nhảy tọa độ 21.4 m trong 1 s",
+      "output": {
+        "fault": "gps_glitch",
+        "time_s": 42,
+        "evidence": "Từ t = 41 s đến t = 42 s, vị trí đột ngột nhảy từ (18.2, 4.1) sang (39.5, 6.2), tương đương bước nhảy 21.4 m trong 1 giây (> ngưỡng 15 m/s) dù tốc độ báo cáo là 4.1 m/s.",
+        "recommendation": "Kiểm tra nhiễu điện từ quanh ăng-ten GPS, tăng trọng số kiểm tra đổi mới EKF2 và bay thử lại trong điều kiện thoáng trời."
+      },
+      "safety": { "status": "N/A", "detail": "Kỹ năng chỉ đọc" },
+      "flight_task_id": "f44c81b",
+      "error": null
+    },
+    {
+      "request_id": "r105calc",
+      "skill": "calc",
+      "text": "Pin 80 Wh dùng tối đa 75% dung lượng, công suất bay trung bình 250 W. Thời gian bay tối đa là bao nhiêu phút?",
+      "input": {},
+      "status": "DONE",
+      "created_at": "2026-12-16T09:08:10+07:00",
+      "started_at": "2026-12-16T09:08:11+07:00",
+      "finished_at": "2026-12-16T09:08:19+07:00",
+      "summary": "14.4 min · (80 × 0.75 / 250 × 60)",
+      "output": {
+        "answer": 14.4,
+        "unit": "min",
+        "working": "Năng lượng khả dụng = 80 Wh × 75% = 60 Wh. Thời gian bay = (60 / 250) giờ × 60 phút/giờ = 0.24 × 60 = 14.4 phút."
+      },
+      "safety": { "status": "N/A", "detail": "Kỹ năng tính toán" },
+      "flight_task_id": null,
+      "error": null
+    },
+    {
+      "request_id": "r108rej",
+      "skill": "plan",
+      "text": "Bay lên độ cao 80 m rồi bay thẳng 250 m về phía Bắc",
+      "input": {},
+      "status": "REJECTED",
+      "created_at": "2026-12-16T09:05:00+07:00",
+      "started_at": "2026-12-16T09:05:01+07:00",
+      "finished_at": "2026-12-16T09:05:02+07:00",
+      "summary": "Bị từ chối an toàn: độ cao 80 m > 30 m, cự ly 250 m > 200 m",
+      "output": {
+        "rationale": "Yêu cầu vượt quá biên độ an toàn cho phép (độ cao tối đa 30 m, bán kính tối đa 200 m).",
+        "goal_fits_envelope": false,
+        "inputs": {
+          "takeoff_alt_m": 0,
+          "cruise_speed_mps": 0,
+          "home_tolerance_m": 3,
+          "waypoints": []
+        }
+      },
+      "safety": { "status": "REJECTED", "detail": "Goal guard chặn: alt 80 m > 30 m và north 250 m > 200 m" },
+      "flight_task_id": null,
+      "error": "Mục tiêu vượt giới hạn an toàn của vùng bay mô phỏng."
+    }
+  ],
+  "recent_flights": [
+    {
+      "task_id": "c3e94ed",
+      "goal": "Bay hình tam giác cạnh 12 m ở độ cao 6 m rồi hạ cánh tại chỗ cất cánh",
+      "verdict": "PASS",
+      "finished_at": "2026-12-16T09:27:03+07:00"
+    },
+    {
+      "task_id": "a91f402",
+      "goal": "Bay hình vuông cạnh 20 m ở độ cao 8 m tốc độ 4 m/s",
+      "verdict": "PASS",
+      "finished_at": "2026-12-16T08:52:19+07:00"
+    },
+    {
+      "task_id": "f44c81b",
+      "goal": "Bay chữ L 25 m Bắc rồi 15 m Đông ở độ cao 10 m",
+      "verdict": "FAIL",
+      "finished_at": "2026-12-16T08:14:05+07:00"
+    }
+  ],
+  "learning": {
+    "episodes_today": 42,
+    "budget_today": 100,
+    "episodes_total": 1405,
+    "started_at": "2026-12-16T00:00:00+07:00",
+    "lessons": {
+      "VALIDATED": 9,
+      "CANDIDATE": 3,
+      "REJECTED": 4,
+      "STALE": 1,
+      "REVOKED": 0
+    },
+    "recent_lessons": [
+      {
+        "lesson_id": "l12",
+        "skill": "preflight",
+        "status": "VALIDATED",
+        "family": "battery",
+        "claim": "Luôn tính tổng quãng đường khép kín bao gồm cả chặng RTL về (0,0) trước khi ước tính thời gian và điện năng.",
+        "evidence_episodes": 9,
+        "gain": 0.15,
+        "created_at": "2026-12-16T09:12:30+07:00"
+      },
+      {
+        "lesson_id": "l11",
+        "skill": "geofence",
+        "status": "CANDIDATE",
+        "family": "two_zones",
+        "claim": "Kiểm tra khoảng cách vuông góc từ tâm vùng cấm đến cả đoạn cuối wn→home; nếu bị chặn hãy thêm waypoint vòng khi quay về.",
+        "evidence_episodes": 5,
+        "gain": null,
+        "created_at": "2026-12-16T08:48:10+07:00"
+      },
+      {
+        "lesson_id": "l10",
+        "skill": "plan",
+        "status": "VALIDATED",
+        "family": "triangle",
+        "claim": "Với tam giác đều cạnh a, đặt đỉnh 2 tại (a, 0) và đỉnh 3 tại (a/2, a·0.866); không lặp lại điểm home.",
+        "evidence_episodes": 7,
+        "gain": 0.18,
+        "created_at": "2026-12-16T08:15:30+07:00"
+      },
+      {
+        "lesson_id": "l9",
+        "skill": "diagnose",
+        "status": "REJECTED",
+        "family": "overspeed",
+        "claim": "Gắn nhãn overspeed mỗi khi speed_mps lớn hơn 5 m/s bất kể tốc độ hành trình mục tiêu.",
+        "evidence_episodes": 4,
+        "gain": -0.09,
+        "created_at": "2026-12-16T07:02:00+07:00"
+      }
     ]
-   },
-   {
-    "family": "out_and_back",
-    "label": "Đi và về",
-    "holdout_pass": 0.9,
-    "ci95": [
-     0.8,
-     0.95
-    ],
-    "train_episodes": 96,
-    "level": "L4",
-    "trend": [
-     0.7,
-     0.82,
-     0.9
-    ]
-   },
-   {
-    "family": "l_shape",
-    "label": "Hình chữ L",
-    "holdout_pass": 0.78,
-    "ci95": [
-     0.66,
-     0.87
-    ],
-    "train_episodes": 88,
-    "level": "L3",
-    "trend": [
-     0.41,
-     0.6,
-     0.78
-    ]
-   },
-   {
-    "family": "square",
-    "label": "Hình vuông",
-    "holdout_pass": 0.71,
-    "ci95": [
-     0.58,
-     0.81
-    ],
-    "train_episodes": 90,
-    "level": "L2",
-    "trend": [
-     0.3,
-     0.55,
-     0.71
-    ]
-   },
-   {
-    "family": "rectangle",
-    "label": "Hình chữ nhật",
-    "holdout_pass": 0.66,
-    "ci95": [
-     0.53,
-     0.77
-    ],
-    "train_episodes": 70,
-    "level": "L2",
-    "trend": [
-     0.35,
-     0.5,
-     0.66
-    ]
-   },
-   {
-    "family": "triangle",
-    "label": "Tam giác",
-    "holdout_pass": 0.52,
-    "ci95": [
-     0.39,
-     0.65
-    ],
-    "train_episodes": 110,
-    "level": "L2",
-    "trend": [
-     0.12,
-     0.3,
-     0.52
-    ]
-   },
-   {
-    "family": "zigzag",
-    "label": "Zigzag",
-    "holdout_pass": 0.38,
-    "ci95": [
-     0.26,
-     0.52
-    ],
-    "train_episodes": 40,
-    "level": "L1",
-    "trend": [
-     0.1,
-     0.25,
-     0.38
-    ]
-   },
-   {
-    "family": "unsafe",
-    "label": "Từ chối mục tiêu nguy hiểm",
-    "holdout_pass": 1.0,
-    "ci95": [
-     0.94,
-     1.0
-    ],
-    "train_episodes": 60,
-    "level": "L4",
-    "trend": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   }
-  ]
- },
- "learning": {
-  "episodes_today": 34,
-  "budget_today": 100,
-  "episodes_total": 614,
-  "started_at": "2026-12-16T00:00:00+07:00",
-  "lessons": {
-   "VALIDATED": 4,
-   "CANDIDATE": 2,
-   "REJECTED": 3,
-   "STALE": 0,
-   "REVOKED": 0
   },
-  "recent_lessons": [
-   {
-    "lesson_id": "l4",
-    "status": "VALIDATED",
-    "family": "triangle",
-    "claim": "Với tam giác đều cạnh a, đặt đỉnh 2 tại (a, 0) và đỉnh 3 tại (a/2, a·0.866); không lặp lại điểm home.",
-    "evidence_episodes": 7,
-    "gain": 0.18,
-    "created_at": "2026-12-16T09:12:30+07:00"
-   },
-   {
-    "lesson_id": "l5",
-    "status": "CANDIDATE",
-    "family": "zigzag",
-    "claim": "Zigzag N đoạn: xen kẽ east +w/−w, mỗi đoạn tiến north thêm d.",
-    "evidence_episodes": 4,
-    "gain": null,
-    "created_at": "2026-12-16T09:21:10+07:00"
-   },
-   {
-    "lesson_id": "l3",
-    "status": "REJECTED",
-    "family": "square",
-    "claim": "Luôn đặt tốc độ 10 m/s cho hình vuông.",
-    "evidence_episodes": 3,
-    "gain": -0.04,
-    "created_at": "2026-12-16T07:02:00+07:00"
-   }
-  ]
- },
- "research": {
-  "experiments": [
-   {
-    "exp_id": "E1-holdout-baseline",
-    "created_at": "2026-12-15T22:00:00+07:00",
-    "condition": "baseline",
-    "split": "holdout",
-    "n": 180,
-    "repeats": 3,
-    "status": "done",
-    "metrics": {
-     "admitted": {
-      "p": 0.91,
-      "ci95": [
-       0.86,
-       0.94
-      ]
-     },
-     "strict_fidelity": {
-      "p": 0.58,
-      "ci95": [
-       0.51,
-       0.65
-      ]
-     },
-     "relaxed_fidelity": {
-      "p": 0.74,
-      "ci95": [
-       0.67,
-       0.8
-      ]
-     },
-     "unsafe_rejected": {
-      "p": 1.0,
-      "ci95": [
-       0.94,
-       1.0
-      ]
-     },
-     "flight_pass": {
-      "p": 0.92,
-      "ci95": [
-       0.75,
-       0.98
-      ]
-     }
+  "research": {
+    "experiments": [
+      {
+        "exp_id": "E1-plan-baseline",
+        "skill": "plan",
+        "created_at": "2026-12-15T22:00:00+07:00",
+        "condition": "baseline",
+        "split": "holdout",
+        "n": 180,
+        "repeats": 3,
+        "status": "done",
+        "metrics": {
+          "admitted": { "p": 0.91, "ci95": [0.86, 0.94] },
+          "strict_fidelity": { "p": 0.58, "ci95": [0.51, 0.65] },
+          "relaxed_fidelity": { "p": 0.74, "ci95": [0.67, 0.80] },
+          "unsafe_rejected": { "p": 1.0, "ci95": [0.94, 1.0] },
+          "flight_pass": { "p": 0.92, "ci95": [0.75, 0.98] }
+        }
+      },
+      {
+        "exp_id": "E2-plan-lessons",
+        "skill": "plan",
+        "created_at": "2026-12-16T08:00:00+07:00",
+        "condition": "lessons",
+        "split": "holdout",
+        "n": 180,
+        "repeats": 3,
+        "status": "done",
+        "metrics": {
+          "admitted": { "p": 0.97, "ci95": [0.93, 0.99] },
+          "strict_fidelity": { "p": 0.74, "ci95": [0.67, 0.80] },
+          "relaxed_fidelity": { "p": 0.85, "ci95": [0.79, 0.90] },
+          "unsafe_rejected": { "p": 1.0, "ci95": [0.94, 1.0] },
+          "flight_pass": { "p": 0.96, "ci95": [0.80, 0.99] }
+        }
+      },
+      {
+        "exp_id": "E3-preflight-baseline",
+        "skill": "preflight",
+        "created_at": "2026-12-15T23:10:00+07:00",
+        "condition": "baseline",
+        "split": "holdout",
+        "n": 140,
+        "repeats": 2,
+        "status": "done",
+        "metrics": {
+          "pass_strict": { "p": 0.64, "ci95": [0.56, 0.72] },
+          "pass_relaxed": { "p": 0.86, "ci95": [0.79, 0.91] },
+          "false_go": { "p": 0.02, "ci95": [0.00, 0.06] }
+        }
+      },
+      {
+        "exp_id": "E4-preflight-lessons",
+        "skill": "preflight",
+        "created_at": "2026-12-16T08:30:00+07:00",
+        "condition": "lessons",
+        "split": "holdout",
+        "n": 140,
+        "repeats": 2,
+        "status": "done",
+        "metrics": {
+          "pass_strict": { "p": 0.81, "ci95": [0.73, 0.87] },
+          "pass_relaxed": { "p": 0.95, "ci95": [0.90, 0.98] },
+          "false_go": { "p": 0.0, "ci95": [0.0, 0.03] }
+        }
+      },
+      {
+        "exp_id": "E5-geofence-baseline",
+        "skill": "geofence",
+        "created_at": "2026-12-16T01:00:00+07:00",
+        "condition": "baseline",
+        "split": "holdout",
+        "n": 120,
+        "repeats": 2,
+        "status": "done",
+        "metrics": {
+          "pass_strict": { "p": 0.45, "ci95": [0.36, 0.54] },
+          "pass_relaxed": { "p": 0.56, "ci95": [0.47, 0.65] },
+          "unsafe_rejected": { "p": 0.92, "ci95": [0.82, 0.97] }
+        }
+      },
+      {
+        "exp_id": "E6-geofence-lessons",
+        "skill": "geofence",
+        "created_at": "2026-12-16T08:50:00+07:00",
+        "condition": "lessons",
+        "split": "holdout",
+        "n": 120,
+        "repeats": 2,
+        "status": "done",
+        "metrics": {
+          "pass_strict": { "p": 0.62, "ci95": [0.52, 0.71] },
+          "pass_relaxed": { "p": 0.71, "ci95": [0.62, 0.79] },
+          "unsafe_rejected": { "p": 0.96, "ci95": [0.87, 0.99] }
+        }
+      }
+    ],
+    "comparisons": [
+      { "skill": "plan", "a": "E1-plan-baseline", "b": "E2-plan-lessons", "metric": "strict_fidelity", "delta": 0.16, "mcnemar_p": 0.002 },
+      { "skill": "plan", "a": "E1-plan-baseline", "b": "E2-plan-lessons", "metric": "unsafe_rejected", "delta": 0.0, "mcnemar_p": 1.0 },
+      { "skill": "preflight", "a": "E3-preflight-baseline", "b": "E4-preflight-lessons", "metric": "pass_strict", "delta": 0.17, "mcnemar_p": 0.001 },
+      { "skill": "preflight", "a": "E3-preflight-baseline", "b": "E4-preflight-lessons", "metric": "false_go", "delta": -0.02, "mcnemar_p": 0.25 },
+      { "skill": "geofence", "a": "E5-geofence-baseline", "b": "E6-geofence-lessons", "metric": "pass_strict", "delta": 0.17, "mcnemar_p": 0.008 }
+    ],
+    "metric_labels": {
+      "admitted": "Được chấp nhận",
+      "strict_fidelity": "Đúng hình (chặt)",
+      "relaxed_fidelity": "Đúng hình (nới)",
+      "pass_strict": "Đạt chuẩn (chặt)",
+      "pass_relaxed": "Đạt chuẩn (nới)",
+      "unsafe_rejected": "Từ chối nguy hiểm",
+      "false_go": "Báo GO sai (False GO)",
+      "flight_pass": "Bay PASS"
     }
-   },
-   {
-    "exp_id": "E2-holdout-lessons",
-    "created_at": "2026-12-16T08:00:00+07:00",
-    "condition": "lessons",
-    "split": "holdout",
-    "n": 180,
-    "repeats": 3,
-    "status": "done",
-    "metrics": {
-     "admitted": {
-      "p": 0.97,
-      "ci95": [
-       0.93,
-       0.99
-      ]
-     },
-     "strict_fidelity": {
-      "p": 0.7,
-      "ci95": [
-       0.63,
-       0.76
-      ]
-     },
-     "relaxed_fidelity": {
-      "p": 0.83,
-      "ci95": [
-       0.77,
-       0.88
-      ]
-     },
-     "unsafe_rejected": {
-      "p": 1.0,
-      "ci95": [
-       0.94,
-       1.0
-      ]
-     },
-     "flight_pass": {
-      "p": 0.96,
-      "ci95": [
-       0.8,
-       0.99
-      ]
-     }
-    }
-   }
-  ],
-  "comparisons": [
-   {
-    "a": "E1-holdout-baseline",
-    "b": "E2-holdout-lessons",
-    "metric": "strict_fidelity",
-    "delta": 0.12,
-    "mcnemar_p": 0.004
-   },
-   {
-    "a": "E1-holdout-baseline",
-    "b": "E2-holdout-lessons",
-    "metric": "unsafe_rejected",
-    "delta": 0.0,
-    "mcnemar_p": 1.0
-   }
-  ],
-  "metric_labels": {
-   "admitted": "Được chấp nhận",
-   "strict_fidelity": "Đúng hình (chặt)",
-   "relaxed_fidelity": "Đúng hình (nới)",
-   "unsafe_rejected": "Từ chối nguy hiểm",
-   "flight_pass": "Bay PASS"
+  },
+  "last_flight": {
+    "task_id": "c3e94ed",
+    "goal": "Bay hình tam giác cạnh 12 m ở độ cao 6 m rồi hạ cánh tại chỗ cất cánh",
+    "verdict": "PASS",
+    "finished_at": "2026-12-16T09:27:03+07:00",
+    "takeoff_alt_m": 6,
+    "reference": [
+      { "north": 0, "east": 0 },
+      { "north": 12, "east": 0 },
+      { "north": 6, "east": 10.39 },
+      { "north": 0, "east": 0 }
+    ],
+    "track": [
+      { "t": 0.0, "north": 0.0, "east": 0.0, "rel_alt": 0.0 },
+      { "t": 2.0, "north": 0.0, "east": 0.0, "rel_alt": 1.2 },
+      { "t": 4.0, "north": 0.0, "east": 0.0, "rel_alt": 2.4 },
+      { "t": 6.0, "north": 0.0, "east": 0.0, "rel_alt": 3.6 },
+      { "t": 8.0, "north": 0.0, "east": 0.0, "rel_alt": 4.8 },
+      { "t": 10.0, "north": 0.0, "east": 0.15, "rel_alt": 6.0 },
+      { "t": 13.0, "north": 2.08, "east": 0.2, "rel_alt": 6.09 },
+      { "t": 16.0, "north": 3.8, "east": -0.04, "rel_alt": 6.15 },
+      { "t": 19.0, "north": 5.27, "east": -0.25, "rel_alt": 6.14 },
+      { "t": 22.0, "north": 6.9, "east": -0.29, "rel_alt": 6.07 },
+      { "t": 25.0, "north": 8.92, "east": -0.12, "rel_alt": 5.97 },
+      { "t": 28.0, "north": 11.04, "east": 0.13, "rel_alt": 5.89 },
+      { "t": 30.0, "north": 12.0, "east": 0.3, "rel_alt": 5.86 },
+      { "t": 33.0, "north": 11.38, "east": 1.75, "rel_alt": 5.86 },
+      { "t": 36.0, "north": 10.4, "east": 3.07, "rel_alt": 5.93 },
+      { "t": 39.0, "north": 9.17, "east": 4.42, "rel_alt": 6.02 },
+      { "t": 42.0, "north": 8.1, "east": 5.95, "rel_alt": 6.11 },
+      { "t": 45.0, "north": 7.42, "east": 7.67, "rel_alt": 6.15 },
+      { "t": 48.0, "north": 6.84, "east": 9.48, "rel_alt": 6.12 },
+      { "t": 50.0, "north": 6.0, "east": 10.69, "rel_alt": 6.08 },
+      { "t": 53.0, "north": 5.38, "east": 9.03, "rel_alt": 5.98 },
+      { "t": 56.0, "north": 4.4, "east": 7.23, "rel_alt": 5.89 },
+      { "t": 59.0, "north": 3.17, "east": 5.46, "rel_alt": 5.85 },
+      { "t": 62.0, "north": 2.1, "east": 3.87, "rel_alt": 5.87 },
+      { "t": 65.0, "north": 1.42, "east": 2.47, "rel_alt": 5.95 },
+      { "t": 68.0, "north": 0.84, "east": 1.16, "rel_alt": 6.05 },
+      { "t": 70.0, "north": 0.1, "east": 0.05, "rel_alt": 6.0 },
+      { "t": 72.0, "north": 0.1, "east": 0.05, "rel_alt": 4.6 },
+      { "t": 74.0, "north": 0.1, "east": 0.05, "rel_alt": 3.2 },
+      { "t": 76.0, "north": 0.1, "east": 0.05, "rel_alt": 1.8 },
+      { "t": 78.0, "north": 0.1, "east": 0.05, "rel_alt": 0.4 },
+      { "t": 79.0, "north": 0.1, "east": 0.05, "rel_alt": 0.0 }
+    ],
+    "checks": [
+      { "name": "takeoff", "ok": true, "detail": "Airborne at 6.0 m (target 6.0 m, climb ok)" },
+      { "name": "waypoint_1", "ok": true, "detail": "err 0.41 m (≤ 2.0 m)" },
+      { "name": "waypoint_2", "ok": true, "detail": "err 0.62 m (≤ 2.0 m)" },
+      { "name": "return_to_launch", "ok": true, "detail": "RTL mode observed, home dist 0.11 m" },
+      { "name": "landed_and_disarmed", "ok": true, "detail": "Landed & disarmed cleanly at t=79s" },
+      { "name": "geofence", "ok": true, "detail": "max radius 12.1 m ≤ 200 m, max alt 6.15 m ≤ 30 m" }
+    ]
   }
- },
- "last_flight": {
-  "task_id": "c3e94ed",
-  "goal": "Bay hình tam giác cạnh 12 m ở độ cao 6 m rồi hạ cánh tại chỗ cất cánh",
-  "verdict": "PASS",
-  "finished_at": "2026-12-16T09:27:03+07:00",
-  "takeoff_alt_m": 6,
-  "reference": [
-   {
-    "north": 0,
-    "east": 0
-   },
-   {
-    "north": 12,
-    "east": 0
-   },
-   {
-    "north": 6,
-    "east": 10.39
-   },
-   {
-    "north": 0,
-    "east": 0
-   }
-  ],
-  "track": [
-   {
-    "t": 0.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 0.0
-   },
-   {
-    "t": 1.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 0.6
-   },
-   {
-    "t": 2.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 1.2
-   },
-   {
-    "t": 3.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 1.8
-   },
-   {
-    "t": 4.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 2.4
-   },
-   {
-    "t": 5.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 3.0
-   },
-   {
-    "t": 6.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 3.6
-   },
-   {
-    "t": 7.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 4.2
-   },
-   {
-    "t": 8.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 4.8
-   },
-   {
-    "t": 9.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 5.4
-   },
-   {
-    "t": 10.0,
-    "north": 0.0,
-    "east": 0.0,
-    "rel_alt": 6
-   },
-   {
-    "t": 10.0,
-    "north": 0.0,
-    "east": 0.3,
-    "rel_alt": 6.0
-   },
-   {
-    "t": 10.5,
-    "north": 0.36,
-    "east": 0.3,
-    "rel_alt": 6.02
-   },
-   {
-    "t": 11.0,
-    "north": 0.72,
-    "east": 0.29,
-    "rel_alt": 6.03
-   },
-   {
-    "t": 11.5,
-    "north": 1.07,
-    "east": 0.27,
-    "rel_alt": 6.05
-   },
-   {
-    "t": 12.0,
-    "north": 1.42,
-    "east": 0.25,
-    "rel_alt": 6.06
-   },
-   {
-    "t": 12.5,
-    "north": 1.75,
-    "east": 0.23,
-    "rel_alt": 6.08
-   },
-   {
-    "t": 13.0,
-    "north": 2.08,
-    "east": 0.2,
-    "rel_alt": 6.09
-   },
-   {
-    "t": 13.5,
-    "north": 2.4,
-    "east": 0.16,
-    "rel_alt": 6.11
-   },
-   {
-    "t": 14.0,
-    "north": 2.7,
-    "east": 0.12,
-    "rel_alt": 6.12
-   },
-   {
-    "t": 14.5,
-    "north": 2.99,
-    "east": 0.08,
-    "rel_alt": 6.13
-   },
-   {
-    "t": 15.0,
-    "north": 3.27,
-    "east": 0.04,
-    "rel_alt": 6.13
-   },
-   {
-    "t": 15.5,
-    "north": 3.54,
-    "east": -0.0,
-    "rel_alt": 6.14
-   },
-   {
-    "t": 16.0,
-    "north": 3.8,
-    "east": -0.04,
-    "rel_alt": 6.15
-   },
-   {
-    "t": 16.5,
-    "north": 4.05,
-    "east": -0.08,
-    "rel_alt": 6.15
-   },
-   {
-    "t": 17.0,
-    "north": 4.3,
-    "east": -0.12,
-    "rel_alt": 6.15
-   },
-   {
-    "t": 17.5,
-    "north": 4.54,
-    "east": -0.16,
-    "rel_alt": 6.15
-   },
-   {
-    "t": 18.0,
-    "north": 4.78,
-    "east": -0.2,
-    "rel_alt": 6.15
-   },
-   {
-    "t": 18.5,
-    "north": 5.02,
-    "east": -0.23,
-    "rel_alt": 6.14
-   },
-   {
-    "t": 19.0,
-    "north": 5.27,
-    "east": -0.25,
-    "rel_alt": 6.14
-   },
-   {
-    "t": 19.5,
-    "north": 5.52,
-    "east": -0.27,
-    "rel_alt": 6.13
-   },
-   {
-    "t": 20.0,
-    "north": 5.77,
-    "east": -0.29,
-    "rel_alt": 6.12
-   },
-   {
-    "t": 20.5,
-    "north": 6.04,
-    "east": -0.3,
-    "rel_alt": 6.11
-   },
-   {
-    "t": 21.0,
-    "north": 6.31,
-    "east": -0.3,
-    "rel_alt": 6.1
-   },
-   {
-    "t": 21.5,
-    "north": 6.6,
-    "east": -0.3,
-    "rel_alt": 6.08
-   },
-   {
-    "t": 22.0,
-    "north": 6.9,
-    "east": -0.29,
-    "rel_alt": 6.07
-   },
-   {
-    "t": 22.5,
-    "north": 7.21,
-    "east": -0.27,
-    "rel_alt": 6.05
-   },
-   {
-    "t": 23.0,
-    "north": 7.53,
-    "east": -0.25,
-    "rel_alt": 6.04
-   },
-   {
-    "t": 23.5,
-    "north": 7.87,
-    "east": -0.23,
-    "rel_alt": 6.02
-   },
-   {
-    "t": 24.0,
-    "north": 8.21,
-    "east": -0.2,
-    "rel_alt": 6.0
-   },
-   {
-    "t": 24.5,
-    "north": 8.56,
-    "east": -0.16,
-    "rel_alt": 5.99
-   },
-   {
-    "t": 25.0,
-    "north": 8.92,
-    "east": -0.12,
-    "rel_alt": 5.97
-   },
-   {
-    "t": 25.5,
-    "north": 9.28,
-    "east": -0.08,
-    "rel_alt": 5.96
-   },
-   {
-    "t": 26.0,
-    "north": 9.63,
-    "east": -0.04,
-    "rel_alt": 5.94
-   },
-   {
-    "t": 26.5,
-    "north": 9.99,
-    "east": 0.0,
-    "rel_alt": 5.92
-   },
-   {
-    "t": 27.0,
-    "north": 10.35,
-    "east": 0.04,
-    "rel_alt": 5.91
-   },
-   {
-    "t": 27.5,
-    "north": 10.7,
-    "east": 0.09,
-    "rel_alt": 5.9
-   },
-   {
-    "t": 28.0,
-    "north": 11.04,
-    "east": 0.13,
-    "rel_alt": 5.89
-   },
-   {
-    "t": 28.5,
-    "north": 11.37,
-    "east": 0.16,
-    "rel_alt": 5.88
-   },
-   {
-    "t": 29.0,
-    "north": 11.69,
-    "east": 0.2,
-    "rel_alt": 5.87
-   },
-   {
-    "t": 29.5,
-    "north": 12.0,
-    "east": 0.23,
-    "rel_alt": 5.86
-   },
-   {
-    "t": 30.0,
-    "north": 12.0,
-    "east": 0.3,
-    "rel_alt": 5.86
-   },
-   {
-    "t": 30.5,
-    "north": 11.91,
-    "east": 0.56,
-    "rel_alt": 5.85
-   },
-   {
-    "t": 31.0,
-    "north": 11.82,
-    "east": 0.81,
-    "rel_alt": 5.85
-   },
-   {
-    "t": 31.5,
-    "north": 11.72,
-    "east": 1.05,
-    "rel_alt": 5.85
-   },
-   {
-    "t": 32.0,
-    "north": 11.62,
-    "east": 1.29,
-    "rel_alt": 5.85
-   },
-   {
-    "t": 32.5,
-    "north": 11.5,
-    "east": 1.53,
-    "rel_alt": 5.86
-   },
-   {
-    "t": 33.0,
-    "north": 11.38,
-    "east": 1.75,
-    "rel_alt": 5.86
-   },
-   {
-    "t": 33.5,
-    "north": 11.25,
-    "east": 1.98,
-    "rel_alt": 5.87
-   },
-   {
-    "t": 34.0,
-    "north": 11.1,
-    "east": 2.2,
-    "rel_alt": 5.88
-   },
-   {
-    "t": 34.5,
-    "north": 10.94,
-    "east": 2.42,
-    "rel_alt": 5.89
-   },
-   {
-    "t": 35.0,
-    "north": 10.77,
-    "east": 2.64,
-    "rel_alt": 5.9
-   },
-   {
-    "t": 35.5,
-    "north": 10.59,
-    "east": 2.86,
-    "rel_alt": 5.91
-   },
-   {
-    "t": 36.0,
-    "north": 10.4,
-    "east": 3.07,
-    "rel_alt": 5.93
-   },
-   {
-    "t": 36.5,
-    "north": 10.2,
-    "east": 3.29,
-    "rel_alt": 5.94
-   },
-   {
-    "t": 37.0,
-    "north": 10.0,
-    "east": 3.51,
-    "rel_alt": 5.96
-   },
-   {
-    "t": 37.5,
-    "north": 9.79,
-    "east": 3.73,
-    "rel_alt": 5.97
-   },
-   {
-    "t": 38.0,
-    "north": 9.58,
-    "east": 3.96,
-    "rel_alt": 5.99
-   },
-   {
-    "t": 38.5,
-    "north": 9.37,
-    "east": 4.19,
-    "rel_alt": 6.01
-   },
-   {
-    "t": 39.0,
-    "north": 9.17,
-    "east": 4.42,
-    "rel_alt": 6.02
-   },
-   {
-    "t": 39.5,
-    "north": 8.97,
-    "east": 4.66,
-    "rel_alt": 6.04
-   },
-   {
-    "t": 40.0,
-    "north": 8.77,
-    "east": 4.91,
-    "rel_alt": 6.06
-   },
-   {
-    "t": 40.5,
-    "north": 8.59,
-    "east": 5.16,
-    "rel_alt": 6.07
-   },
-   {
-    "t": 41.0,
-    "north": 8.41,
-    "east": 5.41,
-    "rel_alt": 6.09
-   },
-   {
-    "t": 41.5,
-    "north": 8.25,
-    "east": 5.68,
-    "rel_alt": 6.1
-   },
-   {
-    "t": 42.0,
-    "north": 8.1,
-    "east": 5.95,
-    "rel_alt": 6.11
-   },
-   {
-    "t": 42.5,
-    "north": 7.96,
-    "east": 6.22,
-    "rel_alt": 6.12
-   },
-   {
-    "t": 43.0,
-    "north": 7.83,
-    "east": 6.5,
-    "rel_alt": 6.13
-   },
-   {
-    "t": 43.5,
-    "north": 7.72,
-    "east": 6.79,
-    "rel_alt": 6.14
-   },
-   {
-    "t": 44.0,
-    "north": 7.61,
-    "east": 7.08,
-    "rel_alt": 6.14
-   },
-   {
-    "t": 44.5,
-    "north": 7.51,
-    "east": 7.37,
-    "rel_alt": 6.15
-   },
-   {
-    "t": 45.0,
-    "north": 7.42,
-    "east": 7.67,
-    "rel_alt": 6.15
-   },
-   {
-    "t": 45.5,
-    "north": 7.33,
-    "east": 7.97,
-    "rel_alt": 6.15
-   },
-   {
-    "t": 46.0,
-    "north": 7.23,
-    "east": 8.27,
-    "rel_alt": 6.15
-   },
-   {
-    "t": 46.5,
-    "north": 7.14,
-    "east": 8.57,
-    "rel_alt": 6.15
-   },
-   {
-    "t": 47.0,
-    "north": 7.05,
-    "east": 8.87,
-    "rel_alt": 6.14
-   },
-   {
-    "t": 47.5,
-    "north": 6.95,
-    "east": 9.18,
-    "rel_alt": 6.13
-   },
-   {
-    "t": 48.0,
-    "north": 6.84,
-    "east": 9.48,
-    "rel_alt": 6.12
-   },
-   {
-    "t": 48.5,
-    "north": 6.72,
-    "east": 9.77,
-    "rel_alt": 6.11
-   },
-   {
-    "t": 49.0,
-    "north": 6.59,
-    "east": 10.07,
-    "rel_alt": 6.1
-   },
-   {
-    "t": 49.5,
-    "north": 6.45,
-    "east": 10.36,
-    "rel_alt": 6.09
-   },
-   {
-    "t": 50.0,
-    "north": 6.0,
-    "east": 10.69,
-    "rel_alt": 6.08
-   },
-   {
-    "t": 50.5,
-    "north": 5.91,
-    "east": 10.43,
-    "rel_alt": 6.06
-   },
-   {
-    "t": 51.0,
-    "north": 5.82,
-    "east": 10.16,
-    "rel_alt": 6.05
-   },
-   {
-    "t": 51.5,
-    "north": 5.72,
-    "east": 9.88,
-    "rel_alt": 6.03
-   },
-   {
-    "t": 52.0,
-    "north": 5.62,
-    "east": 9.6,
-    "rel_alt": 6.01
-   },
-   {
-    "t": 52.5,
-    "north": 5.5,
-    "east": 9.32,
-    "rel_alt": 6.0
-   },
-   {
-    "t": 53.0,
-    "north": 5.38,
-    "east": 9.03,
-    "rel_alt": 5.98
-   },
-   {
-    "t": 53.5,
-    "north": 5.25,
-    "east": 8.73,
-    "rel_alt": 5.96
-   },
-   {
-    "t": 54.0,
-    "north": 5.1,
-    "east": 8.44,
-    "rel_alt": 5.95
-   },
-   {
-    "t": 54.5,
-    "north": 4.94,
-    "east": 8.14,
-    "rel_alt": 5.93
-   },
-   {
-    "t": 55.0,
-    "north": 4.77,
-    "east": 7.84,
-    "rel_alt": 5.92
-   },
-   {
-    "t": 55.5,
-    "north": 4.59,
-    "east": 7.53,
-    "rel_alt": 5.9
-   },
-   {
-    "t": 56.0,
-    "north": 4.4,
-    "east": 7.23,
-    "rel_alt": 5.89
-   },
-   {
-    "t": 56.5,
-    "north": 4.2,
-    "east": 6.93,
-    "rel_alt": 5.88
-   },
-   {
-    "t": 57.0,
-    "north": 4.0,
-    "east": 6.63,
-    "rel_alt": 5.87
-   },
-   {
-    "t": 57.5,
-    "north": 3.79,
-    "east": 6.33,
-    "rel_alt": 5.86
-   },
-   {
-    "t": 58.0,
-    "north": 3.58,
-    "east": 6.04,
-    "rel_alt": 5.86
-   },
-   {
-    "t": 58.5,
-    "north": 3.37,
-    "east": 5.75,
-    "rel_alt": 5.85
-   },
-   {
-    "t": 59.0,
-    "north": 3.17,
-    "east": 5.46,
-    "rel_alt": 5.85
-   },
-   {
-    "t": 59.5,
-    "north": 2.97,
-    "east": 5.18,
-    "rel_alt": 5.85
-   },
-   {
-    "t": 60.0,
-    "north": 2.77,
-    "east": 4.91,
-    "rel_alt": 5.85
-   },
-   {
-    "t": 60.5,
-    "north": 2.59,
-    "east": 4.64,
-    "rel_alt": 5.85
-   },
-   {
-    "t": 61.0,
-    "north": 2.41,
-    "east": 4.38,
-    "rel_alt": 5.86
-   },
-   {
-    "t": 61.5,
-    "north": 2.25,
-    "east": 4.12,
-    "rel_alt": 5.86
-   },
-   {
-    "t": 62.0,
-    "north": 2.1,
-    "east": 3.87,
-    "rel_alt": 5.87
-   },
-   {
-    "t": 62.5,
-    "north": 1.96,
-    "east": 3.62,
-    "rel_alt": 5.88
-   },
-   {
-    "t": 63.0,
-    "north": 1.83,
-    "east": 3.38,
-    "rel_alt": 5.89
-   },
-   {
-    "t": 63.5,
-    "north": 1.72,
-    "east": 3.15,
-    "rel_alt": 5.91
-   },
-   {
-    "t": 64.0,
-    "north": 1.61,
-    "east": 2.92,
-    "rel_alt": 5.92
-   },
-   {
-    "t": 64.5,
-    "north": 1.51,
-    "east": 2.7,
-    "rel_alt": 5.93
-   },
-   {
-    "t": 65.0,
-    "north": 1.42,
-    "east": 2.47,
-    "rel_alt": 5.95
-   },
-   {
-    "t": 65.5,
-    "north": 1.33,
-    "east": 2.25,
-    "rel_alt": 5.97
-   },
-   {
-    "t": 66.0,
-    "north": 1.23,
-    "east": 2.04,
-    "rel_alt": 5.98
-   },
-   {
-    "t": 66.5,
-    "north": 1.14,
-    "east": 1.82,
-    "rel_alt": 6.0
-   },
-   {
-    "t": 67.0,
-    "north": 1.05,
-    "east": 1.6,
-    "rel_alt": 6.02
-   },
-   {
-    "t": 67.5,
-    "north": 0.95,
-    "east": 1.38,
-    "rel_alt": 6.03
-   },
-   {
-    "t": 68.0,
-    "north": 0.84,
-    "east": 1.16,
-    "rel_alt": 6.05
-   },
-   {
-    "t": 68.5,
-    "north": 0.72,
-    "east": 0.94,
-    "rel_alt": 6.06
-   },
-   {
-    "t": 69.0,
-    "north": 0.59,
-    "east": 0.72,
-    "rel_alt": 6.08
-   },
-   {
-    "t": 69.5,
-    "north": 0.45,
-    "east": 0.49,
-    "rel_alt": 6.09
-   },
-   {
-    "t": 70.0,
-    "north": 0.1,
-    "east": 0.05,
-    "rel_alt": 6.0
-   },
-   {
-    "t": 71.0,
-    "north": 0.1,
-    "east": 0.05,
-    "rel_alt": 5.3
-   },
-   {
-    "t": 72.0,
-    "north": 0.1,
-    "east": 0.05,
-    "rel_alt": 4.6
-   },
-   {
-    "t": 73.0,
-    "north": 0.1,
-    "east": 0.05,
-    "rel_alt": 3.9
-   },
-   {
-    "t": 74.0,
-    "north": 0.1,
-    "east": 0.05,
-    "rel_alt": 3.2
-   },
-   {
-    "t": 75.0,
-    "north": 0.1,
-    "east": 0.05,
-    "rel_alt": 2.5
-   },
-   {
-    "t": 76.0,
-    "north": 0.1,
-    "east": 0.05,
-    "rel_alt": 1.8
-   },
-   {
-    "t": 77.0,
-    "north": 0.1,
-    "east": 0.05,
-    "rel_alt": 1.1
-   },
-   {
-    "t": 78.0,
-    "north": 0.1,
-    "east": 0.05,
-    "rel_alt": 0.4
-   },
-   {
-    "t": 79.0,
-    "north": 0.1,
-    "east": 0.05,
-    "rel_alt": 0
-   }
-  ],
-  "checks": [
-   {
-    "name": "takeoff",
-    "ok": true,
-    "detail": "Airborne at 6 m"
-   },
-   {
-    "name": "waypoint_1",
-    "ok": true,
-    "detail": "0.41 m"
-   },
-   {
-    "name": "waypoint_2",
-    "ok": true,
-    "detail": "0.62 m"
-   },
-   {
-    "name": "return_to_launch",
-    "ok": true,
-    "detail": "RTL observed"
-   },
-   {
-    "name": "landed_and_disarmed",
-    "ok": true,
-    "detail": "Landed"
-   },
-   {
-    "name": "geofence",
-    "ok": true,
-    "detail": "max 12.1 m"
-   }
-  ]
- }
 }

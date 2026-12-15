@@ -1,0 +1,28 @@
+{
+  "request_id": "r107que",
+  "skill": "preflight",
+  "text": "Kiểm tra trước bay hành trình 3 waypoint, gió 5 m/s, pin 72%",
+  "input": {
+    "mission": {
+      "takeoff_alt_m": 12,
+      "cruise_speed_mps": 5,
+      "waypoints": [
+        { "north_m": 40, "east_m": 0 },
+        { "north_m": 40, "east_m": 40 },
+        { "north_m": 0, "east_m": 40 }
+      ]
+    },
+    "conditions": { "wind_mps": 5, "gust_mps": 7.5, "battery_pct": 72, "sats": 11 },
+    "zones": [],
+    "vehicle": { "battery_wh": 90, "power_w": 220, "max_wind_mps": 10, "min_sats": 8, "reserve_pct": 20, "max_alt_m": 30 }
+  },
+  "status": "QUEUED",
+  "created_at": "2026-12-16T09:30:02+07:00",
+  "started_at": null,
+  "finished_at": null,
+  "summary": "Đang chờ trong hàng đợi (vị trí #1)",
+  "output": null,
+  "safety": { "status": "N/A", "detail": "Chưa chạy" },
+  "flight_task_id": null,
+  "error": null
+}
