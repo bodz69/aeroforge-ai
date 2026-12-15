@@ -8,7 +8,7 @@ from aeroforge.research.reporting import METRICS, compare, summarize
 from aeroforge.research.runner import Planner, run
 from aeroforge.research.taskbank import generate, write_bank
 from aeroforge.skills import plan
-from aeroforge.skills.registry import SKILLS, get
+from aeroforge.skills.registry import get, research_eligible
 
 
 def _identifier(value: str) -> str:
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None, *, planner: Planner = plan.planner) -> i
 
     experiment = commands.add_parser("run")
     for command in (bank, experiment):
-        command.add_argument("--skill", choices=SKILLS, default="plan")
+        command.add_argument("--skill", choices=tuple(research_eligible()), default="plan")
     experiment.add_argument("--tasks", required=True, type=Path)
     experiment.add_argument("--condition", required=True)
     experiment.add_argument("--repeats", required=True, type=int)

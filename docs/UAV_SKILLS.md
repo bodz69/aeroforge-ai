@@ -115,3 +115,13 @@ Changes from v1 (all other fields unchanged):
 - `requests`: the 10 most recent requests (shape above).
 - `recent_flights`: the 10 most recent finished flights `{task_id, goal, verdict, finished_at}` (for the diagnose form).
 - `learning.recent_lessons[]`: adds `skill`.
+
+
+## 5. Open skill registry, open/auto requests and snapshot v3 (phase U7)
+
+See `docs/OPEN_SKILLS_AND_DELIVERY_TWIN.md` sections 1–3 for the full contract.
+
+- **Manifest-driven registry**: skills are declared in `contracts/skills/<name>.json` (validated against `contracts/skills/SkillManifest.v1.json`) with per-skill input schemas in `contracts/skills/inputs/<name>.v1.json`. Skill roles load from each manifest's `role` path under `TaskKind.UAV_SKILL` (keeping legacy `TaskKind` values compatible). Curriculum practice and human requests accept `ACTIVE` skills only; the research CLI accepts `VALIDATED`, `BASELINED`, and `ACTIVE`.
+- **Open & auto requests**: `POST /api/aero/requests` also accepts `skill: "auto"` (routed via `uav_router` / `UavRoute.v1` to an `ACTIVE` skill or `"open"`, storing `routed_skill` and `route_reason` without escalating permissions) and `skill: "open"` (answered via `uav_open` / `UavOpenAnswer.v1` with `status: "DONE"`, `verdict: "UNVERIFIED"`, `fly: false`, never used in training or lesson mining).
+- **Skill proposals & gap miner**: `POST /api/aero/skills/proposals` (Bearer token, `201`) and `GET /api/aero/skills/proposals` (public) track backlog items in `aero_skill_proposals`. Three or more completed open requests sharing the same `suggested_skill` automatically create a proposal with `source: "gap"`. `GET /api/aero/skills` exposes discovered manifests, lifecycle status, current level, and frozen bank sizes.
+- **Dashboard snapshot v3 (`aero.snapshot.v3`)**: additive over v2, adding `domains[]` (skills grouped by domain with lifecycle status), `proposals[]`, and `open_requests` counts.

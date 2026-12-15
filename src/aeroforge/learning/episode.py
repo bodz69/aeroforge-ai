@@ -1,12 +1,13 @@
 """One skill episode and asynchronous simulator follow-up."""
 
+import json
 from dataclasses import asdict
+from functools import cache
 from random import Random
 from uuid import uuid4
 
 from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.model_gateway import Gateway
-from aeroforge.application.role_profiles import RoleProfiles
 from aeroforge.application.uav_lessons import lessons_block, validated_uav_lessons
 from aeroforge.application.uav_planning import plan_mission
 from aeroforge.domain.model import BudgetExceeded, ModelTimeout, ProviderError
@@ -14,10 +15,22 @@ from aeroforge.domain.task import ALLOWED_TRANSITIONS, TaskState
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db import write_transaction
 from aeroforge.learning.curriculum import pick_family, select_skill
+from aeroforge.learning.evaluation import bank_path
 from aeroforge.learning.progress import Progress
 from aeroforge.research.runner import observe
-from aeroforge.skills.registry import get
+from aeroforge.skills.registry import get, role_for
 from aeroforge.research.taskbank import Row, sample_train
+
+
+@cache
+def frozen_goals(skill: str) -> frozenset[str]:
+    """Goals of the frozen dev and holdout banks, which practice must never reuse."""
+    goals: set[str] = set()
+    for split in ("dev", "holdout"):
+        path = bank_path(skill, split)
+        if path.exists():
+            goals.update(json.loads(line)["goal"] for line in path.read_text(encoding="utf-8").splitlines() if line)
+    return frozenset(goals)
 
 
 class _UserTaskPending(Exception):
@@ -36,11 +49,18 @@ def run_episode(
         for family in spec.families
     }
     selected = pick_family(histories, rng, spec.name)
-    if spec.name == "plan":
-        task = sample_train(rng, selected)
+    frozen = frozen_goals(spec.name)
+    for _ in range(50):
+        # Train shares the dev parameter pool, so drop exact copies of frozen evaluation goals.
+        if spec.name == "plan":
+            task = sample_train(rng, selected)
+        else:
+            samples = spec.generate("train", rng.getrandbits(64), 3)
+            task = rng.choice([row for row in samples if row["family"] == selected])
+        if task["goal"] not in frozen:
+            break
     else:
-        samples = spec.generate("train", rng.getrandbits(64), 3)
-        task = rng.choice([row for row in samples if row["family"] == selected])
+        raise RuntimeError(f"Could not sample a {spec.name} train goal outside the frozen banks")
     family, goal = task["family"], task["goal"]
     episode_id = uuid4().hex
     notes, digest = lessons_block(validated_uav_lessons(db, spec.name))
@@ -48,7 +68,7 @@ def run_episode(
     progress = Progress(db, "LEARNING", episode_id, family, goal, spec.name)
     stages = progress.stages
     progress("goal", detail=goal)
-    role = RoleProfiles.load().entries[spec.role]
+    role = role_for(spec.name, schema_dir=gateway.schema_dir)
     if spec.name != "plan":
         stages["guard"].status = stages["admission"].status = "skipped"
         observation = observe(task, 1, episode_id, gateway, role, profile, notes, on_stage=progress)

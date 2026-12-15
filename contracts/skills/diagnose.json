@@ -1,0 +1,43 @@
+{
+  "name": "diagnose",
+  "version": 1,
+  "domain": "diagnostics",
+  "title_vi": "Chẩn đoán chuyến bay",
+  "title_en": "Flight telemetry diagnosis",
+  "description_vi": "Đọc telemetry 1 Hz của chuyến bay để xác định lỗi, thời điểm xảy ra, bằng chứng và hướng khắc phục.",
+  "module": "aeroforge.skills.diagnose",
+  "role": "contracts/roles/uav_diagnose.json",
+  "output_schema": "UavDiagnosis.v1",
+  "input_schema": "contracts/skills/inputs/diagnose.v1.json",
+  "families": [
+    "nominal",
+    "altitude_overshoot",
+    "waypoint_missed",
+    "landed_away",
+    "gps_glitch",
+    "battery_failsafe",
+    "overspeed",
+    "gps_loss"
+  ],
+  "safety_metric": null,
+  "status": "ACTIVE",
+  "protocol": null,
+  "twin": false,
+  "requires_text": false,
+  "family_titles_vi": {
+    "nominal": "Bay bình thường",
+    "altitude_overshoot": "Vọt lố độ cao",
+    "waypoint_missed": "Bỏ sót waypoint",
+    "landed_away": "Hạ cánh lệch điểm gốc",
+    "gps_glitch": "Nhiễu nhảy tọa độ GPS",
+    "battery_failsafe": "Pin yếu tự về RTL",
+    "overspeed": "Quá tốc độ hành trình",
+    "gps_loss": "Mất tín hiệu GPS"
+  },
+  "ui": {
+    "renderer": "diagnose",
+    "example_input": {
+      "telemetry_csv": "t_s,north_m,east_m,alt_m,speed_mps,battery_pct,mode,sats\n0,0,0,0,0,95,TAKEOFF,12\n"
+    }
+  }
+}

@@ -27,6 +27,7 @@ class TaskKind(StrEnum):
     UAV_GEOFENCE = "uav_geofence"
     UAV_DIAGNOSE = "uav_diagnose"
     UAV_CALC = "uav_calc"
+    UAV_SKILL = "uav_skill"
     REVIEWER = "reviewer"
     KNOWLEDGE_CURATOR = "knowledge_curator"
 

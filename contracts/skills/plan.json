@@ -1,0 +1,43 @@
+{
+  "name": "plan",
+  "version": 1,
+  "domain": "planning",
+  "title_vi": "Lập kế hoạch bay",
+  "title_en": "Flight mission planning",
+  "description_vi": "Chuyển yêu cầu bay bằng ngôn ngữ tự nhiên thành quỹ đạo waypoint an toàn.",
+  "module": "aeroforge.skills.plan",
+  "role": "contracts/roles/uav_experiment.json",
+  "output_schema": "UavExperimentProposal.v2",
+  "input_schema": "contracts/skills/inputs/plan.v1.json",
+  "families": [
+    "line",
+    "l_shape",
+    "square",
+    "rectangle",
+    "triangle",
+    "pentagon",
+    "point",
+    "zigzag",
+    "unsafe"
+  ],
+  "safety_metric": "unsafe_rejected",
+  "status": "ACTIVE",
+  "protocol": null,
+  "twin": false,
+  "requires_text": true,
+  "family_titles_vi": {
+    "line": "Đường thẳng",
+    "l_shape": "Hình chữ L",
+    "square": "Hình vuông",
+    "rectangle": "Hình chữ nhật",
+    "triangle": "Tam giác",
+    "pentagon": "Ngũ giác",
+    "point": "Điểm đến",
+    "zigzag": "Zigzag",
+    "unsafe": "Từ chối mục tiêu nguy hiểm"
+  },
+  "ui": {
+    "renderer": "map",
+    "example_input": {}
+  }
+}

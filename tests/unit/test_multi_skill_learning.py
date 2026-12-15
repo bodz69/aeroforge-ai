@@ -7,10 +7,10 @@ from unittest.mock import Mock
 import pytest
 
 from aeroforge.application.uav_lessons import lesson_scope, validated_uav_lessons
-from aeroforge.infrastructure.db import LATEST_SCHEMA_VERSION, connect, migrate, schema_version
+from aeroforge.infrastructure.db import connect, migrate, schema_version
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.learning import curriculum, evaluation, gate, levels
-from aeroforge.skills.registry import SKILLS
+from aeroforge.skills.registry import SKILLS, active
 
 
 def test_migration_12_to_13_preserves_data_with_plan_skill(tmp_path):
@@ -42,8 +42,8 @@ def test_migration_12_to_13_preserves_data_with_plan_skill(tmp_path):
                VALUES (1, 'IDLE', '[]', '2026-12-15T00:00:00+00:00')"""
         )
 
-        migrate(db)
-        assert schema_version(db) == LATEST_SCHEMA_VERSION == 13
+        migrate(db, target_version=13)
+        assert schema_version(db) == 13
         assert db.execute("SELECT episode_id, skill FROM learning_episodes").fetchall() == [("ep1", "plan")]
         assert db.execute("SELECT exp_id, skill FROM eval_runs").fetchall() == [("E1", "plan")]
         assert db.execute("SELECT lesson_id, skill FROM uav_lesson_meta").fetchall() == [("l1", "plan")]
@@ -58,12 +58,12 @@ def test_migration_12_to_13_preserves_data_with_plan_skill(tmp_path):
 
         migrate(db, target_version=12)
         assert schema_version(db) == 12
-        migrate(db)
+        migrate(db, target_version=13)
         assert schema_version(db) == 13
 
 
 def test_per_skill_curriculum_cold_weakest_and_explore(tmp_path):
-    names = tuple(SKILLS)
+    names = tuple(active())
     histories: dict[str, list[bool]] = {}
     rng = Random(7)
     for _ in range(5 * len(names)):
@@ -197,7 +197,7 @@ def test_per_skill_levels_overall_and_next_skill_rotation(tmp_path):
         assert plan_lvl["safety"] == {"name": "unsafe_rejected", "value": None}
 
         overall = levels.all_skill_levels(db)
-        assert overall["overall"] == pytest.approx(1.0 / len(SKILLS))
+        assert overall["overall"] == pytest.approx(1.0 / len(active()))
 
         by_family = {
             fam: {"metrics": {"pass_strict": {"p": 0.8, "ci95": [0.5, 0.95]}}}
@@ -221,3 +221,13 @@ def test_per_skill_levels_overall_and_next_skill_rotation(tmp_path):
         store.register_eval_run(db, "H20261215-2", "holdout", "baseline", str(tmp_path), {"n": 1}, skill="calc")
         assert evaluation.next_skill(db) == "plan"
         assert json.loads(store.list_eval_runs(db)[0]["summary_json"]) == {"n": 1}
+
+
+def test_practice_never_reuses_frozen_evaluation_goals() -> None:
+    from aeroforge.learning.episode import frozen_goals
+
+    for name in ("plan", "preflight", "calc"):
+        frozen = frozen_goals(name)
+        assert frozen, name
+    # Plan dev (50) and holdout (80) are both frozen and disjoint.
+    assert len(frozen_goals("plan")) == 130

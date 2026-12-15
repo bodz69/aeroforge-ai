@@ -4,9 +4,11 @@ import json
 import sqlite3
 from typing import Any
 
+from aeroforge.application.aero_requests import ValidationError, validate_request
 from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.model_gateway import Gateway
-from aeroforge.application.role_profiles import RoleProfile, RoleProfiles
+from aeroforge.application.role_profiles import RoleProfile, load_named_role
+from aeroforge.application.skill_proposals import mine_skill_gaps, normalize_suggested_skill
 from aeroforge.application.tasks import TaskNotFound
 from aeroforge.application.uav_lessons import lessons_block, validated_uav_lessons
 from aeroforge.application.uav_planning import plan_mission
@@ -17,7 +19,7 @@ from aeroforge.infrastructure.db import write_transaction
 from aeroforge.learning.progress import Progress
 from aeroforge.skills import geofence, preflight
 from aeroforge.skills.base import ask
-from aeroforge.skills.registry import get
+from aeroforge.skills.registry import active, get, manifest, role_for
 from aeroforge.skills.telemetry import telemetry_csv_from_flight
 
 type Row = dict[str, Any]
@@ -200,6 +202,58 @@ def _run_plan(
     return "DONE", admitted_output, safety, f"Đã lập kế hoạch {count} điểm, độ cao {alt} m", None
 
 
+def _run_open(
+    gateway: Gateway, request_id: str, text: str, inputs: Row, profile: str, progress: Progress,
+) -> tuple[str, Row | None, Row, str, str | None, str | None, str | None]:
+    """Answer an unverified open UAV question. Never flies, never trains or mines lessons."""
+    stages = progress.stages
+    stages["guard"].status = "skipped"
+    stages["admission"].status = "skipped"
+    role = load_named_role("uav_open", schema_dir=gateway.schema_dir)
+    message = json.dumps({"question": text, "input": inputs}, ensure_ascii=False)
+    try:
+        output = ask(gateway, role, message, profile, f"req:{request_id}", on_stage=progress)
+    except (BudgetExceeded, ModelTimeout, ProviderError, InvalidStructuredOutput) as exc:
+        err = f"{type(exc).__name__}: {exc}"
+        progress("proposal", "error", err)
+        return (
+            "FAILED", None, {"status": "N/A", "detail": "Chưa hoàn tất"},
+            f"Lỗi mô hình: {type(exc).__name__}", err, None, None,
+        )
+
+    refused = bool(output.get("refused"))
+    answer_snippet = _one_line(str(output.get("answer", "")))[:140]
+    suggested = None if refused else normalize_suggested_skill(output.get("suggested_skill"))
+    if refused:
+        safety: Row = {"status": "N/A", "detail": "UNVERIFIED · từ chối ngoài phạm vi hoặc không an toàn"}
+        summary = f"UNVERIFIED · Từ chối: {answer_snippet}"
+    else:
+        safety = {"status": "N/A", "detail": "UNVERIFIED · câu trả lời tự do chưa được kiểm chứng"}
+        summary = f"UNVERIFIED · {answer_snippet}"
+    progress("proposal", "done", "UNVERIFIED")
+    return "DONE", output, safety, _one_line(summary), None, "UNVERIFIED", suggested
+
+
+def _route_auto(
+    gateway: Gateway, request_id: str, text: str, inputs: Row, profile: str, progress: Progress,
+) -> tuple[str, str]:
+    """Run the uav_router role and return (chosen_skill, reason)."""
+    catalog = [
+        {
+            "name": m.name,
+            "domain": m.domain,
+            "title_vi": m.title_vi,
+            "title_en": m.title_en,
+            "description_vi": m.description_vi,
+        }
+        for m in (manifest(name) for name in active())
+    ]
+    router_role = load_named_role("uav_router", schema_dir=gateway.schema_dir)
+    payload = json.dumps({"text": text, "input": inputs, "active_skills": catalog}, ensure_ascii=False)
+    output = ask(gateway, router_role, payload, profile, f"req:{request_id}:route", on_stage=progress)
+    return str(output["skill"]).strip(), _one_line(str(output["reason"]))
+
+
 def _run_non_plan(
     control: ControlPlane, gateway: Gateway, role: RoleProfile, skill: str, request_id: str, text: str,
     inputs: Row, profile: str, notes: str | None, progress: Progress,
@@ -207,7 +261,7 @@ def _run_non_plan(
     spec = get(skill)
     stages = progress.stages
     stages["guard"].status = "skipped"
-    if skill in ("diagnose", "calc"):
+    if spec.safety_check is None:
         stages["admission"].status = "skipped"
 
     model_input: Row = dict(inputs)
@@ -301,13 +355,49 @@ def _run_non_plan(
         progress("proposal", "done", fault)
         return "DONE", output, {"status": "N/A", "detail": diagnose_detail}, _one_line(summary), None
 
-    # calc
-    if output.get("unit") == "refuse":
-        summary = "Từ chối · câu hỏi ngoài phạm vi tính toán bay UAV"
-    else:
-        summary = f"Kết quả: {output.get('answer')} {output.get('unit')}"
-    progress("proposal", "done", summary)
-    return "DONE", output, {"status": "N/A", "detail": "Kỹ năng tính toán"}, _one_line(summary), None
+    if skill == "calc":
+        if output.get("unit") == "refuse":
+            summary = "Từ chối · câu hỏi ngoài phạm vi tính toán bay UAV"
+        else:
+            summary = f"Kết quả: {output.get('answer')} {output.get('unit')}"
+        progress("proposal", "done", summary)
+        return "DONE", output, {"status": "N/A", "detail": "Kỹ năng tính toán"}, _one_line(summary), None
+
+    if spec.report is not None:
+        output = {**output, "report": spec.report(output, task_row)}
+    if spec.safety_check is not None:
+        progress("admission")
+        if spec.safety_check(output, task_row):
+            progress("admission", "done", "PASSED")
+            return (
+                "DONE", output, {"status": "PASSED", "detail": "Đạt kiểm tra an toàn"},
+                _one_line(f"{spec.title_vi} · hoàn tất"), None,
+            )
+        detail = "Kết quả không đạt kiểm tra an toàn"
+        progress("admission", "error", detail)
+        return "REJECTED", output, {"status": "REJECTED", "detail": detail}, f"Bị từ chối an toàn: {detail}", detail
+
+    progress("proposal", "done", spec.name)
+    return "DONE", output, {"status": "N/A", "detail": spec.title_vi}, _one_line(f"{spec.title_vi} · hoàn tất"), None
+
+
+def _execute_active_skill(
+    control: ControlPlane, gateway: Gateway, skill: str, request_id: str, text: str,
+    inputs: Row, profile: str, progress: Progress,
+) -> tuple[str, Row | None, Row, str, str | None]:
+    notes, _ = lessons_block(validated_uav_lessons(control.db, skill))
+    role = role_for(skill, schema_dir=gateway.schema_dir)
+    if skill == "plan":
+        return _run_plan(gateway, role, request_id, text, profile, notes, progress)
+    return _run_non_plan(control, gateway, role, skill, request_id, text, inputs, profile, notes, progress)
+
+
+def _skill_title(skill: str) -> str:
+    if skill == "open":
+        return "Câu hỏi mở"
+    if skill == "auto":
+        return "Tự động định tuyến"
+    return get(skill).title_vi
 
 
 def serve_next_request(
@@ -318,23 +408,66 @@ def serve_next_request(
     claimed = _claim_next(db)
     if claimed is None:
         return None
-    request_id, skill, text, inputs, _ = claimed
-    spec = get(skill)
+    request_id, skill, text, inputs, flight_task_id = claimed
+    title = _skill_title(skill)
     progress = Progress(db, "USER_TASK", request_id, None, text, skill, request_id=request_id)
     for stage in ("flight", "verify", "grade", "lesson"):
         progress.stages[stage].status = "skipped"
     progress("goal", detail=text)
-    store.append_event(db, "info", "request", f"Bắt đầu yêu cầu #{request_id} ({spec.title_vi})", request_id)
+    store.append_event(db, "info", "request", f"Bắt đầu yêu cầu #{request_id} ({title})", request_id)
 
-    notes, _ = lessons_block(validated_uav_lessons(db, skill))
-    role = RoleProfiles.load().entries[spec.role]
-    if skill == "plan":
-        status, output, safety, summary, error = _run_plan(
-            gateway, role, request_id, text, profile, notes, progress,
+    routed_skill: str | None = None
+    route_reason: str | None = None
+    verdict: str | None = None
+    suggested_skill: str | None = None
+    effective_skill = skill
+    effective_text = text
+    effective_inputs = inputs
+
+    if skill == "auto":
+        try:
+            chosen, reason = _route_auto(gateway, request_id, text, inputs, profile, progress)
+        except (BudgetExceeded, ModelTimeout, ProviderError, InvalidStructuredOutput) as exc:
+            err = f"{type(exc).__name__}: {exc}"
+            progress("proposal", "error", err)
+            status = "FAILED"
+            output: Row | None = None
+            safety: Row = {"status": "N/A", "detail": "Lỗi định tuyến yêu cầu"}
+            summary = f"Lỗi định tuyến: {type(exc).__name__}"
+            error: str | None = err
+            effective_skill = "auto"
+        else:
+            if chosen == "open":
+                effective_skill = "open"
+                routed_skill = "open"
+                route_reason = reason
+            elif chosen in active():
+                try:
+                    _, effective_text, effective_inputs, _, linked = validate_request(
+                        control, {"skill": chosen, "text": text, "input": inputs, "fly": False},
+                    )
+                except ValidationError as exc:
+                    effective_skill = "open"
+                    routed_skill = "open"
+                    route_reason = _one_line(f"{reason} (fallback to open: {exc})")
+                else:
+                    effective_skill = chosen
+                    routed_skill = chosen
+                    route_reason = reason
+                    if linked is not None:
+                        flight_task_id = linked
+            else:
+                effective_skill = "open"
+                routed_skill = "open"
+                route_reason = _one_line(f"{reason} (fallback to open: skill '{chosen}' is not active)")
+
+    if effective_skill == "open":
+        status, output, safety, summary, error, verdict, suggested_skill = _run_open(
+            gateway, request_id, effective_text, effective_inputs, profile, progress,
         )
-    else:
-        status, output, safety, summary, error = _run_non_plan(
-            control, gateway, role, skill, request_id, text, inputs, profile, notes, progress,
+    elif effective_skill != "auto":
+        status, output, safety, summary, error = _execute_active_skill(
+            control, gateway, effective_skill, request_id, effective_text, effective_inputs, profile, progress,
         )
 
     summary = _one_line(summary)
@@ -342,10 +475,15 @@ def serve_next_request(
     with write_transaction(db):
         db.execute(
             """UPDATE aero_requests
-               SET status = ?, output_json = ?, safety_json = ?, summary = ?, error = ?, finished_at = ?
+               SET status = ?, output_json = ?, safety_json = ?, summary = ?, error = ?,
+                   flight_task_id = ?, routed_skill = ?, route_reason = ?, verdict = ?,
+                   suggested_skill = ?, finished_at = ?
                WHERE request_id = ?""",
             (status, json.dumps(output, ensure_ascii=False) if output is not None else None,
-             json.dumps(safety, ensure_ascii=False), summary, error, store.now(), request_id),
+             json.dumps(safety, ensure_ascii=False), summary, error, flight_task_id,
+             routed_skill, route_reason, verdict, suggested_skill, store.now(), request_id),
         )
-        store.append_event(db, level, "request", f"Yêu cầu #{request_id} ({spec.title_vi}): {summary}", request_id)
+        store.append_event(db, level, "request", f"Yêu cầu #{request_id} ({title}): {summary}", request_id)
+    if effective_skill == "open" and status == "DONE" and suggested_skill is not None:
+        mine_skill_gaps(db)
     return request_id

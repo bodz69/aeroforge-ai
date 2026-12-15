@@ -32,6 +32,8 @@ class Skill:
     grade: Callable[[Row, Row | None, str | None], Row]
     user_message: Callable[[Row], str] = user_message
     safety_check: Callable[[Row, Row], bool] | None = None
+    # Optional evidence for human requests, such as a digital-twin replay, attached to the stored output.
+    report: Callable[[Row, Row], Row] | None = None
 
 
 def ask(

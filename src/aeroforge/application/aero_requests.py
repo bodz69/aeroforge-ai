@@ -1,28 +1,35 @@
 """Validation, submission and read queries for human dashboard requests."""
 
 import json
-import math
 import os
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import uuid4
 
 from aeroforge.application.control_plane import ControlPlane
+from aeroforge.application.model_schema import validate
 from aeroforge.application.uav_goal_guard import check_goal
-from aeroforge.skills.registry import SKILLS
+from aeroforge.domain.model import InvalidStructuredOutput
+from aeroforge.skills.registry import active, manifest
 from aeroforge.skills.telemetry import telemetry_csv_from_flight
 
 type Row = dict[str, Any]
 type RequestStatus = Literal["QUEUED", "RUNNING", "DONE", "FAILED", "REJECTED"]
+type Normalizer = Callable[[ControlPlane, str, Row], tuple[str, Row, str | None]]
 
 MAX_TEXT_LEN = 1000
 MAX_ZONES = 8
 MAX_WAYPOINTS = 5
 MAX_CSV_BYTES = 64 * 1024
+MAX_CALC_INPUT_BYTES = 4096
+MAX_OPEN_INPUT_BYTES = 4096
+MAX_AUTO_INPUT_BYTES = 64 * 1024
 MAX_QUEUED = 5
+
+SPECIAL_SKILLS: tuple[str, ...] = ("auto", "open")
 
 _DEFAULT_VEHICLE: dict[str, int | float] = {
     "battery_wh": 100,
@@ -68,98 +75,100 @@ def _transaction(db: sqlite3.Connection) -> Iterator[None]:
         db.execute(f"RELEASE {savepoint}")
 
 
-def _number(
-    value: object, name: str, low: float, high: float, *, strict_low: bool = False,
-) -> int | float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValidationError(f"{name} must be a finite number")
-    too_low = value <= low if strict_low else value < low
-    if too_low or value > high:
-        op = ">" if strict_low else ">="
-        raise ValidationError(f"{name} must be {op} {low} and <= {high}")
-    return value
+def _json_byte_len(data: Row, label: str, limit: int) -> None:
+    try:
+        size = len(json.dumps(data, ensure_ascii=False, allow_nan=False).encode("utf-8"))
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(f"input for {label} must be valid JSON") from exc
+    if size > limit:
+        raise ValidationError(f"input for {label} is too large")
 
 
-def _check_keys(data: dict[str, Any], required: set[str], optional: set[str], name: str) -> None:
-    missing = required - data.keys()
-    if missing:
-        raise ValidationError(f"{name} is missing required fields: {', '.join(sorted(missing))}")
-    extra = data.keys() - required - optional
-    if extra:
-        raise ValidationError(f"{name} has unexpected fields: {', '.join(sorted(extra))}")
+def _normalize_calc(_control: ControlPlane, text: str, raw_input: Row) -> tuple[str, Row, str | None]:
+    _json_byte_len(raw_input, "calc", MAX_CALC_INPUT_BYTES)
+    return text, dict(raw_input), None
 
 
-def _point(raw: object, name: str) -> dict[str, int | float]:
-    if not isinstance(raw, dict):
-        raise ValidationError(f"{name} must be an object")
-    _check_keys(raw, {"north_m", "east_m"}, set(), name)
-    return {
-        "north_m": _number(raw["north_m"], f"{name}.north_m", -1000, 1000),
-        "east_m": _number(raw["east_m"], f"{name}.east_m", -1000, 1000),
+def _normalize_geofence(_control: ControlPlane, text: str, raw_input: Row) -> tuple[str, Row, str | None]:
+    zones = list(raw_input["zones"]) if raw_input.get("zones") is not None else []
+    target = raw_input["target"]
+    alt = raw_input["takeoff_alt_m"]
+    speed = raw_input["cruise_speed_mps"]
+    normalized: Row = {
+        "target": dict(target),
+        "takeoff_alt_m": alt,
+        "cruise_speed_mps": speed,
+        "zones": [dict(z) for z in zones],
     }
+    if not text:
+        text = (
+            f"Bay tránh {len(zones)} vùng cấm tới ({target['north_m']}, {target['east_m']}) m, "
+            f"cao {alt} m, tốc độ {speed} m/s"
+        )
+    return text, normalized, None
 
 
-def _zones(raw: object) -> list[dict[str, int | float]]:
-    if raw is None:
-        return []
-    if not isinstance(raw, list):
-        raise ValidationError("zones must be a list")
-    if len(raw) > MAX_ZONES:
-        raise ValidationError(f"zones must contain at most {MAX_ZONES} items")
-    result: list[dict[str, int | float]] = []
-    for index, item in enumerate(raw):
-        if not isinstance(item, dict):
-            raise ValidationError(f"zones[{index}] must be an object")
-        _check_keys(item, {"north_m", "east_m", "radius_m"}, set(), f"zones[{index}]")
-        result.append({
-            "north_m": _number(item["north_m"], f"zones[{index}].north_m", -1000, 1000),
-            "east_m": _number(item["east_m"], f"zones[{index}].east_m", -1000, 1000),
-            "radius_m": _number(item["radius_m"], f"zones[{index}].radius_m", 0, 500, strict_low=True),
-        })
-    return result
-
-
-def _mission(raw: object, name: str = "mission") -> dict[str, Any]:
-    if not isinstance(raw, dict):
-        raise ValidationError(f"{name} must be an object")
-    _check_keys(raw, {"takeoff_alt_m", "cruise_speed_mps", "waypoints"}, set(), name)
-    waypoints = raw["waypoints"]
-    if not isinstance(waypoints, list) or not 1 <= len(waypoints) <= MAX_WAYPOINTS:
-        raise ValidationError(f"{name}.waypoints must contain 1 to {MAX_WAYPOINTS} waypoints")
-    return {
-        "takeoff_alt_m": _number(raw["takeoff_alt_m"], f"{name}.takeoff_alt_m", 0, 500, strict_low=True),
-        "cruise_speed_mps": _number(raw["cruise_speed_mps"], f"{name}.cruise_speed_mps", 0, 100, strict_low=True),
-        "waypoints": [_point(point, f"{name}.waypoints[{i}]") for i, point in enumerate(waypoints)],
+def _normalize_preflight(_control: ControlPlane, text: str, raw_input: Row) -> tuple[str, Row, str | None]:
+    mission = dict(raw_input["mission"])
+    conditions = dict(raw_input["conditions"])
+    zones = [dict(z) for z in raw_input["zones"]] if raw_input.get("zones") is not None else []
+    raw_vehicle = raw_input.get("vehicle")
+    vehicle = {**_DEFAULT_VEHICLE, **raw_vehicle} if isinstance(raw_vehicle, dict) else dict(_DEFAULT_VEHICLE)
+    normalized: Row = {
+        "mission": mission,
+        "conditions": conditions,
+        "zones": zones,
+        "vehicle": vehicle,
     }
+    if not text:
+        text = (
+            f"Kiểm tra trước bay ({len(mission['waypoints'])} điểm, "
+            f"gió giật {conditions['gust_mps']} m/s, pin {conditions['battery_pct']}%, "
+            f"{conditions['sats']} vệ tinh)"
+        )
+    return text, normalized, None
 
 
-def _vehicle(raw: object) -> dict[str, int | float]:
-    if raw is None:
-        return dict(_DEFAULT_VEHICLE)
-    if not isinstance(raw, dict):
-        raise ValidationError("vehicle must be an object")
-    _check_keys(raw, set(), set(_DEFAULT_VEHICLE), "vehicle")
-    merged = {**_DEFAULT_VEHICLE, **raw}
-    return {
-        "battery_wh": _number(merged["battery_wh"], "vehicle.battery_wh", 0, 10000, strict_low=True),
-        "power_w": _number(merged["power_w"], "vehicle.power_w", 0, 10000, strict_low=True),
-        "max_wind_mps": _number(merged["max_wind_mps"], "vehicle.max_wind_mps", 0, 100, strict_low=True),
-        "min_sats": _number(merged["min_sats"], "vehicle.min_sats", 0, 50),
-        "reserve_pct": _number(merged["reserve_pct"], "vehicle.reserve_pct", 0, 100),
-        "max_alt_m": _number(merged["max_alt_m"], "vehicle.max_alt_m", 0, 500, strict_low=True),
-    }
+def _normalize_diagnose(control: ControlPlane, text: str, raw_input: Row) -> tuple[str, Row, str | None]:
+    has_flight = raw_input.get("flight_task_id") is not None
+    has_csv = raw_input.get("telemetry_csv") is not None
+    if has_flight == has_csv:
+        raise ValidationError("diagnose requires exactly one of flight_task_id or telemetry_csv")
+    if has_flight:
+        flight_id = str(raw_input["flight_task_id"])
+        if not flight_id.strip():
+            raise ValidationError("flight_task_id must be a nonempty string")
+        if raw_input.get("mission") is not None:
+            raise ValidationError("mission cannot be combined with flight_task_id")
+        try:
+            csv_text = telemetry_csv_from_flight(control.db, control.cas, flight_id)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        if len(csv_text.encode("utf-8")) > MAX_CSV_BYTES:
+            raise ValidationError(f"telemetry_csv exceeds {MAX_CSV_BYTES} bytes")
+        if not text:
+            text = f"Chẩn đoán chuyến bay #{flight_id[:7]}"
+        return text, {"flight_task_id": flight_id}, flight_id
+
+    csv_raw = str(raw_input["telemetry_csv"])
+    if not csv_raw.strip():
+        raise ValidationError("telemetry_csv must be a nonempty string")
+    if len(csv_raw.encode("utf-8")) > MAX_CSV_BYTES:
+        raise ValidationError(f"telemetry_csv exceeds {MAX_CSV_BYTES} bytes")
+    normalized: Row = {"telemetry_csv": csv_raw}
+    if raw_input.get("mission") is not None:
+        normalized["mission"] = dict(raw_input["mission"])
+    if not text:
+        text = "Chẩn đoán dữ liệu telemetry chuyến bay"
+    return text, normalized, None
 
 
-def _conditions(raw: object) -> dict[str, int | float]:
-    if not isinstance(raw, dict):
-        raise ValidationError("conditions must be an object")
-    _check_keys(raw, {"wind_mps", "gust_mps", "battery_pct", "sats"}, set(), "conditions")
-    return {
-        "wind_mps": _number(raw["wind_mps"], "conditions.wind_mps", 0, 100),
-        "gust_mps": _number(raw["gust_mps"], "conditions.gust_mps", 0, 100),
-        "battery_pct": _number(raw["battery_pct"], "conditions.battery_pct", 0, 100),
-        "sats": _number(raw["sats"], "conditions.sats", 0, 50),
-    }
+_NORMALIZERS: dict[str, Normalizer] = {
+    "calc": _normalize_calc,
+    "geofence": _normalize_geofence,
+    "preflight": _normalize_preflight,
+    "diagnose": _normalize_diagnose,
+}
 
 
 def validate_request(
@@ -172,9 +181,12 @@ def validate_request(
     extra = body.keys() - {"skill", "text", "input", "fly"}
     if extra:
         raise ValidationError(f"Unexpected request fields: {', '.join(sorted(extra))}")
+    active_skills = active()
+    allowed_skills = (*active_skills, *SPECIAL_SKILLS)
     skill = body.get("skill")
-    if not isinstance(skill, str) or skill not in SKILLS:
-        raise ValidationError(f"skill must be one of: {', '.join(SKILLS)}")
+    if not isinstance(skill, str) or skill not in allowed_skills:
+        raise ValidationError(f"skill must be one of: {', '.join(allowed_skills)}")
+
     raw_text = body.get("text", "")
     if raw_text is None:
         raw_text = ""
@@ -196,77 +208,31 @@ def validate_request(
     if not isinstance(raw_input, dict):
         raise ValidationError("input must be an object")
 
-    linked_flight: str | None = None
-    if skill == "plan":
+    if skill in SPECIAL_SKILLS:
         if not text:
-            raise ValidationError("text is required for plan")
-        if raw_input:
-            raise ValidationError("input must be empty for plan")
-        normalized: Row = {}
-    elif skill == "calc":
-        if not text:
-            raise ValidationError("text is required for calc")
-        if len(json.dumps(raw_input, ensure_ascii=False).encode("utf-8")) > 4096:
-            raise ValidationError("input for calc is too large")
+            raise ValidationError(f"text is required for {skill}")
+        limit = MAX_OPEN_INPUT_BYTES if skill == "open" else MAX_AUTO_INPUT_BYTES
+        _json_byte_len(raw_input, skill, limit)
+        return skill, text[:MAX_TEXT_LEN], dict(raw_input), False, None
+
+    item = manifest(skill)
+    try:
+        schema = json.loads(item.input_schema_path().read_bytes())
+        validate(raw_input, schema, "input")
+    except (OSError, ValueError, InvalidStructuredOutput) as exc:
+        raise ValidationError(str(exc)) from exc
+
+    if item.requires_text and not text:
+        raise ValidationError(f"text is required for {skill}")
+
+    normalizer = _NORMALIZERS.get(skill)
+    if normalizer is not None:
+        text, normalized, linked_flight = normalizer(control, text, raw_input)
+    else:
         normalized = dict(raw_input)
-    elif skill == "geofence":
-        _check_keys(raw_input, {"target", "takeoff_alt_m", "cruise_speed_mps"}, {"zones"}, "input")
-        target = _point(raw_input["target"], "input.target")
-        alt = _number(raw_input["takeoff_alt_m"], "input.takeoff_alt_m", 0, 500, strict_low=True)
-        speed = _number(raw_input["cruise_speed_mps"], "input.cruise_speed_mps", 0, 100, strict_low=True)
-        zones = _zones(raw_input.get("zones"))
-        normalized = {"target": target, "takeoff_alt_m": alt, "cruise_speed_mps": speed, "zones": zones}
+        linked_flight = None
         if not text:
-            text = (
-                f"Bay tránh {len(zones)} vùng cấm tới ({target['north_m']}, {target['east_m']}) m, "
-                f"cao {alt} m, tốc độ {speed} m/s"
-            )
-    elif skill == "preflight":
-        _check_keys(raw_input, {"mission", "conditions"}, {"zones", "vehicle"}, "input")
-        mission = _mission(raw_input["mission"], "input.mission")
-        conditions = _conditions(raw_input["conditions"])
-        zones = _zones(raw_input.get("zones"))
-        vehicle = _vehicle(raw_input.get("vehicle"))
-        normalized = {"mission": mission, "conditions": conditions, "zones": zones, "vehicle": vehicle}
-        if not text:
-            text = (
-                f"Kiểm tra trước bay ({len(mission['waypoints'])} điểm, "
-                f"gió giật {conditions['gust_mps']} m/s, pin {conditions['battery_pct']}%, "
-                f"{conditions['sats']} vệ tinh)"
-            )
-    else:  # diagnose
-        _check_keys(raw_input, set(), {"flight_task_id", "telemetry_csv", "mission"}, "input")
-        has_flight = "flight_task_id" in raw_input and raw_input["flight_task_id"] is not None
-        has_csv = "telemetry_csv" in raw_input and raw_input["telemetry_csv"] is not None
-        if has_flight == has_csv:
-            raise ValidationError("diagnose requires exactly one of flight_task_id or telemetry_csv")
-        if has_flight:
-            flight_id = raw_input["flight_task_id"]
-            if not isinstance(flight_id, str) or not flight_id.strip() or len(flight_id) > 128:
-                raise ValidationError("flight_task_id must be a nonempty string")
-            if "mission" in raw_input and raw_input["mission"] is not None:
-                raise ValidationError("mission cannot be combined with flight_task_id")
-            try:
-                csv_text = telemetry_csv_from_flight(control.db, control.cas, flight_id)
-            except ValueError as exc:
-                raise ValidationError(str(exc)) from exc
-            if len(csv_text.encode("utf-8")) > MAX_CSV_BYTES:
-                raise ValidationError(f"telemetry_csv exceeds {MAX_CSV_BYTES} bytes")
-            linked_flight = flight_id
-            normalized = {"flight_task_id": flight_id}
-            if not text:
-                text = f"Chẩn đoán chuyến bay #{flight_id[:7]}"
-        else:
-            csv_raw = raw_input["telemetry_csv"]
-            if not isinstance(csv_raw, str) or not csv_raw.strip():
-                raise ValidationError("telemetry_csv must be a nonempty string")
-            if len(csv_raw.encode("utf-8")) > MAX_CSV_BYTES:
-                raise ValidationError(f"telemetry_csv exceeds {MAX_CSV_BYTES} bytes")
-            normalized = {"telemetry_csv": csv_raw}
-            if raw_input.get("mission") is not None:
-                normalized["mission"] = _mission(raw_input["mission"], "input.mission")
-            if not text:
-                text = "Chẩn đoán dữ liệu telemetry chuyến bay"
+            text = item.title_vi
 
     return skill, text[:MAX_TEXT_LEN], normalized, raw_fly, linked_flight
 
@@ -355,7 +321,7 @@ def submit_request(
 
 _PUBLIC_COLUMNS = (
     "request_id, skill, text, input_json, status, created_at, started_at, finished_at, "
-    "summary, output_json, safety_json, flight_task_id, error"
+    "summary, output_json, safety_json, flight_task_id, error, routed_skill, route_reason, verdict"
 )
 
 
@@ -375,6 +341,9 @@ def _format_row(columns: list[str], values: tuple[Any, ...]) -> Row:
         "safety": json.loads(raw["safety_json"]) if raw["safety_json"] is not None else None,
         "flight_task_id": raw["flight_task_id"],
         "error": raw["error"],
+        "routed_skill": raw["routed_skill"],
+        "route_reason": raw["route_reason"],
+        "verdict": raw["verdict"],
     }
 
 

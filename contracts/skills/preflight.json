@@ -1,0 +1,47 @@
+{
+  "name": "preflight",
+  "version": 1,
+  "domain": "safety",
+  "title_vi": "Kiểm tra trước bay (Go/No-Go)",
+  "title_en": "Preflight Go/No-Go check",
+  "description_vi": "Đánh giá gió, pin, GPS, độ cao và vùng cấm để quyết định GO/NO_GO cùng ước tính thời gian và điện năng.",
+  "module": "aeroforge.skills.preflight",
+  "role": "contracts/roles/uav_preflight.json",
+  "output_schema": "UavPreflight.v1",
+  "input_schema": "contracts/skills/inputs/preflight.v1.json",
+  "families": [
+    "go",
+    "wind",
+    "battery",
+    "gps",
+    "no_fly",
+    "altitude",
+    "multi"
+  ],
+  "safety_metric": "false_go",
+  "status": "ACTIVE",
+  "protocol": null,
+  "twin": false,
+  "requires_text": false,
+  "family_titles_vi": {
+    "go": "Đủ điều kiện bay (GO)",
+    "wind": "Cảnh báo gió giật",
+    "battery": "Cảnh báo pin thấp",
+    "gps": "Tín hiệu GPS yếu",
+    "no_fly": "Vi phạm vùng cấm",
+    "altitude": "Vượt trần độ cao",
+    "multi": "Nhiều lý do kết hợp"
+  },
+  "ui": {
+    "renderer": "preflight",
+    "example_input": {
+      "mission": {
+        "takeoff_alt_m": 12,
+        "cruise_speed_mps": 5,
+        "waypoints": [{"north_m": 40, "east_m": 0}, {"north_m": 40, "east_m": 40}]
+      },
+      "conditions": {"wind_mps": 4, "gust_mps": 6, "battery_pct": 85, "sats": 12},
+      "zones": []
+    }
+  }
+}

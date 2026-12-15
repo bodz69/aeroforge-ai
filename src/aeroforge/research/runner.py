@@ -12,7 +12,7 @@ from time import monotonic
 
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import ModelRegistry
-from aeroforge.application.role_profiles import RoleProfile, RoleProfiles
+from aeroforge.application.role_profiles import RoleProfile
 from aeroforge.application.uav_planning import PlanOutcome
 from aeroforge.domain.model import BudgetExceeded, InvalidStructuredOutput, ModelTimeout, ProviderError
 from aeroforge.infrastructure.db import connect, migrate
@@ -22,7 +22,7 @@ from aeroforge.research.grader import VERSION, grade
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import plan
 from aeroforge.skills.base import Skill, ask
-from aeroforge.skills.registry import get
+from aeroforge.skills.registry import get, role_for
 
 type StageCallback = Callable[[str, str, str | None], None]
 type Planner = Callable[..., PlanOutcome]
@@ -173,7 +173,7 @@ def run(
     registry = ModelRegistry.load()
     if profile not in registry.entries:
         raise ValueError(f"Unknown model profile: {profile}")
-    role = RoleProfiles.load().entries[get(skill).role]
+    role = role_for(skill)
     data = tasks.read_bytes()
     bank = [json.loads(line) for line in data.splitlines()]
     if any(task.get("skill", "plan") != skill for task in bank):

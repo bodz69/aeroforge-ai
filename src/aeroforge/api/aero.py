@@ -15,14 +15,18 @@ from pathlib import Path
 from typing import Any, get_args
 from urllib.request import urlopen
 
+from collections import Counter
+
 from aeroforge.application.aero_requests import list_requests
 from aeroforge.application.control_plane import ControlPlane, ReadableCAS
 from aeroforge.application.lessons import LessonStatus
+from aeroforge.application.skill_proposals import list_proposals
 from aeroforge.application.tasks import TaskKind, TaskNotFound, TaskService
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
 from aeroforge.learning import levels
-from aeroforge.skills.registry import SKILLS
+from aeroforge.learning.evaluation import bank_path
+from aeroforge.skills.registry import DOMAIN_ORDER, SKILLS, manifest
 
 type Row = dict[str, Any]
 _SERVICES = ("ollama", "worker", "learner", "watchdog.timer", "guard.timer")
@@ -234,11 +238,12 @@ def _skills(estimates: Row) -> list[Row]:
     items: list[Row] = []
     for name, spec in SKILLS.items():
         est = estimates["skills"][name]
-        titles = _FAMILIES[name]
+        meta = manifest(name)
+        titles = meta.family_titles_vi or _FAMILIES.get(name, {})
         items.append({
             "name": name,
             "title": spec.title_vi,
-            "description": _SKILL_DESCRIPTIONS[name],
+            "description": meta.description_vi or _SKILL_DESCRIPTIONS.get(name, spec.title_vi),
             "metric": "pass_strict",
             "score": est["overall"],
             "level": est["level"],
@@ -250,7 +255,7 @@ def _skills(estimates: Row) -> list[Row]:
             "families": [
                 {
                     "family": family,
-                    "title": titles[family],
+                    "title": titles.get(family, family),
                     "score": item["score"],
                     "level": item["level"],
                     "label": item["label"],
@@ -261,9 +266,102 @@ def _skills(estimates: Row) -> list[Row]:
                 }
                 for family, item in est["families"].items()
             ],
-            "accepts_requests": True,
+            "accepts_requests": meta.status == "ACTIVE",
         })
     return items
+
+
+def _bank_sizes(skill_name: str) -> dict[str, int]:
+    sizes: dict[str, int] = {}
+    for split in ("dev", "holdout"):
+        path = bank_path(skill_name, split)
+        if path.is_file():
+            sizes[split] = sum(1 for line in path.read_bytes().splitlines() if line.strip())
+        else:
+            sizes[split] = 0
+    return sizes
+
+
+def skills_catalog(db: sqlite3.Connection) -> list[Row]:
+    """Return manifest metadata, lifecycle status, current level, and bank sizes for all loaded skills."""
+    estimates = levels.all_skill_levels(db)
+    items: list[Row] = []
+    for name in SKILLS:
+        meta = manifest(name)
+        est = estimates["skills"][name]
+        items.append({
+            **meta.to_public_dict(),
+            "accepts_requests": meta.status == "ACTIVE",
+            "level": {
+                "score": est["overall"],
+                "level": est["level"],
+                "label": est["label"],
+                "ci95": est["ci95"],
+                "source": est["source"],
+                "train_count": est["train_count"],
+            },
+            "bank_sizes": _bank_sizes(name),
+        })
+    return items
+
+
+def _domains(estimates: Row) -> list[Row]:
+    grouped: dict[str, list[Row]] = {}
+    for name in SKILLS:
+        meta = manifest(name)
+        est = estimates["skills"][name]
+        grouped.setdefault(meta.domain, []).append({
+            "name": name,
+            "title_vi": meta.title_vi,
+            "title_en": meta.title_en,
+            "status": meta.status,
+            "version": meta.version,
+            "twin": meta.twin,
+            "level": est["level"],
+            "score": est["overall"],
+        })
+
+    def order(domain: str) -> tuple[int, str]:
+        return (DOMAIN_ORDER.index(domain), domain) if domain in DOMAIN_ORDER else (len(DOMAIN_ORDER), domain)
+
+    return [{"domain": domain, "skills": grouped[domain]} for domain in sorted(grouped, key=order)]
+
+
+def _open_requests(db: sqlite3.Connection) -> Row:
+    rows = db.execute(
+        """SELECT status, verdict, suggested_skill, output_json
+           FROM aero_requests
+           WHERE skill = 'open' OR routed_skill = 'open'"""
+    ).fetchall()
+    queued = done = failed = unverified = refused = 0
+    suggested: Counter[str] = Counter()
+    for status, verdict, suggested_skill, output_json in rows:
+        if status == "QUEUED":
+            queued += 1
+        elif status == "DONE":
+            done += 1
+            if suggested_skill:
+                suggested[str(suggested_skill)] += 1
+            if output_json:
+                try:
+                    parsed = json.loads(output_json)
+                except ValueError:
+                    parsed = None
+                if isinstance(parsed, dict) and parsed.get("refused") is True:
+                    refused += 1
+        elif status == "FAILED":
+            failed += 1
+        if verdict == "UNVERIFIED":
+            unverified += 1
+    return {
+        "total": len(rows),
+        "queued": queued,
+        "done": done,
+        "failed": failed,
+        "refused": refused,
+        "unverified": unverified,
+        "by_suggested_skill": dict(sorted(suggested.items())),
+    }
 
 
 def _lesson_skill(skill: str | None, scope: str) -> str:
@@ -456,13 +554,16 @@ def snapshot(
     control = ControlPlane(db, TaskService(SqliteTaskRepository(db)), cas)
     estimates = levels.all_skill_levels(db)
     result: Row = {
-        "schema": "aero.snapshot.v2",
+        "schema": "aero.snapshot.v3",
         "generated_at": now.isoformat(),
         "system": system,
         "activity": _activity(control, now),
         "recent_events": _events(control),
         "level": _level(estimates),
         "skills": _skills(estimates),
+        "domains": _domains(estimates),
+        "proposals": list_proposals(db, limit=20),
+        "open_requests": _open_requests(db),
         "requests": list_requests(db, limit=10),
         "recent_flights": _recent_flights(control),
         "learning": _learning(db),

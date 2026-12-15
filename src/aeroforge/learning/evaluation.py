@@ -11,7 +11,7 @@ from aeroforge.infrastructure.db import learning as store
 from aeroforge.learning.progress import Progress, planning_progress
 from aeroforge.research import reporting, runner
 from aeroforge.research.taskbank import BANK, Row
-from aeroforge.skills.registry import SKILLS, get
+from aeroforge.skills.registry import active, get
 
 
 def bank_path(skill: str, split: str) -> Path:
@@ -20,7 +20,7 @@ def bank_path(skill: str, split: str) -> Path:
 
 
 def next_skill(db: sqlite3.Connection) -> str:
-    skills = tuple(SKILLS)
+    skills = tuple(active())
     last = db.execute(
         "SELECT skill FROM eval_runs WHERE split='holdout' ORDER BY created_at DESC, rowid DESC LIMIT 1"
     ).fetchone()

@@ -7,7 +7,7 @@ from statistics import fmean
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.research.stats import wilson_ci
 from aeroforge.research.taskbank import Row
-from aeroforge.skills.registry import SKILLS, get
+from aeroforge.skills.registry import SKILLS, active, get
 
 _LEVELS = (
     (0.0, "Chưa học"), (0.2, "Mới học"), (0.5, "Cơ bản"), (0.75, "Thành thạo"), (0.9, "Chuyên gia"),
@@ -108,4 +108,8 @@ def skill_levels(db: sqlite3.Connection, skill: str = "plan") -> Row:
 
 def all_skill_levels(db: sqlite3.Connection) -> Row:
     skills = {name: skill_levels(db, name) for name in SKILLS}
-    return {"skills": skills, "overall": fmean(item["overall"] for item in skills.values())}
+    active_names = tuple(active())
+    scored = [skills[name]["overall"] for name in active_names] if active_names else [
+        item["overall"] for item in skills.values()
+    ]
+    return {"skills": skills, "overall": fmean(scored) if scored else 0.0}

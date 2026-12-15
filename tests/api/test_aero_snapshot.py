@@ -58,8 +58,8 @@ def test_empty_and_failed_probe(db: sqlite3.Connection, tmp_path: Path) -> None:
 
     db.execute("PRAGMA query_only=ON")
     data = aero.snapshot(db, FileSystemCAS(tmp_path), tmp_path, system_probe=failed)
-    assert data.keys() == MOCK.keys()
-    assert data["schema"] == MOCK["schema"]
+    assert data.keys() == MOCK.keys() | {"domains", "proposals", "open_requests"}
+    assert data["schema"] == "aero.snapshot.v3"
     assert datetime.fromisoformat(data["generated_at"]).utcoffset() is not None
     assert data["activity"]["mode"] == "IDLE"
     assert data["last_flight"] is None

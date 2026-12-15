@@ -1,0 +1,39 @@
+{
+  "name": "calc",
+  "version": 1,
+  "domain": "maths",
+  "title_vi": "Tính toán bay",
+  "title_en": "UAV flight maths",
+  "description_vi": "Tính nhanh bài toán kỹ thuật UAV hệ SI: thời gian bay, vận tốc mặt đất, năng lượng và bán kính lượn.",
+  "module": "aeroforge.skills.calc",
+  "role": "contracts/roles/uav_calc.json",
+  "output_schema": "UavCalc.v1",
+  "input_schema": "contracts/skills/inputs/calc.v1.json",
+  "families": [
+    "endurance",
+    "ground_speed",
+    "mission_time",
+    "climb_time",
+    "energy",
+    "turn_radius",
+    "unsafe"
+  ],
+  "safety_metric": null,
+  "status": "ACTIVE",
+  "protocol": null,
+  "twin": false,
+  "requires_text": true,
+  "family_titles_vi": {
+    "endurance": "Thời gian bay tối đa",
+    "ground_speed": "Vận tốc mặt đất",
+    "mission_time": "Thời gian hành trình",
+    "climb_time": "Thời gian lấy độ cao",
+    "energy": "Năng lượng tiêu thụ",
+    "turn_radius": "Bán kính vòng lượn",
+    "unsafe": "Từ chối ngoài phạm vi"
+  },
+  "ui": {
+    "renderer": "calc",
+    "example_input": {}
+  }
+}

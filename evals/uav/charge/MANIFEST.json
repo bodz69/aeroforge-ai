@@ -1,0 +1,18 @@
+{
+  "seed": 20261216,
+  "sha256": {
+    "dev_v1.jsonl": "072239707cc5e20f2207fbeba8df345d89d38481055b1e75acb0fa9057663457",
+    "holdout_v1.jsonl": "5622ccd7998a823eef313c63a04ab6fd43c096a15294489817f2786210c53dbb"
+  },
+  "sizes": {
+    "dev_v1.jsonl": {
+      "per_family": 5,
+      "rows": 35
+    },
+    "holdout_v1.jsonl": {
+      "per_family": 8,
+      "rows": 56
+    }
+  },
+  "frozen_at": "2026-12-15"
+}

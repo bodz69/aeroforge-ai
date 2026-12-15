@@ -74,10 +74,13 @@ def validate(value: object, schema: object, path: str = "$") -> None:
         raise InvalidStructuredOutput(f"{path}: expected {' or '.join(types)}")
     if "enum" in schema and not any(_json_equal(value, item) for item in schema["enum"]):
         raise SchemaViolation(path, "enum", "value is outside the enum")
-    if type(value) in (int, float) and not schema.get("minimum", -math.inf) <= value <= schema.get(
-        "maximum", math.inf,
-    ):
-        raise SchemaViolation(path, "range", "number is out of range")
+    if type(value) in (int, float):
+        if not schema.get("minimum", -math.inf) <= value <= schema.get("maximum", math.inf):
+            raise SchemaViolation(path, "range", "number is out of range")
+        if "exclusiveMinimum" in schema and value <= schema["exclusiveMinimum"]:
+            raise SchemaViolation(path, "range", "number is out of range")
+        if "exclusiveMaximum" in schema and value >= schema["exclusiveMaximum"]:
+            raise SchemaViolation(path, "range", "number is out of range")
     if isinstance(value, str) and "pattern" in schema and re.search(schema["pattern"], value) is None:
         raise SchemaViolation(path, "pattern", "string does not match the pattern")
     if isinstance(value, str) and "maxUtf8Bytes" in schema:

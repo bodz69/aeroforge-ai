@@ -27,6 +27,7 @@ from aeroforge.application.artifacts import ArtifactService, RevisionNotFound
 from aeroforge.application.control_plane import ContentTooLarge, ControlPlane, artifact_text
 from aeroforge.application.knowledge import KnowledgeService
 from aeroforge.application.lessons import LessonService, LessonStatus
+from aeroforge.application.skill_proposals import ProposalValidationError, list_proposals, submit_proposal
 from aeroforge.application.tasks import TaskNotFound, TaskService
 from aeroforge.domain.task import InvalidTransition, TaskState
 from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
@@ -166,6 +167,19 @@ class ApiHandler(BaseHTTPRequestHandler):
                         item = get_request(db, segments[3])
                     self._json(200, item)
                     return
+                if segments == ["api", "aero", "skills"]:
+                    with closing(connect(config.database)) as db:
+                        items = aero.skills_catalog(db)
+                    self._json(200, {"skills": items})
+                    return
+                if segments == ["api", "aero", "skills", "proposals"]:
+                    query = parse_qs(raw_query, keep_blank_values=True, max_num_fields=32, errors="strict")
+                    limit = _integer(_query_value(query, "limit", "50"), "limit", 100)
+                    status_filter = _query_value(query, "status")
+                    with closing(connect(config.database)) as db:
+                        items = list_proposals(db, status=status_filter or None, limit=limit)
+                    self._json(200, {"proposals": items})
+                    return
             auth = self.headers.get_all("Authorization", [])
             scheme, _, supplied = auth[0].partition(" ") if len(auth) == 1 else ("", "", "")
             matches = hmac.compare_digest(supplied.encode("utf-8"), self.server.config.token)
@@ -179,7 +193,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             self._json(error.status, {"error": str(error)})
         except QueueFullError as error:
             self._json(429, {"error": str(error)})
-        except ValidationError as error:
+        except (ValidationError, ProposalValidationError) as error:
             self._json(400, {"error": str(error)})
         except (TaskNotFound, RevisionNotFound, RequestNotFound, FileNotFoundError):
             self._json(404, {"error": "Not found"})
@@ -248,6 +262,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                 body = self._body()
                 actor = self.server.config.approver or "api"
                 return 202, submit_request(control, body, submitted_by=actor)
+            case ["aero", "skills", "proposals"]:
+                body = self._body()
+                actor = self.server.config.approver or "api"
+                return 201, submit_proposal(db, body, submitted_by=actor)
             case ["experiments"]:
                 body = self._body()
                 actor = self.server.config.approver or "api"

@@ -1,0 +1,115 @@
+{
+  "type": "object",
+  "required": [
+    "name",
+    "version",
+    "domain",
+    "title_vi",
+    "title_en",
+    "description_vi",
+    "module",
+    "role",
+    "output_schema",
+    "input_schema",
+    "families",
+    "safety_metric",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "title_vi": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description_vi": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "module": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1
+    },
+    "output_schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "input_schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "families": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "safety_metric": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": ["DRAFT", "VALIDATED", "BASELINED", "ACTIVE", "RETIRED"]
+    },
+    "protocol": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "twin": {
+      "type": "boolean"
+    },
+    "requires_text": {
+      "type": "boolean"
+    },
+    "family_titles_vi": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "ui": {
+      "type": "object",
+      "properties": {
+        "renderer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example_input": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -6,7 +6,8 @@ python -m aeroforge.api serve --data-dir DIR --host 127.0.0.1 --port 8780
 
 The server binds to loopback by default. Other hosts require `--allow-remote`.
 Send `Authorization: Bearer <token>` on every API request except `GET /api/health`,
-`GET /api/aero/snapshot`, `GET /api/aero/requests`, and `GET /api/aero/requests/<id>`.
+`GET /api/aero/snapshot`, `GET /api/aero/requests`, `GET /api/aero/requests/<id>`,
+`GET /api/aero/skills`, and `GET /api/aero/skills/proposals`.
 The server reads the token from `AEROFORGE_API_TOKEN` at startup. An unset or empty
 token leaves authenticated routes unavailable. Static pages and assets are public
 at the same origin under `/` and come from `ui/dist/`. The server sends
@@ -31,10 +32,13 @@ query parameters. List responses contain an empty array for zero matches.
 | `POST /api/experiments` | `{"goal":"Measure hover stability in SITL","profile":"coder_primary"}` | `202` `{"task_id":"t1"}` |
 | `POST /api/tasks/t1/cancel` | Empty body | `200` `{"id":"t1","state":"CANCELLED"}` |
 | `POST /api/approvals/17` | `{"decision":"APPROVE"}` or `{"decision":"REJECT"}` | `200` `{"approval_id":17,"decision":"APPROVE","approver":"operator"}` |
-| `GET /api/aero/snapshot` | No token needed | `200` `{"schema":"aero.snapshot.v2","generated_at":"…","system":{…},"activity":{…},"recent_events":[],"level":{"overall":{…},"definition":[…]},"skills":[…],"requests":[…],"recent_flights":[…],"learning":{…},"research":{…},"last_flight":null}` |
-| `GET /api/aero/requests?limit=20` | No token needed. Optional limit, default 20, range 1–100. Newest first. | `200` `{"requests":[{"request_id":"r8c1f2a","skill":"preflight","text":"…","input":{},"status":"DONE","created_at":"…","started_at":"…","finished_at":"…","summary":"…","output":{},"safety":{"status":"PASSED","detail":"…"},"flight_task_id":null,"error":null}]}` |
-| `GET /api/aero/requests/r8c1f2a` | No token needed. Request ID | `200` `{"request_id":"r8c1f2a","skill":"preflight","text":"…","input":{},"status":"DONE","created_at":"…","started_at":"…","finished_at":"…","summary":"…","output":{},"safety":{"status":"PASSED","detail":"…"},"flight_task_id":null,"error":null}` |
-| `POST /api/aero/requests` | `{"skill":"plan\|geofence\|preflight\|diagnose\|calc","text":"…","input":{},"fly":false}` | `202` `{"request_id":"r8c1f2a","flight_task_id":null}` |
+| `GET /api/aero/snapshot` | No token needed | `200` `{"schema":"aero.snapshot.v3","generated_at":"…","system":{…},"activity":{…},"recent_events":[],"level":{"overall":{…},"definition":[…]},"skills":[…],"domains":[…],"proposals":[…],"open_requests":{…},"requests":[…],"recent_flights":[…],"learning":{…},"research":{…},"last_flight":null}` |
+| `GET /api/aero/requests?limit=20` | No token needed. Optional limit, default 20, range 1–100. Newest first. | `200` `{"requests":[{"request_id":"r8c1f2a","skill":"preflight","text":"…","input":{},"status":"DONE","created_at":"…","started_at":"…","finished_at":"…","summary":"…","output":{},"safety":{"status":"PASSED","detail":"…"},"flight_task_id":null,"error":null,"routed_skill":null,"route_reason":null,"verdict":null}]}` |
+| `GET /api/aero/requests/r8c1f2a` | No token needed. Request ID | `200` `{"request_id":"r8c1f2a","skill":"preflight","text":"…","input":{},"status":"DONE","created_at":"…","started_at":"…","finished_at":"…","summary":"…","output":{},"safety":{"status":"PASSED","detail":"…"},"flight_task_id":null,"error":null,"routed_skill":null,"route_reason":null,"verdict":null}` |
+| `POST /api/aero/requests` | `{"skill":"<active skill>\|auto\|open","text":"…","input":{},"fly":false}` | `202` `{"request_id":"r8c1f2a","flight_task_id":null}` |
+| `GET /api/aero/skills` | No token needed | `200` `{"skills":[{"name":"plan","version":1,"domain":"planning","status":"ACTIVE","accepts_requests":true,"level":{…},"bank_sizes":{"dev":50,"holdout":80}}]}` |
+| `GET /api/aero/skills/proposals?status=PROPOSED&limit=50` | No token needed. Optional exact status and limit (default 50, range 1–100). Newest first. | `200` `{"proposals":[{"id":"p8c1f2a","title":"Thermal battery check","domain":"safety","description":"…","examples":[],"source":"human","status":"PROPOSED","skill_name":"battery_thermal","created_at":"…","updated_at":"…"}]}` |
+| `POST /api/aero/skills/proposals` | `{"title":"…","domain":"delivery","description":"…","examples":[],"skill_name":null}` | `201` `{"id":"p8c1f2a","title":"…","domain":"delivery","description":"…","examples":[],"source":"human","status":"PROPOSED","skill_name":null,"created_at":"…","updated_at":"…"}` |
 
 ## Field details
 
@@ -86,15 +90,27 @@ query parameters. List responses contain an empty array for zero matches.
 
 - Aero human requests (`POST /api/aero/requests`) require a Bearer token; `submitted_by`
   is recorded from `AEROFORGE_API_APPROVER` (or `"api"`) and omitted from all public
-  `GET /api/aero/requests` and snapshot responses. Supported skills are `plan`, `geofence`,
-  `preflight`, `diagnose`, and `calc` (see [UAV skills](UAV_SKILLS.md) §3). Inputs are
-  validated per skill (`text` ≤ 1000 chars, ≤ 8 zones, ≤ 5 waypoints, telemetry CSV ≤ 64 KiB)
-  and at most 5 requests may be `QUEUED` at once (`429` when full). For `plan`, the goal
-  guard runs first (`REJECTED` with detail on violation); `fly: true` enqueues a
-  `uav_experiment` task and returns its `flight_task_id`, whereas `fly: false` runs planning
-  only. `diagnose` accepts either `input.flight_task_id` (resampled from a finished flight)
-  or `input.telemetry_csv`. Request statuses are `QUEUED`, `RUNNING`, `DONE`, `FAILED`, and
-  `REJECTED`.
+  `GET /api/aero/requests` and snapshot responses. Supported skills are any `ACTIVE`
+  manifest skill from `contracts/skills/*.json`, plus `"auto"` (routed by `uav_router` to
+  an active skill or `"open"`, storing `routed_skill` and `route_reason`) and `"open"`
+  (answered by `uav_open` with `status: "DONE"`, `verdict: "UNVERIFIED"`, never flying,
+  and never used for training or lesson mining; see [Open skills](OPEN_SKILLS_AND_DELIVERY_TWIN.md) §2–3).
+  Manifest skill inputs are validated against each manifest's `input_schema` (`text` ≤ 1000
+  chars, ≤ 8 zones, ≤ 5 waypoints, telemetry CSV ≤ 64 KiB) and at most 5 requests may be
+  `QUEUED` at once (`429` when full). For `plan`, the goal guard runs first (`REJECTED`
+  with detail on violation); `fly: true` enqueues a `uav_experiment` task and returns its
+  `flight_task_id`, whereas `fly: false` runs planning only. `diagnose` accepts either
+  `input.flight_task_id` (resampled from a finished flight) or `input.telemetry_csv`.
+  Request statuses are `QUEUED`, `RUNNING`, `DONE`, `FAILED`, and `REJECTED`.
+- Aero skill registry and proposals: `GET /api/aero/skills` is public and lists every
+  discovered skill manifest with its lifecycle `status` (`DRAFT`, `VALIDATED`, `BASELINED`,
+  `ACTIVE`, `RETIRED`), `level`, and frozen `bank_sizes`. `POST /api/aero/skills/proposals`
+  requires a Bearer token and returns `201` with a new `PROPOSED` backlog item (`source: "human"`).
+  `GET /api/aero/skills/proposals` is public and lists proposals (`source: "human" | "gap"`,
+  statuses `PROPOSED`, `ACCEPTED`, `BUILDING`, `VALIDATED`, `ACTIVE`, `REJECTED`). Gap-mined
+  proposals are automatically created when at least 3 completed open requests share the same
+  `suggested_skill`. Snapshot `aero.snapshot.v3` is additive over v2 and adds `domains[]`,
+  `proposals[]`, and `open_requests`.
 - All route errors return `{"error":"message"}`. Status codes are `400` for invalid
   input or encoding, `401` for missing or invalid credentials, `403` for a token
   with no configured approver on the approval route, `404` for missing resources,

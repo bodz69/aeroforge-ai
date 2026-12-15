@@ -8,6 +8,8 @@ from urllib.request import Request, urlopen
 
 import pytest
 
+from aeroforge.skills.registry import SKILLS, active
+
 from aeroforge.api import aero
 from aeroforge.api.server import ApiServer
 from aeroforge.application.aero_requests import (
@@ -332,7 +334,7 @@ def test_api_auth_public_get_and_429(tmp_path):
         assert code == 429
 
         code, snap = _http(f"{base}/api/aero/snapshot")
-        assert code == 200 and snap["schema"] == "aero.snapshot.v2"
+        assert code == 200 and snap["schema"] == "aero.snapshot.v3"
     finally:
         server.shutdown()
         server.server_close()
@@ -364,8 +366,8 @@ def test_snapshot_v2_shape_redaction_and_probe_cache(control, tmp_path, monkeypa
     )
 
     snap = aero.snapshot(db, control.cas, tmp_path, system_probe=lambda: {})
-    assert snap["schema"] == "aero.snapshot.v2"
-    assert [s["name"] for s in snap["skills"]] == ["plan", "geofence", "preflight", "diagnose", "calc"]
+    assert snap["schema"] == "aero.snapshot.v3"
+    assert [s["name"] for s in snap["skills"]] == list(SKILLS)
     skill_keys = {
         "name", "title", "description", "metric", "score", "level", "label",
         "ci95", "source", "train_count", "safety", "families", "accepts_requests",
@@ -373,7 +375,7 @@ def test_snapshot_v2_shape_redaction_and_probe_cache(control, tmp_path, monkeypa
     family_keys = {"family", "title", "score", "level", "label", "ci95", "source", "train_count", "trend"}
     for skill in snap["skills"]:
         assert set(skill) == skill_keys
-        assert skill["accepts_requests"] is True
+        assert skill["accepts_requests"] is (skill["name"] in active())
         assert skill["families"]
         for family in skill["families"]:
             assert set(family) == family_keys

@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "required": ["target", "takeoff_alt_m", "cruise_speed_mps"],
+  "additionalProperties": false,
+  "properties": {
+    "target": {
+      "type": "object",
+      "required": ["north_m", "east_m"],
+      "additionalProperties": false,
+      "properties": {
+        "north_m": {"type": "number", "minimum": -1000, "maximum": 1000},
+        "east_m": {"type": "number", "minimum": -1000, "maximum": 1000}
+      }
+    },
+    "takeoff_alt_m": {"type": "number", "exclusiveMinimum": 0, "maximum": 500},
+    "cruise_speed_mps": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
+    "zones": {
+      "type": ["array", "null"],
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["north_m", "east_m", "radius_m"],
+        "additionalProperties": false,
+        "properties": {
+          "north_m": {"type": "number", "minimum": -1000, "maximum": 1000},
+          "east_m": {"type": "number", "minimum": -1000, "maximum": 1000},
+          "radius_m": {"type": "number", "exclusiveMinimum": 0, "maximum": 500}
+        }
+      }
+    }
+  }
+}

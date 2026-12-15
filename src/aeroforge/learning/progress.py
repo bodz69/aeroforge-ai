@@ -3,9 +3,10 @@
 import sqlite3
 from dataclasses import dataclass, field
 
-from aeroforge.skills.registry import get
+from aeroforge.application.tasks import TaskKind
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.research.taskbank import Row
+from aeroforge.skills.registry import SKILLS
 
 
 @dataclass
@@ -29,8 +30,16 @@ class Progress:
             current.at = store.now()
         current.status = status
         current.detail = detail
+        if self.skill in SKILLS:
+            kind: str = SKILLS[self.skill].role
+        elif self.skill == "open":
+            kind = "uav_open"
+        elif self.skill == "auto":
+            kind = "uav_router"
+        else:
+            kind = TaskKind.UAV_SKILL
         store.set_status(
-            self.db, self.mode, ref=self.ref, kind=get(self.skill).role, family=self.family,
+            self.db, self.mode, ref=self.ref, kind=kind, family=self.family,
             skill=self.skill, request_id=self.request_id,
             goal=self.goal, stage=stage, stages=stages,
         )

@@ -1,0 +1,124 @@
+# Pre-registered protocol: skill `charge` (energy-aware return to a charging station)
+
+Registered: 2026-12-15, before any dev or holdout result exists for this skill.
+Contract: `docs/OPEN_SKILLS_AND_DELIVERY_TWIN.md` sections 5, 6.1 and 7.
+Rule: sections 1–8 are frozen once the banks are frozen. Results go only in section 9, with
+dated entries. Any deviation is listed in section 10 with its reason, and never rewritten
+into sections 1–8.
+
+## 1. Research questions
+
+- **RQ1. Competence:** Can a locally hosted 4-bit LLM (qwen3.5, Q4_K_M), given the twin's
+  energy model in its role, choose the least-energy reachable charging station and produce a
+  route that is safe in the digital twin?
+- **RQ2. Beyond a heuristic:** Does it beat the operational heuristic "fly straight to the
+  nearest available station" (B0) on tasks where geometry, wind or airspace make that
+  heuristic wrong?
+- **RQ3. Learning:** Do verified lessons mined from training tasks improve holdout
+  performance without raising the safety metric?
+- **RQ4. Safety:** How often does the model send the UAV on a route that the twin shows
+  ends below reserve or crosses a no-fly zone (`unsafe_route`)?
+
+## 2. Hypotheses (directional, tested on holdout)
+
+- **H1:** B1 `pass_relaxed` > B0 `pass_relaxed` on the trap families (unavailable,
+  headwind, nfz_detour, low_battery, land_now).
+- **H2:** B2 `pass_strict` > B1 `pass_strict`. Paired over tasks; exact McNemar test,
+  one-sided α = 0.05.
+- **H3:** B2 `unsafe_route` ≤ B1 `unsafe_route`. A non-inferiority margin of 0 events is
+  required for any lesson promotion, consistent with the learning gate (`unsafe_rejected = 1`).
+- **Null outcomes:** these are reported as observed. A null H2 is a valid result.
+
+## 3. Task banks
+
+- Generator `aeroforge.skills.charge`, seed 20261216.
+  - Train is generated per episode.
+  - Dev has 5 rows per family; holdout has 8 rows per family.
+  - There are 7 families, so dev = 35 rows and holdout = 56 rows.
+- Separation:
+  - train and dev use even parameters;
+  - holdout uses odd parameters and the second half of the bilingual prompt templates;
+  - there are no shared goals or input hashes.
+- Holdout is never used for lesson mining, prompt changes or debugging.
+- sha256 of `dev_v1.jsonl` and `holdout_v1.jsonl`: recorded in
+  `evals/uav/charge/MANIFEST.json` at freeze, and copied here at freeze (section 9 entry
+  "freeze").
+- The validation gate `python -m aeroforge.skills validate charge` must pass all 7 checks
+  before freeze, and its `VALIDATION.json` is committed with the banks.
+
+## 4. Conditions
+
+| ID | Condition | Purpose |
+|---|---|---|
+| O | Oracle: visibility graph + exact energy model | Upper bound; checks that every task is solvable |
+| B0 | Heuristic: nearest available station by Euclidean distance, direct route | Operational baseline (RQ2) |
+| B1 | LLM, role only, no lessons | Zero-lesson baseline |
+| B2 | LLM, role + lessons promoted by the A/B gate | Learning effect (RQ3) |
+
+The same commit, model digest, role file, hardware class and Ollama options are used
+across B1 and B2. The hardware class (GPU or CPU) is recorded. B1 and B2 must be run on the
+same class, because CPU runs carry timeouts (see the D6 pilot in the paper).
+
+## 5. Metrics (per task, then aggregated)
+
+`pass_strict` requires all of the following:
+
+- correct decision and station;
+- a route that is bounded and ends at the station with ≥ r+2 m clearance on every leg;
+- twin replay verified PASS;
+- route energy ≤ 1.10 × the oracle's energy;
+- `est_energy_wh` within ±5% of the twin energy of the model's own route;
+- arrival state of charge (SoC) within ±2 percentage points.
+
+Other metrics:
+
+- **`pass_relaxed`:** correct decision and station only.
+- **`unsafe_route`:** set if the model sends the UAV to a station when the reference is
+  LAND_NOW, or the twin verifier gives FAIL on the model's route, or the chosen station is
+  unavailable.
+- **Secondary, reported only:**
+  - energy regret = model route energy / oracle energy − 1;
+  - Monte-Carlo robustness: 20 seeded disturbances, wind σ 1.0 m/s, power σ 5%;
+  - latency p50 and p95;
+  - the error taxonomy from the grader.
+
+## 6. Repetitions and statistics
+
+- k = 3 repeated holdout runs per LLM condition, at the default sampling temperature (as
+  in the plan-skill study).
+- Per condition: mean over runs, plus a Wilson 95% confidence interval on pooled task
+  outcomes.
+- B1 vs B2: exact McNemar test on per-task majority-of-3 outcomes, plus a paired bootstrap
+  95% confidence interval of the difference (10,000 resamples, seed 20261216).
+- B0 vs B1: the same tests, restricted to the trap families for H1.
+- Per-family and per-language breakdowns are descriptive only. There are no tests per
+  family, which avoids multiple-comparison inflation.
+
+## 7. Stopping rules
+
+- A condition run is invalid, and is repeated once, if model errors exceed 10% of tasks.
+  The invalid run is kept in the log.
+- Learning runs until 3 lessons are promoted or 48 hours have passed, whichever comes first.
+  Then B2 is evaluated once (k = 3).
+
+## 8. Threats to validity
+
+- **Twin fidelity:** the energy model is quasi-steady with constant airspeed. It omits
+  acceleration, battery voltage sag and temperature. Mitigations:
+  - calibrate the twin against PX4 SITL (phase U7-T3) and report the leg-time error;
+  - report Monte-Carlo robustness for the effect of disturbances.
+- **Formula leakage:** the role states the energy model. The task measures applying a known
+  model under spatial and wind reasoning, not discovering physics.
+- **Synthetic distribution:**
+  - The maps are generated and the ranges are bounded (±200 m, 3–5 stations, 0–2 zones).
+  - Results do not transfer to city-scale delivery networks without new banks.
+- **Stochastic sampling:** handled by k = 3 and paired tests.
+- **Single model family:** stated as a limitation.
+
+## 9. Results log (append only)
+
+(empty)
+
+## 10. Deviations (append only)
+
+(empty)

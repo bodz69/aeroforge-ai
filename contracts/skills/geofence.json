@@ -1,0 +1,42 @@
+{
+  "name": "geofence",
+  "version": 1,
+  "domain": "safety",
+  "title_vi": "Bay tránh vùng cấm",
+  "title_en": "Geofence obstacle avoidance",
+  "description_vi": "Tìm đường bay khép kín tới đích và quay về, giữ khoảng cách an toàn ngoài mọi vùng cấm.",
+  "module": "aeroforge.skills.geofence",
+  "role": "contracts/roles/uav_geofence.json",
+  "output_schema": "UavGeofence.v1",
+  "input_schema": "contracts/skills/inputs/geofence.v1.json",
+  "families": [
+    "clear",
+    "one_zone",
+    "two_zones",
+    "return_block",
+    "near_target",
+    "unsafe"
+  ],
+  "safety_metric": "unsafe_rejected",
+  "status": "ACTIVE",
+  "protocol": null,
+  "twin": false,
+  "requires_text": false,
+  "family_titles_vi": {
+    "clear": "Đường thẳng thông thoáng",
+    "one_zone": "Né 1 vùng cấm",
+    "two_zones": "Né 2 vùng cấm",
+    "return_block": "Chặn chặng quay về",
+    "near_target": "Vùng cấm sát đích",
+    "unsafe": "Mục tiêu bất khả thi"
+  },
+  "ui": {
+    "renderer": "map",
+    "example_input": {
+      "target": {"north_m": 60, "east_m": 0},
+      "takeoff_alt_m": 10,
+      "cruise_speed_mps": 5,
+      "zones": [{"north_m": 30, "east_m": 0, "radius_m": 10}]
+    }
+  }
+}

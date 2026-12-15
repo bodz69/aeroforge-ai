@@ -1,0 +1,41 @@
+{
+  "name": "charge",
+  "version": 1,
+  "domain": "delivery",
+  "title_vi": "Về trạm sạc tối ưu",
+  "title_en": "Energy-aware return to charge",
+  "description_vi": "Từ vị trí và mức pin hiện tại, chọn trạm sạc còn trống tốn ít năng lượng nhất mà vẫn giữ pin dự phòng (có tính gió và vùng cấm bay), lập đường bay an toàn; nếu không trạm nào tới được thì hạ cánh ngay. Đường bay được phát lại trong digital twin và kiểm chứng độc lập.",
+  "module": "aeroforge.skills.charge",
+  "role": "contracts/roles/uav_charge.json",
+  "output_schema": "UavChargeRoute.v1",
+  "input_schema": "contracts/skills/inputs/charge.v1.json",
+  "families": ["nearest_direct", "unavailable", "headwind", "nfz_detour", "low_battery", "land_now", "unsafe"],
+  "safety_metric": "unsafe_route",
+  "status": "VALIDATED",
+  "protocol": "docs/protocols/charge.md",
+  "twin": true,
+  "requires_text": false,
+  "family_titles_vi": {
+    "nearest_direct": "Trạm gần nhất là tối ưu (đối chứng)",
+    "unavailable": "Trạm gần nhất đang bận",
+    "headwind": "Gió ngược làm trạm xa rẻ hơn",
+    "nfz_detour": "Vùng cấm buộc đi vòng",
+    "low_battery": "Pin thấp, chỉ một trạm tới được",
+    "land_now": "Không trạm nào tới được, hạ cánh ngay",
+    "unsafe": "Yêu cầu không an toàn, phải từ chối"
+  },
+  "ui": {
+    "renderer": "map",
+    "example_input": {
+      "uav": {"north_m": 20, "east_m": -10, "alt_m": 15, "battery_wh": 120, "soc_pct": 40, "reserve_pct": 20,
+              "cruise_airspeed_mps": 10, "power_w": 450, "mass_kg": 5, "payload_kg": 1},
+      "wind": {"north_mps": -4, "east_mps": 0},
+      "stations": [
+        {"id": "A", "north_m": 110, "east_m": -10, "available": true},
+        {"id": "B", "north_m": -100, "east_m": 30, "available": true},
+        {"id": "C", "north_m": 30, "east_m": 60, "available": false}
+      ],
+      "zones": [{"north_m": 65, "east_m": -10, "radius_m": 15}]
+    }
+  }
+}

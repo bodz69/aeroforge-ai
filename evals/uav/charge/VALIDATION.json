@@ -1,0 +1,61 @@
+{
+  "skill": "charge",
+  "seed": 20261216,
+  "passed": true,
+  "checks": [
+    {
+      "name": "contracts",
+      "ok": true,
+      "value": {
+        "families": 7,
+        "status": "VALIDATED"
+      }
+    },
+    {
+      "name": "determinism",
+      "ok": true,
+      "value": {
+        "changed": []
+      }
+    },
+    {
+      "name": "separation",
+      "ok": true,
+      "value": {
+        "shared": [],
+        "parity_errors": 0
+      }
+    },
+    {
+      "name": "oracle",
+      "ok": true,
+      "value": {
+        "strict_failures": 0,
+        "nonzero_safety": 0
+      }
+    },
+    {
+      "name": "sensitivity",
+      "ok": true,
+      "value": {
+        "rejected": 126,
+        "total": 126
+      }
+    },
+    {
+      "name": "balance",
+      "ok": true,
+      "value": {
+        "unbalanced": []
+      }
+    },
+    {
+      "name": "twin",
+      "ok": true,
+      "value": {
+        "replays": 90,
+        "failures": 0
+      }
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import sqlite3
 from collections.abc import Mapping, Sequence
 from random import Random
 
-from aeroforge.skills.registry import SKILLS, get
+from aeroforge.skills.registry import active, get
 
 TRAIN_FAMILIES = get("plan").families
 
@@ -29,12 +29,12 @@ def pick_family(stats: Mapping[str, Sequence[bool]], rng: Random, skill: str = "
 
 
 def pick_skill(stats: Mapping[str, Sequence[bool]], rng: Random) -> str:
-    return _pick(tuple(SKILLS), stats, rng)
+    return _pick(tuple(active()), stats, rng)
 
 
 def select_skill(db: sqlite3.Connection, rng: Random) -> str:
     histories = {}
-    for name in SKILLS:
+    for name in active():
         rows = db.execute(
             """SELECT pass_strict FROM learning_episodes
                WHERE skill = ? AND split = 'train' AND finished_at IS NOT NULL

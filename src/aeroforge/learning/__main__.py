@@ -34,7 +34,7 @@ from aeroforge.learning.requests import (
     serve_next_request,
 )
 from aeroforge.ops.lifecycle import stop_on_sigterm
-from aeroforge.skills.registry import SKILLS
+from aeroforge.skills.registry import active, research_eligible
 
 DEFAULT_ROOT = Path("/opt/aeroforge/research")
 
@@ -64,8 +64,9 @@ def _mine_one(db: sqlite3.Connection, gateway: Gateway, profile: str) -> str | N
            WHERE split = 'train' AND finished_at IS NOT NULL
            ORDER BY finished_at DESC, rowid DESC LIMIT 1"""
     ).fetchone()
-    order = list(SKILLS)
-    if latest and latest[0] in SKILLS:
+    active_skills = active()
+    order = list(active_skills)
+    if latest and latest[0] in active_skills:
         order.remove(latest[0])
         order.insert(0, latest[0])
     for skill in order:
@@ -163,7 +164,7 @@ def main() -> int:
     holdout = commands.add_parser("evaluate")
     holdout.add_argument("--root", type=Path, required=True)
     holdout.add_argument("--repeats", type=int, default=1)
-    holdout.add_argument("--skill", default="plan", choices=tuple(SKILLS))
+    holdout.add_argument("--skill", default="plan", choices=tuple(research_eligible()))
     for command in (run, holdout):
         command.add_argument("--profile", default="coder_primary")
         command.add_argument("--window", type=parse_window, default="")
@@ -176,7 +177,7 @@ def main() -> int:
     run.add_argument("--once", action="store_true")
     export = commands.add_parser("export-lessons")
     export.add_argument("--out", type=Path, required=True)
-    export.add_argument("--skill", default="plan", choices=tuple(SKILLS))
+    export.add_argument("--skill", default="plan", choices=tuple(research_eligible()))
     for command in (run, holdout, export, commands.add_parser("status")):
         command.add_argument("--data-dir", type=Path, required=True)
     args = parser.parse_args()
