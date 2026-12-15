@@ -3,6 +3,8 @@
 Ảnh chụp mã nguồn tại `e5dac4e` (08/12/2026). AeroForge là modular monolith Python 3.12, với worker và các tiến trình thực thi được cô lập. Phạm vi UAV chỉ gồm mô phỏng. [ADR-002](../ADR/ADR-002.md) · [ADR-010](../ADR/ADR-010.md) · [pyproject.toml](../pyproject.toml)
 
 
+Bản mô tả chi tiết hệ thống hiện tại, đầu vào và đầu ra: [KIEN_TRUC_CHI_TIET.md](KIEN_TRUC_CHI_TIET.md).
+
 ## Ảnh tổng quan
 
 ![Kiến trúc dự án](images/01-kien-truc-du-an.png)
