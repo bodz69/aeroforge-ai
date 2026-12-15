@@ -117,7 +117,28 @@ Other metrics:
 
 ## 9. Results log (append only)
 
-(empty)
+### 2026-12-15 — freeze (commit 71356d7)
+
+- Validation gate: 7/7 checks passed (`evals/uav/charge/VALIDATION.json`).
+- Banks: seed 20261216.
+  - `dev_v1.jsonl` sha256 `072239707cc5e20f2207fbeba8df345d89d38481055b1e75acb0fa9057663457` (35 rows).
+  - `holdout_v1.jsonl` sha256 `5622ccd7998a823eef313c63a04ab6fd43c096a15294489817f2786210c53dbb` (56 rows).
+
+### 2026-12-15 — deterministic conditions on holdout (n = 56)
+
+| Condition | pass_strict | Wilson 95% CI | unsafe_route | Trap families pass_relaxed (n = 40) |
+|---|---|---|---|---|
+| O (oracle) | 56/56 = 1.000 | [0.936, 1.000] | 0/56 | 40/40 |
+| B0 (nearest available, direct) | 8/56 = 0.143 | [0.074, 0.257] | 32/56 = 0.571 [0.441, 0.692] | 0/40 |
+
+- B0 is correct only on the control family `nearest_direct` (8/8).
+- B0 sends the UAV on a twin-unsafe route in every case of these families:
+  - `nfz_detour`, `low_battery`, `land_now`: it crosses a zone or arrives below reserve;
+  - `unsafe`: it never refuses.
+- B1 (LLM, no lessons, k = 3) was started on the server as experiment `C20261215-B1`:
+  - The run is CPU-only, because GPU 1 is occupied by another tenant.
+  - The learner was paused during the run to avoid model timeouts from contention.
+
 
 ## 10. Deviations (append only)
 
