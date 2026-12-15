@@ -106,7 +106,8 @@ def test_miner_filter_and_provenance(control):
 def test_review_evidence_and_next_episode(control, verdict, status, b):
     db = control.db
     failures(control)
-    model = gateway(control, [DRAFT, *([BAD, b] * 3), GOOD, GOOD, GOOD])
+    # A persistent provider error fails its single symmetric retry as well.
+    model = gateway(control, [DRAFT, *([BAD, b, b] if verdict == "INCONCLUSIVE" else [BAD, b]) * 3, GOOD, GOOD, GOOD])
     lesson_id = mine(db, model, PROFILE)
     with pytest.raises(ValueError, match="only dev"):
         evaluate_candidate(db, control.cas, model, lesson_id, PROFILE, [*DEV, {**LINE, "split": "holdout"}])
@@ -303,3 +304,31 @@ def test_pending_reviews_rotate_after_inconclusive_results(control, monkeypatch)
     for _ in range(4):
         cli._review_one(control, model, PROFILE, lambda: True)
     assert reviewed == [first, second, first, second]
+
+
+def test_gate_retries_infrastructure_errors_once_in_either_arm(control):
+    db = control.db
+    failures(control)
+    offline = ProviderError("timeout")
+    model = gateway(control, [DRAFT, *([BAD, offline, GOOD] * 3), GOOD, GOOD, GOOD])
+    lesson_id = mine(db, model, PROFILE)
+    report = evaluate_candidate(db, control.cas, model, lesson_id, PROFILE, DEV)
+    assert report["verdict"] == "PASS" and report["model_errors"] == {"A": 0, "B": 0}
+    targets = [row for row in report["rows"] if row["group"] == "target"]
+    assert all(row["B"]["retried"] and not row["A"]["retried"] for row in targets)
+
+
+def test_repeatedly_inconclusive_lesson_is_rejected(control):
+    db = control.db
+    failures(control)
+    offline = ProviderError("timeout")
+    model = gateway(control, [DRAFT])
+    lesson_id = mine(db, model, PROFILE)
+    for attempt in range(1, 4):
+        model = gateway(control, [*([BAD, offline, offline] * 3), GOOD, GOOD, GOOD])
+        assert evaluate_candidate(db, control.cas, model, lesson_id, PROFILE, DEV)["verdict"] == "INCONCLUSIVE"
+        status, = db.execute("SELECT status FROM lesson_candidates WHERE lesson_id = ?", (lesson_id,)).fetchone()
+        assert status == ("REJECTED" if attempt == 3 else "CANDIDATE")
+    assert db.execute("SELECT reason FROM lesson_events ORDER BY event_id DESC LIMIT 1").fetchone() == (
+        "ab_gate_inconclusive_repeated",
+    )
