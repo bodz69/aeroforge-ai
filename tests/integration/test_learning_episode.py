@@ -31,7 +31,8 @@ from aeroforge.research.taskbank import sample_train
 
 
 @pytest.fixture
-def control(tmp_path):
+def control(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "gpu_delay", lambda *_: None)
     with closing(connect(tmp_path / "state.sqlite3")) as db:
         migrate(db)
         yield ControlPlane(db, TaskService(SqliteTaskRepository(db)), FileSystemCAS(tmp_path))

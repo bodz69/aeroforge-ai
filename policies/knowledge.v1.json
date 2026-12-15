@@ -3,7 +3,16 @@
     "general",
     "knowledge",
     "project",
-    "How does SQLite FTS5 search work?"
+    "How does SQLite FTS5 search work?",
+    "uav:general",
+    "uav:line",
+    "uav:l_shape",
+    "uav:square",
+    "uav:rectangle",
+    "uav:triangle",
+    "uav:pentagon",
+    "uav:point",
+    "uav:zigzag"
   ],
   "min_confidence": 0.8,
   "min_source_trust_tier": "technical preprint"

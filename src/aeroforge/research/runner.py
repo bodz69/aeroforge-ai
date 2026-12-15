@@ -67,7 +67,7 @@ def read_rows(path: Path) -> dict[Key, Row]:
     return rows
 
 
-def _observe(
+def observe(
     task: Row, repeat: int, exp_id: str, gateway: Gateway, role: RoleProfile, profile: str,
     notes: str | None, planner: Planner,
 ) -> Row:
@@ -137,7 +137,7 @@ def run(
             for repeat in range(1, repeats + 1):
                 if (task["task_id"], repeat) in done:
                     continue
-                row = _observe(task, repeat, exp_id, gateway, role, profile, notes, planner)
+                row = observe(task, repeat, exp_id, gateway, role, profile, notes, planner)
                 line = json.dumps(row, ensure_ascii=False, allow_nan=False)
                 output.write(("\n" if needs_separator else "") + line + "\n")
                 needs_separator = False
