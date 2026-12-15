@@ -157,6 +157,39 @@ against PX4 SITL:
   threat to validity.
 - Battery drain is not calibrated, because SITL's battery simulator is linear in time.
 
+#### Calibration procedure
+
+Run in the server checkout with the project environment active and the usual UAV worker
+configured for the same data directory. Keep all three files together.
+
+```sh
+DATA=${AEROFORGE_DATA_DIR:-/opt/aeroforge/data}
+python -m aeroforge.twin.calibration plan --seed 73 --n 24 --out cases.jsonl
+python -m aeroforge.twin.calibration submit --cases cases.jsonl --data-dir "$DATA" --out flights.jsonl
+# Wait for the worker to finish every task before comparing.
+python -m aeroforge.twin.calibration compare --cases cases.jsonl --flights flights.jsonl --data-dir "$DATA" --out report.json
+```
+
+`submit` only queues experiments. The worker plans and admits each goal as usual. Check
+`excluded` for failed flights or admitted inputs that differ from the case. For offline
+comparison, replace each task mapping with e.g.
+`{"case_id":"cal-73-000000","telemetry_csv":"flight.csv"}` and omit `--data-dir`.
+CSV paths are relative to the manifest. Check the route yourself for external logs.
+
+Assume calm air and instantaneous cruise speed changes. Based on the recorded
+`smoke-002` flight, model takeoff at 1 m/s, then after the last waypoint climb at
+3 m/s to 30 m and return at 5 m/s. The twin descends at 1 m/s over home. These
+are approximations. The runner delegates RTL to PX4. In the common 1 Hz CSV, time
+from TAKEOFF to LANDED, start cruise within 0.5 m of target altitude and estimate
+waypoint times by ordered closest 3-D approach. Measure horizontal RTL from within
+0.5 m of peak altitude to home tolerance. Report horizontal reach and distance to
+each active segment. Sampling can miss the runner's 1.5 m acceptance event.
+
+Timing errors are twin minus PX4, relative to PX4. Bootstrap whole cases 2,000 times
+for 95% intervals on leg errors (including RTL) and per-flight cross-track RMS.
+Fit a nonnegative median delay per outbound leg on half the shuffled cases and
+compare baseline and corrected errors on the rest. Battery is excluded throughout.
+
 ## 6. Delivery domain
 
 ### 6.1 Skill `charge`: energy-aware return to the best charging station
