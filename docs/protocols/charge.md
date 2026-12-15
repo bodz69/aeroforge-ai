@@ -140,6 +140,30 @@ Other metrics:
   - The learner was paused during the run to avoid model timeouts from contention.
 
 
+### 2026-12-15 — twin fidelity vs PX4 SITL (U7-T3, commit eb89e7e)
+
+- Data: 32 completed PASS flights from the server history. 29 were comparable (93 horizontal legs). 3 were excluded
+  because their telemetry lacked an RTL or LANDED phase.
+  - Report: `/opt/aeroforge/research/twin-calibration/hist_report.json`.
+  - Bootstrap over cases, 2000 replicates.
+- Track fidelity is good: cross-track RMS mean 0.22 m [0.16, 0.28].
+- Timing is biased: the twin underestimates leg time.
+  - Median leg-time error is −40% [−50, −33] (twin minus PX4, over PX4).
+  - Legs where the twin predicts ≥ 8 s show a median error of −11% (10 legs).
+  - The error is mostly a constant lag per leg (acceleration/deceleration). The twin assumes instantaneous speed
+    changes.
+- Held-out correction: add 2.68 s per outbound leg, fitted on 14 flights and evaluated on 15 others.
+  - Leg-time MAE: 2.28 → 1.00 s.
+  - MAPE: 32.6 → 17.3%.
+- Consequence for this study:
+  - The benchmark is internally consistent, because grading happens in the same twin.
+  - Absolute energy estimates would be optimistic on PX4 by roughly 10% for typical charge legs (10–20 s), which is
+    larger than the 5% feasibility margin.
+  - Claims are therefore limited to decisions *within the twin*.
+  - A twin v2 with the calibrated lag term requires new banks (`*_v2`). The frozen v1 banks and this protocol are not
+    changed.
+- Battery drain is not calibrated, because SITL battery discharge is linear in time.
+
 ## 10. Deviations (append only)
 
 (empty)

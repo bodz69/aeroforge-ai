@@ -381,7 +381,10 @@ def _compare_files(cases: dict[str, Row], path: Path, data_dir: Path | None) -> 
             try:
                 results.append({**case, **flight, **compare(case, data)})
             except ValueError as exc:
-                raise ValueError(f"{key}: {exc}") from exc
+                if "flight_task_id" not in flight:
+                    raise ValueError(f"{key}: {exc}") from exc
+                # Recorded server flights may predate the current telemetry; list them instead of aborting the study.
+                excluded.append({**flight, "reason": f"telemetry not comparable: {exc}"})
     if not results:
         raise ValueError(f"No comparable flights: {excluded}")
     return {**report(results), "excluded": excluded}
