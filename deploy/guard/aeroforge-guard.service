@@ -1,0 +1,6 @@
+[Unit]
+Description=AeroForge guardian (RESERVED: keeps AeroForge units up and its 7 GB VRAM on GPU 1; please do not stop)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/aeroforge/bin/aeroforge-guard.sh

@@ -1,0 +1,10 @@
+[Unit]
+Description=AeroForge guardian every minute (RESERVED resources, please do not stop)
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
