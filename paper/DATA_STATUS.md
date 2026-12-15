@@ -26,3 +26,11 @@ comment next to it (e.g. `<!-- D2 -->`). Everything PENDING stays as a placehold
   baseline. Write the protocol this way.
 - Sampling uses Ollama model defaults (non-zero temperature), so a single run is stochastic; this is why k=3.
 - Target journal: Engineering Applications of Artificial Intelligence (Elsevier). Main text ≤ 9,000 words.
+- 2026-12-15 23:59. A/B gate change (commit 8d9b956), applied before any D7 lesson was promoted:
+  - A model call that fails for infrastructure reasons (timeout or provider error) is retried once. The rule applies
+    to both arms alike, and every retry is recorded per row.
+  - A lesson whose gate is INCONCLUSIVE 3 times is rejected.
+  - The rule of zero unresolved model errors is unchanged.
+  - Reason: on CPU, at least one timeout occurred in nearly every 42-call gate, so every gate was INCONCLUSIVE and
+    the same candidate was re-gated indefinitely.
+  - Section 5.3 must describe the retry rule.
