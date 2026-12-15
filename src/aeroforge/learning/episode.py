@@ -15,6 +15,7 @@ from aeroforge.domain.task import ALLOWED_TRANSITIONS, TaskState
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db import write_transaction
 from aeroforge.learning.curriculum import TRAIN_FAMILIES, pick_family
+from aeroforge.learning.progress import Progress
 from aeroforge.research.grader import grade
 from aeroforge.research.taskbank import Row, sample_train
 
@@ -37,22 +38,8 @@ def run_episode(
     episode_id = uuid4().hex
     notes, digest = lessons_block(validated_uav_lessons(db))
     store.insert_episode(db, episode_id, task, digest)
-    stages = store.new_stages()
-
-    def progress(stage: str, status: str = "active", detail: str | None = None) -> None:
-        for item in stages.values():
-            if item.status == "active":
-                item.status = "done"
-        current = stages[stage]
-        if status == "active" or current.at is None:
-            current.at = store.now()
-        current.status = status
-        current.detail = detail
-        store.set_status(
-            db, "LEARNING", ref=episode_id, kind=TaskKind.UAV_EXPERIMENT, family=family,
-            goal=goal, stage=stage, stages=stages,
-        )
-
+    progress = Progress(db, "LEARNING", episode_id, family, goal)
+    stages = progress.stages
     progress("goal", detail=goal)
     role = RoleProfiles.load().entries[TaskKind.UAV_EXPERIMENT]
     try:

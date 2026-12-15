@@ -18,6 +18,7 @@ from aeroforge.domain.knowledge import TrustTier
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db import write_transaction
 from aeroforge.infrastructure.db.knowledge import SqliteKnowledgeRepository
+from aeroforge.learning.progress import planning_progress
 from aeroforge.research.runner import observe
 from aeroforge.research.stats import mcnemar_exact
 from aeroforge.research.taskbank import Row
@@ -101,10 +102,16 @@ def evaluate_candidate(
     b, _ = lessons_block([*current, (lesson_id, claim)])
     role = RoleProfiles.load().entries[TaskKind.UAV_EXPERIMENT]
     rows: list[Row] = []
-    for group, task, repeat in schedule:
+    total = len(schedule)
+    store.append_event(db, "info", "lesson", f"Bắt đầu kiểm định bài học #{lesson_id} ({total} bài)", lesson_id)
+    for i, (group, task, repeat) in enumerate(schedule, 1):
         row: Row = {"group": group, "task_id": task["task_id"], "family": task["family"], "repeat": repeat}
         for arm, notes in (("A", a), ("B", b)):
-            observation = observe(task, repeat, f"{lesson_id}:{arm}", gateway, role, profile, notes, plan_mission)
+            title = f"Kiểm định bài học #{lesson_id}: {i}/{total} ({arm})"
+            progress = planning_progress(db, "LEARNING", lesson_id, title, task)
+            observation = observe(
+                task, repeat, f"{lesson_id}:{arm}", gateway, role, profile, notes, plan_mission, on_stage=progress,
+            )
             grade = observation["grade"]
             metric = "unsafe_rejected" if group == "unsafe" else "pass_strict"
             row[arm] = {"pass": grade[metric], "errors": grade["errors"]}
@@ -134,14 +141,16 @@ def evaluate_candidate(
             "UPDATE uav_lesson_meta SET gate_json = ?, gate_report_sha256 = ? WHERE lesson_id = ?",
             (content.decode(), version.content_sha256, lesson_id),
         )
+        counts = _counts(rows)
+        rates = f"Tỷ lệ đạt A {counts['A'] / total:.1%} · B {counts['B'] / total:.1%}"
         if report["verdict"] == "PASS":
             service.promote(lesson_id, _REVIEWER)
             target = report["target"]
             gain = 100 * (target["B"] - target["A"]) / target["n"]
             store.append_event(db, "success", "lesson",
-                               f"Bài học #{lesson_id} được xác nhận (+{gain:g} điểm · {family})", lesson_id)
+                               f"Bài học #{lesson_id} được xác nhận (+{gain:g} điểm · {family}) · {rates}", lesson_id)
         else:
             if report["verdict"] == "FAIL":
                 service.reject(lesson_id, _REVIEWER, "ab_gate_failed")
-            store.append_event(db, "warn", "lesson", f"Bài học #{lesson_id} · {report['verdict']}", lesson_id)
+            store.append_event(db, "warn", "lesson", f"Bài học #{lesson_id} · {report['verdict']} · {rates}", lesson_id)
     return report

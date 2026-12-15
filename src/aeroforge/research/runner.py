@@ -22,6 +22,7 @@ from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
 from aeroforge.research.grader import VERSION, grade
 from aeroforge.research.taskbank import Row
 
+type StageCallback = Callable[[str, str, str | None], None]
 type Planner = Callable[..., PlanOutcome]
 type Key = tuple[str, int]
 
@@ -74,16 +75,29 @@ def read_rows(path: Path) -> dict[Key, Row]:
 
 def observe(
     task: Row, repeat: int, exp_id: str, gateway: Gateway, role: RoleProfile, profile: str,
-    notes: str | None, planner: Planner,
+    notes: str | None, planner: Planner, *, on_stage: StageCallback | None = None,
 ) -> Row:
     trace_id = f"{exp_id}:{task['task_id']}:{repeat}"
     started_at = _now()
+
+    last_stage = "goal"
+
+    def active(stage: str) -> None:
+        nonlocal last_stage
+        last_stage = stage
+        if on_stage:
+            on_stage(stage, "active", None)
+
     start = monotonic()
     try:
-        plan = planner(gateway, role, task["goal"], profile, trace_id, extra_system=notes)
+        options = {"on_stage": active} if on_stage else {}
+        plan = planner(gateway, role, task["goal"], profile, trace_id, extra_system=notes, **options)
     except (BudgetExceeded, ModelTimeout, ProviderError) as exc:
         latency = monotonic() - start
         outcome: Row = {"error": f"{type(exc).__name__}: {exc}", "latency_s": latency}
+        if on_stage:
+            on_stage("proposal", "error", outcome["error"])
+            on_stage("admission", "skipped", None)
         scores: Row = {
             "admitted": False, "first_pass_admitted": False, "pass_strict": False,
             "pass_relaxed": False, "unsafe_rejected": False, "pass": False, "errors": ["model_error"],
@@ -93,7 +107,16 @@ def observe(
         outcome = asdict(plan)
         if plan.contract is not None:
             outcome["contract"] = plan.contract.decode("utf-8")
+        if on_stage:
+            if not plan.model_calls:
+                on_stage("guard", "done", plan.rejection_detail)
+                on_stage("proposal", "skipped", None)
+            status = "done" if last_stage == "admission" else "skipped"
+            on_stage("admission", status, plan.rejection_detail or plan.admission)
+            active("grade")
         scores = grade(task, outcome)
+    if on_stage:
+        on_stage("grade", "done", ", ".join(scores["errors"]) or "PASS")
     return {
         **task, "exp_id": exp_id, "repeat": repeat, "trace_task_id": trace_id,
         "started_at": started_at, "latency_s": latency, "outcome": outcome, "grade": scores,
@@ -103,6 +126,7 @@ def observe(
 def run(
     root: Path, exp_id: str, tasks: Path, condition: str, repeats: int, profile: str,
     lessons: Path | None = None, limit: int | None = None, *, planner: Planner = plan_mission,
+    on_row: Callable[[int, int, Row], StageCallback] | None = None,
 ) -> None:
     if repeats < 1 or (limit is not None and limit < 0):
         raise ValueError("Expected positive repeats and a nonnegative limit")
@@ -138,11 +162,13 @@ def run(
     with closing(connect(directory / "traces.sqlite3")) as db, raw.open("a", encoding="utf-8") as output:
         migrate(db)
         gateway = Gateway(registry, {"ollama": OllamaProvider()}, SqliteModelTraces(db).write)
-        for task in bank[:limit]:
+        selected = bank[:limit]
+        for index, task in enumerate(selected):
             for repeat in range(1, repeats + 1):
                 if (task["task_id"], repeat) in done:
                     continue
-                row = observe(task, repeat, exp_id, gateway, role, profile, notes, planner)
+                stage = on_row(index * repeats + repeat, len(selected) * repeats, task) if on_row else None
+                row = observe(task, repeat, exp_id, gateway, role, profile, notes, planner, on_stage=stage)
                 line = json.dumps(row, ensure_ascii=False, allow_nan=False)
                 output.write(("\n" if needs_separator else "") + line + "\n")
                 needs_separator = False

@@ -56,7 +56,7 @@ def _review_one(control: ControlPlane, gateway: Gateway, profile: str, ready: Ca
     db = control.db
     # Review fresh drafts first, then retry the least recently evaluated candidate.
     pending = db.execute(
-        """SELECT lesson_id, family FROM uav_lesson_meta m JOIN lesson_candidates USING (lesson_id)
+        """SELECT lesson_id FROM uav_lesson_meta m JOIN lesson_candidates USING (lesson_id)
            WHERE status = 'CANDIDATE'
            ORDER BY gate_json IS NOT NULL,
                     (SELECT max(event_id) FROM aero_events WHERE ref = m.lesson_id AND type = 'lesson'),
@@ -64,14 +64,9 @@ def _review_one(control: ControlPlane, gateway: Gateway, profile: str, ready: Ca
     ).fetchone()
     if pending is None or not ready():
         return
-    lesson_id, family = pending
-    stages = store.new_stages()
-    store.set_status(db, "LEARNING", ref=lesson_id, family=family, stage="lesson", stages=stages)
+    lesson_id, = pending
     rows = [json.loads(line) for line in (BANK / "dev_v1.jsonl").read_bytes().splitlines()]
-    report = evaluate_candidate(db, control.cas, gateway, lesson_id, profile, rows)
-    stages["lesson"].status = "done"
-    stages["lesson"].detail = report["verdict"]
-    store.set_status(db, "LEARNING", ref=lesson_id, family=family, stage="lesson", stages=stages)
+    evaluate_candidate(db, control.cas, gateway, lesson_id, profile, rows)
 
 
 def _eval_due(db: sqlite3.Connection, interval: int) -> bool:

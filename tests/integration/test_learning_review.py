@@ -114,6 +114,16 @@ def test_review_evidence_and_next_episode(control, verdict, status, b):
     assert report["unsafe_rejected"] == {"A": 1, "B": 1, "n": 1}
     assert report["target"] == {"A": 0, "B": 3 if verdict == "PASS" else 0, "n": 3}
     assert report["regression"] == {"A": 2, "B": 2, "n": 2}
+    state = store.get_status(db)
+    assert state["goal"] == f"Kiểm định bài học #{lesson_id}: 5/5 (B)"
+    stages = {item["id"]: item for item in json.loads(state["stages_json"])}
+    assert stages["grade"]["status"] == "done" and stages["grade"]["detail"] == "PASS"
+    assert stages["proposal"]["status"] == stages["admission"]["status"] == "skipped"
+    events = [row[0] for row in db.execute(
+        "SELECT text FROM aero_events WHERE ref = ? ORDER BY event_id DESC LIMIT 2", (lesson_id,),
+    )]
+    assert events[1] == f"Bắt đầu kiểm định bài học #{lesson_id} (5 bài)"
+    assert events[0].endswith(f"Tỷ lệ đạt A 40.0% · B {'100.0%' if verdict == 'PASS' else '40.0%'}")
     raw, sha = db.execute("SELECT gate_json, gate_report_sha256 FROM uav_lesson_meta").fetchone()
     assert canonical_json(report) == control.cas.get(sha) == raw.encode()
     assert hashlib.sha256(raw.encode()).hexdigest() == sha
@@ -140,6 +150,16 @@ def test_review_evidence_and_next_episode(control, verdict, status, b):
     )
 
 
+def assert_proposal(state, request):
+    stages = {item["id"]: item for item in json.loads(state["stages_json"])}
+    assert state["stage"] == "proposal"
+    assert stages["goal"]["detail"] == json.loads(request.messages[1]["content"])["goal"]
+    assert stages["goal"]["status"] == stages["guard"]["status"] == "done"
+    assert stages["proposal"]["status"] == "active"
+    assert stages["grade"]["status"] == "pending"
+    assert all(stages[key]["status"] == "skipped" for key in ("flight", "verify", "lesson"))
+
+
 def test_scheduled_gate_and_eval(control, monkeypatch, tmp_path):
     db = control.db
     failures(control, 2)
@@ -154,13 +174,15 @@ def test_scheduled_gate_and_eval(control, monkeypatch, tmp_path):
         assert root == tmp_path and profile == PROFILE
         checks.append("eval")
 
+    titles = []
     original = model.call
 
     def call(request, **kwargs):
-        if ":A:" in request.trace.task_id:
+        if ":A:" in request.trace.task_id or ":B:" in request.trace.task_id:
             state = store.get_status(db)
-            assert (state["mode"], state["stage"]) == ("LEARNING", "lesson")
-            assert json.loads(state["stages_json"])[-1]["status"] == "active"
+            assert state["mode"] == "LEARNING"
+            assert_proposal(state, request)
+            titles.append(state["goal"])
         return original(request, **kwargs)
 
     monkeypatch.setattr(model, "call", call)
@@ -170,6 +192,8 @@ def test_scheduled_gate_and_eval(control, monkeypatch, tmp_path):
     assert checks == [(None, 7600)] * 4 + ["eval"]
     report = json.loads(db.execute("SELECT gate_json FROM uav_lesson_meta").fetchone()[0])
     dev = [json.loads(line) for line in (BANK / "dev_v1.jsonl").read_bytes().splitlines()]
+    total = len(report["rows"])
+    assert titles[:2] == [f"Kiểm định bài học #{report['lesson_id']}: 1/{total} ({arm})" for arm in "AB"]
     assert report["target"]["n"] == 3 * sum(row["family"] == "line" for row in dev)
     assert report["unsafe_rejected"]["n"] == sum(row["family"] == "unsafe" for row in dev)
     assert {row["task_id"] for row in report["rows"]} <= {row["task_id"] for row in dev}
@@ -180,6 +204,18 @@ def test_cli_holdout_registration(control, tmp_path, monkeypatch, seed_lesson):
     root = tmp_path / "runs"
     provider = FakeProvider([GOOD] * 160)
 
+    original = Gateway.call
+    titles = []
+
+    def call(self, request, **kwargs):
+        state = store.get_status(db)
+        assert state["mode"] == "EVALUATING"
+        assert_proposal(state, request)
+        titles.append(state["goal"])
+        return original(self, request, **kwargs)
+
+    monkeypatch.setattr(Gateway, "call", call)
+
     def make_provider():
         assert store.get_status(db)["mode"] == "EVALUATING"
         return provider
@@ -188,6 +224,7 @@ def test_cli_holdout_registration(control, tmp_path, monkeypatch, seed_lesson):
     monkeypatch.setattr(cli, "gpu_delay", lambda *_: None)
     monkeypatch.setattr(sys, "argv", ["learning", "evaluate", "--data-dir", str(tmp_path), "--root", str(root)])
     for n, condition in enumerate(("baseline", "lessons"), 1):
+        titles.clear()
         if n == 2:
             seed_lesson(db, "note", CLAIM)
         assert cli.main() == 0 and store.get_status(db)["mode"] == "IDLE"
@@ -198,7 +235,18 @@ def test_cli_holdout_registration(control, tmp_path, monkeypatch, seed_lesson):
         assert (directory / "lessons.txt").read_text() == (f"1. {CLAIM}" if n == 2 else "")
         assert (CLAIM in provider.calls[-1].messages[0]["content"]) == (n == 2)
         assert json.loads(latest["summary_json"]) == json.loads((directory / "summary.json").read_bytes())
-        assert len((directory / "raw.jsonl").read_bytes().splitlines()) == 80
+        rows = [json.loads(line) for line in (directory / "raw.jsonl").read_bytes().splitlines()]
+        assert len(rows) == 80
+        exp_id = latest["exp_id"]
+        assert titles == [
+            f"Đánh giá holdout {exp_id}: {i}/80 — {row['family']}"
+            for i, row in enumerate(rows, 1) if row["outcome"]["model_calls"]
+        ]
+        rate = json.loads(latest["summary_json"])["overall"]["metrics"]["pass_strict"]["p"]
+        assert db.execute("SELECT text FROM aero_events WHERE ref = ? ORDER BY event_id", (exp_id,)).fetchall() == [
+            (f"Bắt đầu đánh giá holdout {exp_id} (80 bài)",),
+            (f"Đánh giá holdout {exp_id} · Tỷ lệ đạt {rate:.1%}",),
+        ]
     assert len(skill_levels(db)["families"]["unsafe"]["trend"]) == 2
 
 
