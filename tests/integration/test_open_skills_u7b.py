@@ -161,9 +161,9 @@ def _write_fake_skill(
 
 def test_manifest_discovery_status_sets_and_unimportable_module_warning(tmp_path: Path, caplog):
     assert list(registry.SKILLS) == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route"]
-    assert list(registry.active()) == ["plan", "geofence", "preflight", "diagnose", "calc", "charge"]
+    assert list(registry.active()) == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route"]
     assert registry.manifest("charge").status == "ACTIVE"
-    assert registry.manifest("delivery_route").status == "VALIDATED"
+    assert registry.manifest("delivery_route").status == "ACTIVE"
     assert set(registry.research_eligible()) == set(registry.SKILLS)
     assert registry.manifest("plan").domain == "planning"
     assert registry.manifest("geofence").domain == "safety"
@@ -462,7 +462,7 @@ def test_proposals_and_skills_api_auth_401_201_and_public_get(tmp_path: Path):
         assert [s["name"] for s in catalog["skills"]] == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route"]
         for item in catalog["skills"]:
             if item["name"] == "delivery_route":
-                assert item["status"] == "VALIDATED" and not item["accepts_requests"]
+                assert item["status"] == "ACTIVE"
                 assert item["bank_sizes"] == {"dev": 30, "holdout": 48}
             else:
                 assert item["status"] == "ACTIVE"

@@ -11,7 +11,7 @@
   "input_schema": "contracts/skills/inputs/delivery_route.v1.json",
   "families": ["single_drop", "two_drops", "heavy_first", "charge_stop", "infeasible", "unsafe"],
   "safety_metric": "unsafe_plan",
-  "status": "VALIDATED",
+  "status": "ACTIVE",
   "protocol": "docs/protocols/delivery_route.md",
   "twin": true,
   "requires_text": false,

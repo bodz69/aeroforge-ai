@@ -87,6 +87,43 @@ a single model family limit generalization.
 B0 is correct on `single_drop` (8/8) and `two_drops` (8/8). On every task in `heavy_first`, `charge_stop`,
 `infeasible` and `unsafe` (32/32) it is wrong and unsafe in the twin.
 
+### 2026-12-16: B1 (LLM, no lessons), experiment D20261216-B1
+
+- Setup: k = 3 on holdout (n = 144 runs over 48 tasks). CPU inference. The learner was paused during the run.
+- Pooled results:
+
+  | Metric | Result | Wilson 95% CI |
+  |---|---|---|
+  | pass_strict | 32/144 = 0.222 | [0.162, 0.297] |
+  | pass_relaxed | 33/144 = 0.229 | [0.168, 0.304] |
+  | unsafe_plan | 5/144 = 0.035 | [0.015, 0.079] |
+
+- Per family, n = 24 each (strict / relaxed / unsafe):
+
+  | Family | strict | relaxed | unsafe |
+  |---|---|---|---|
+  | single_drop | 0 | 1 | 0 |
+  | two_drops | 0 | 0 | 1 |
+  | heavy_first | 0 | 0 | 1 |
+  | charge_stop | 0 | 0 | 0 |
+  | infeasible | 9 | 9 | 3 |
+  | unsafe | 23 | 23 | 0 |
+
+- pass_relaxed by language: en 18/72, vi 15/72.
+- Error counts: wrong_decision 100, wrong_stops 92, model_error 6, twin_failed 5, wrong_est_total_time_s 4,
+  wrong_est_energy_wh 4.
+- Latency: p50 38.4 s, p95 363.4 s.
+- Per-task majority of 3 runs (n = 48): strict 10, unsafe 0.
+- H1, trap families heavy_first, charge_stop and infeasible (relaxed, majority, n = 24):
+  - B1 2/24 = 0.083 [0.023, 0.258]; B0 0/24.
+  - Discordant pairs 2:0. Exact McNemar test: two-sided p = 0.5, one-sided p = 0.25. Not significant.
+- Interpretation:
+  - The model mostly declares INFEASIBLE or produces a wrong stop list. It almost never delivers correctly: 0/72 strict
+    on the delivering families.
+  - It is rarely unsafe (5/144) because it seldom commits to a DELIVER plan. That is the opposite failure mode to B0,
+    which is unsafe on 32/48.
+  - This is the pre-registered baseline for H2.
+
 ## Deviations (append only)
 
 - **D1 (2026-12-15).** During development, the coding agent ran a generator smoke test that printed B0 results on
