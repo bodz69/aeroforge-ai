@@ -140,10 +140,12 @@ def run_loop(
                 delay = seconds_to_midnight()
             elif not eval_due and ready():
                 scores = run_episode(control, gateway, rng, profile=profile, flight_every=flight_every)
-                if "model_error" in scores["errors"]:
+                outage = "model_error" in scores["errors"]
+                if outage:
                     delay = 60
                 eval_due = _eval_due(db, eval_every)
-                if ready():
+                # During a model outage mining and gating would only fail as well.
+                if not outage and ready():
                     _mine_one(db, gateway, profile)
                     _review_one(control, gateway, profile, ready)
             if eval_due and not has_queued_request(db) and ready():

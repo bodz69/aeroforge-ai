@@ -133,9 +133,11 @@ def episode_count(db: sqlite3.Connection, skill: str | None = None) -> int:
 
 
 def daily_episode_count(db: sqlite3.Connection) -> int:
+    """Practice episodes today. Model outages (model_error) do not consume the daily budget."""
     return int(db.execute(
         """SELECT count(*) FROM learning_episodes WHERE split = 'train'
-           AND date(started_at, 'localtime') = date('now', 'localtime')"""
+           AND date(started_at, 'localtime') = date('now', 'localtime')
+           AND coalesce(error_labels_json, '[]') NOT LIKE '%"model_error"%'"""
     ).fetchone()[0])
 
 

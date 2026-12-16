@@ -277,3 +277,12 @@ def test_eval_registry_updates_existing_run(control):
         store.register_eval_run(control.db, "base", "dev", "notes", "/eval", {"n": n})
     run, = store.list_eval_runs(control.db)
     assert run["exp_id"] == "base" and json.loads(run["summary_json"]) == {"n": 2}
+
+
+def test_model_outage_does_not_consume_daily_budget(control, line):
+    db = control.db
+    store.insert_episode(db, "outage", {**line, "split": "train"}, None)
+    store.finish_episode(db, "outage", {}, {"pass_strict": False, "pass_relaxed": False, "errors": ["model_error"]})
+    store.insert_episode(db, "real", {**line, "split": "train"}, None)
+    store.finish_episode(db, "real", {}, {"pass_strict": False, "pass_relaxed": False, "errors": ["axes_swapped"]})
+    assert store.daily_episode_count(db) == 1
