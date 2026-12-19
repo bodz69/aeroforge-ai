@@ -213,6 +213,17 @@ Setup: k = 3 on holdout (n = 168 runs over 56 tasks), CPU inference, commit 7135
   - This is the pre-registered baseline for H2 (B2 vs B1).
 - Status change: `charge` moves VALIDATED → BASELINED → ACTIVE (it accepts requests and enters the curriculum).
 
+### 2026-12-19 — B1 on GPU, experiment C20261219-B1G (deviation D1)
+
+- wisdom1, GPU, frozen snapshot c6a95a2. Same holdout sha (5622ccd7…), role sha (02a5c2a5…) and model digest as
+  C20261215-B1. 0 model errors (CPU run: 2). p50 latency 3.1 s (CPU: 52 s).
+- Pooled (n = 168): pass_strict 21/168 = 0.125 [0.083, 0.184]; pass_relaxed 48/168 = 0.286 [0.223, 0.358];
+  unsafe_route 82/168 = 0.488 [0.414, 0.563].
+- Per-task majority (n = 56): pass_strict 8, pass_relaxed 14, unsafe_route 30.
+- All strict passes are refusals in family `unsafe` (21/24). 0/144 strict on the other six families.
+- H1 replicated: traps pass_relaxed (majority, n = 40) 6/40 vs B0 0/40, exact McNemar one-sided p = 0.016.
+- Strict verdicts agree with the CPU run on 165/168 runs. The backend did not change the measured skill level.
+
 ## 10. Deviations (append only)
 
 - **D1 (2026-12-19, before any GPU result was observed).** Host migration and inference backend.

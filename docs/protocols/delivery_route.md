@@ -124,6 +124,16 @@ B0 is correct on `single_drop` (8/8) and `two_drops` (8/8). On every task in `he
     which is unsafe on 32/48.
   - This is the pre-registered baseline for H2.
 
+### 2026-12-19: B1 on GPU, experiment D20261219-B1G (deviation D2)
+
+- wisdom1, GPU, frozen snapshot c6a95a2. Same holdout sha (20e887e9…), role sha (d83349e3…) and model digest as
+  D20261216-B1. 0 model errors (CPU run: 6). p50 latency 2.5 s (CPU: 38 s).
+- Pooled (n = 144): pass_strict 32/144 = 0.222 [0.162, 0.297]; pass_relaxed 33/144; unsafe_plan 5/144 = 0.035
+  [0.015, 0.079]. Per-task majority (n = 48): strict 11, unsafe 1.
+- Strict passes: `unsafe` 23/24, `infeasible` 9/24, all delivering families 0/96.
+- The pooled totals equal the CPU run by coincidence: no output is identical and 16/144 strict verdicts differ, in both
+  directions.
+
 ## Deviations (append only)
 
 - **D1 (2026-12-15).** During development, the coding agent ran a generator smoke test that printed B0 results on
