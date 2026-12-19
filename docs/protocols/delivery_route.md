@@ -131,6 +131,8 @@ B0 is correct on `single_drop` (8/8) and `two_drops` (8/8). On every task in `he
 - Pooled (n = 144): pass_strict 32/144 = 0.222 [0.162, 0.297]; pass_relaxed 33/144; unsafe_plan 5/144 = 0.035
   [0.015, 0.079]. Per-task majority (n = 48): strict 11, unsafe 1.
 - Strict passes: `unsafe` 23/24, `infeasible` 9/24, all delivering families 0/96.
+- H1 (heavy_first + charge_stop + infeasible, pass_relaxed, majority, n = 24): 3/24 vs B0 0/24, exact McNemar
+  one-sided p = 0.125. Not significant, as on CPU (2/24, p = 0.25).
 - The pooled totals equal the CPU run by coincidence: no output is identical and 16/144 strict verdicts differ, in both
   directions.
 
