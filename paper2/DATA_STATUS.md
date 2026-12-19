@@ -30,3 +30,7 @@ comment next to it (`<!-- E3 -->`). Anything PENDING stays a placeholder `[[PEND
 - 2026-12-19. Host migration: E5 and E8 ran on CPU. B1 is re-run on the GPU (E5b, E8b). B2 (E9) runs on the GPU from the
   same frozen snapshot, paired back-to-back with one more GPU B1 run; that pair is the primary H2 test. E5/E8 stay
   VALID as CPU pilots. E10 must name both hosts (see paper/DATA_STATUS.md, decision 2026-12-19).
+- 2026-12-19, before any B2/D8 data: the learning window closes at 2026-12-21T13:30+07:00 (48 h on the GPU host), or
+  earlier once charge and delivery_route each have ≥ 3 validated lessons. Then, per skill with lessons: frozen lesson file +
+  B1 and B2 (D6b-2/D8 for plan) back-to-back, k = 3, snapshot c6a95a2, experiments L20261221-<skill>-B1/-B2. A skill with
+  no validated lesson is a null result (no lessons promoted).

@@ -154,3 +154,11 @@ B0 is correct on `single_drop` (8/8) and `two_drops` (8/8). On every task in `he
   - The learning window of the stopping rule ("3 promoted lessons or 48 hours") is counted on the new host. It starts
     when the learner resumes after the GPU baselines. Reason: from 2026-12-16 14:41 to 2026-12-19 the old host's
     model server was stopped by another user, so no learning took place in that interval.
+- **D2 addendum (2026-12-19, before any B2 data).** Execution of the stopping rule and of B2.
+  - The learning window closes at 2026-12-21T13:30+07:00, which is 48 h after the learner resumed on the new host. It
+    closes earlier if `charge` and `delivery_route` each have ≥ 3 validated lessons.
+  - At closing, the validated lessons of each skill are frozen to a file, and its sha256 is logged.
+  - For every skill that has lessons, B1 and then B2 run back-to-back (k = 3 each) from snapshot c6a95a2 (chain
+    `b2_chain.sh`, experiments `L20261221-<skill>-B1` and `-B2`).
+  - A skill without validated lessons is reported as "no lessons promoted" and has no B2 run. That is a null learning
+    result, not a missing value.

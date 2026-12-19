@@ -46,3 +46,7 @@ comment next to it (e.g. `<!-- D2 -->`). Everything PENDING stays as a placehold
   - The 10 learner holdout runs H20261217-1 … H20261219-2 were taken while another user had stopped the model server
     (every row model_error). They are INVALID (row D14). Rule from now on: a holdout run with more than 10% model
     errors is invalid, is shown as invalid on the dashboard, and is repeated.
+- 2026-12-19, before any B2/D8 data: the learning window closes at 2026-12-21T13:30+07:00 (48 h on the GPU host), or
+  earlier once charge and delivery_route each have ≥ 3 validated lessons. Then, per skill with lessons: frozen lesson file +
+  B1 and B2 (D6b-2/D8 for plan) back-to-back, k = 3, snapshot c6a95a2, experiments L20261221-<skill>-B1/-B2. A skill with
+  no validated lesson is a null result (no lessons promoted).
