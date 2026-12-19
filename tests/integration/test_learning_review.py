@@ -8,6 +8,7 @@ from threading import Event
 
 import pytest
 
+from aeroforge.api.aero import _research
 from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import ModelRegistry
@@ -175,6 +176,7 @@ def test_scheduled_gate_and_eval(control, monkeypatch, tmp_path):
     def evaluate(db, root, profile, skill="plan"):
         assert root == tmp_path and profile == PROFILE and skill == "plan"
         checks.append("eval")
+        return "H1", True
 
     titles = []
     original = model.call
@@ -250,6 +252,47 @@ def test_cli_holdout_registration(control, tmp_path, monkeypatch, seed_lesson):
             (f"Đánh giá holdout {exp_id} · Tỷ lệ đạt {rate:.1%}",),
         ]
     assert len(skill_levels(db)["families"]["unsafe"]["trend"]) == 2
+
+
+def test_invalid_holdout_keeps_evidence_and_warns(control, tmp_path, monkeypatch):
+    db = control.db
+    monkeypatch.setattr(runner, "OllamaProvider", lambda: FakeProvider([ProviderError("offline")] * 80))
+    exp_id, valid = cli.evaluate(db, tmp_path)
+    assert not valid
+    summary = json.loads((tmp_path / exp_id / "summary.json").read_bytes())
+    assert json.loads(store.list_eval_runs(db)[0]["summary_json"]) == summary
+    events = db.execute("SELECT level, text FROM aero_events WHERE ref = ? AND level != 'info'", (exp_id,)).fetchall()
+    errors = summary["overall"]["errors"]["model_error"]
+    assert len(events) == 1 and events[0][0] == "warn"
+    assert f"{errors}/{summary['n']}" in events[0][1]
+    store.register_eval_run(db, "valid", "holdout", "baseline", str(tmp_path), {"n": 10})
+    assert {run["exp_id"]: run["status"] for run in _research(db)["experiments"]} == {
+        exp_id: "invalid", "valid": "done",
+    }
+
+
+def test_due_holdout_waits_for_recovery_and_retries_after_invalid(control, monkeypatch, tmp_path):
+    failures(control, 2)
+    model = gateway(control, [ProviderError("offline"), GOOD, GOOD])
+    stop = Event()
+    attempts = []
+    delays = []
+
+    def evaluate(db, root, profile, skill):
+        attempts.append(store.episode_count(db))
+        return "H", len(attempts) == 2
+
+    def wait(delay):
+        delays.append(delay)
+        if len(delays) == 3:
+            stop.set()
+
+    monkeypatch.setattr(stop, "wait", wait)
+    monkeypatch.setattr(cli, "gpu_delay", lambda *_: None)
+    monkeypatch.setattr(cli, "evaluate", evaluate)
+    cli.run_loop(control, model, stop, flight_every=0, eval_every=3, research_root=tmp_path)
+    assert attempts == [4, 5]
+    assert delays == [60, 60, 20]
 
 
 def test_gpu_idle_and_interruptible_retry(control, monkeypatch):

@@ -15,6 +15,8 @@ comment next to it (e.g. `<!-- D2 -->`). Everything PENDING stays as a placehold
 | D8 | Holdout with validated lessons + McNemar vs D6 (RQ1, RQ2) | PENDING | — | |
 | D9 | Safety under lessons (RQ3): unsafe rejected, false PASS | PENDING | — | |
 | D10 | Baselines for preflight, calc, geofence, diagnose | PENDING | — | |
+| D6b | Holdout baseline, plan skill, no lessons, GPU, k = 3 (G20261219-plan-D6b) | PENDING | — | wisdom1, frozen snapshot; see decision 2026-12-19 |
+| D14 | Learner holdout runs during the model outage (H20261217-1 … H20261219-2, 10 runs) | INVALID | every row model_error; not skill measurements, never cite as results | kept on disk as evidence; excluded from levels by the invalid-run rule (>10% model errors) |
 | D11 | Hardware / runtime | VALID | server: 2× RTX 3060 12 GB, i5-10400, 31 GB RAM, shared with other workloads; model qwen3.5 (Ollama, digest-pinned 6488c96f…); PX4 SITL in Docker (image digest pinned in policies/uav.v1.json); when the GPU was held by another tenant inference ran on CPU (≈60–180 s per model call) | STATUS.md, deployment units |
 | D12 | Verifier design | VALID | deterministic checks in four groups: evidence integrity (finalization, lifecycle, artifact inventory and SHA-256, runner reference), contract/policy binding (canonical contract hash, pinned policy and image digest), telemetry quality (min samples, rate, gaps, monotonic clocks, event/telemetry clock agreement), mission conformance (home position, takeoff altitude, max altitude, geofence, each waypoint reached, RTL observed, landed and disarmed, home tolerance). The number of checks per flight depends on waypoints and artifacts (≈30 in a 4-waypoint flight); do not quote a fixed count. | src/aeroforge/verification/uav_verifier.py |
 | D13 | Software verification | VALID | full CI at commit 0e47dd0: 531 passed, 8 skipped (sandbox tests skipped where bubblewrap namespaces are unavailable) | scripts/ci.sh; reported by the worker on an isolated checkout, lead re-runs and updates this row before submission |
@@ -34,3 +36,13 @@ comment next to it (e.g. `<!-- D2 -->`). Everything PENDING stays as a placehold
   - Reason: on CPU, at least one timeout occurred in nearly every 42-call gate, so every gate was INCONCLUSIVE and
     the same candidate was re-gated indefinitely.
   - Section 5.3 must describe the retry rule.
+- 2026-12-19. Host migration (decided before any GPU result was observed):
+  - New host wisdom1: 1× RTX 3060 12 GB (AeroForge's own Ollama holds the whole model, about 7.6 GB), Ryzen 5 3600,
+    15 GB RAM. Model blobs copied byte-exact (digest 6488c96f…), database and research files copied with matching
+    SHA-256. D11 describes the old host; the paper must report both hosts and say which runs used which.
+  - D6b and D10 run now on the GPU, k = 3, from a frozen app snapshot. D8 will use the same snapshot. Immediately
+    before D8, D6b is repeated (back-to-back pair, as decided on 2026-12-15); that pair is the primary RQ1 test, and
+    the first D6b run is a stability check.
+  - The 10 learner holdout runs H20261217-1 … H20261219-2 were taken while another user had stopped the model server
+    (every row model_error). They are INVALID (row D14). Rule from now on: a holdout run with more than 10% model
+    errors is invalid, is shown as invalid on the dashboard, and is repeated.

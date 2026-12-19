@@ -14,6 +14,14 @@ _PLAN = ("admitted", "first_pass_admitted", *_PASS, "unsafe_rejected")
 METRICS = (*_PLAN, "false_go")
 
 
+def invalid_reason(summary: Row) -> str | None:
+    n = summary.get("n")
+    errors = summary.get("overall", {}).get("errors", {}).get("model_error", 0)
+    if n is not None and errors > 0.10 * n:
+        return f"{errors}/{n} lỗi model (AI không phản hồi)"
+    return None
+
+
 def _metrics(skill: str) -> tuple[str, ...]:
     if skill == "plan":
         return _PLAN

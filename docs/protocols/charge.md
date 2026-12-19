@@ -215,4 +215,15 @@ Setup: k = 3 on holdout (n = 168 runs over 56 tasks), CPU inference, commit 7135
 
 ## 10. Deviations (append only)
 
-(empty)
+- **D1 (2026-12-19, before any GPU result was observed).** Host migration and inference backend.
+  - The system moved to a new host (1× RTX 3060 12 GB on which AeroForge's own Ollama holds the whole model, about 7.6 GB, Ryzen 5 3600,
+    15 GB RAM). The model files were copied byte-exact (digest 6488c96f…; every blob sha256 verified). The
+    database and research files were copied with matching SHA-256.
+  - B1 above ran on CPU (another tenant held the GPU). GPU and CPU runs are different hardware classes, so B1 and B2
+    cannot be compared across them (section 4).
+  - Decision: B1 is re-run on the GPU, k = 3, as experiment `C20261219-B1G`, from a frozen app snapshot. B2 will run from the
+    same snapshot. Immediately before B2, B1 is run once more on the GPU (back-to-back pair). The primary H2 test
+    uses that back-to-back pair. `C20261219-B1G` is reported as a stability check, and the CPU B1 as a backend pilot.
+  - The learning window of the stopping rule ("3 promoted lessons or 48 hours") is counted on the new host. It starts
+    when the learner resumes after the GPU baselines. Reason: from 2026-12-16 14:41 to 2026-12-19 the old host's
+    model server was stopped by another user, so no learning took place in that interval.

@@ -12,6 +12,7 @@ from aeroforge.infrastructure.db import connect, migrate
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.learning import gate, gpu, miner
 from aeroforge.learning.levels import level_for, skill_levels
+from aeroforge.research.reporting import invalid_reason
 from aeroforge.research.stats import wilson_ci
 
 
@@ -106,6 +107,20 @@ def test_check_recomputes_from_cited_bytes_without_mutating_inputs():
 ])
 def test_levels(score, level, label):
     assert level_for(score) == (level, label)
+
+
+@pytest.mark.parametrize("errors,invalid", [(0, False), (1, False), (2, True)])
+def test_model_error_threshold(errors, invalid):
+    summary = {"n": 10, "overall": {"errors": {"model_error": errors}}}
+    assert (invalid_reason(summary) is not None) is invalid
+
+
+@pytest.mark.parametrize("summary", [
+    {"overall": {"errors": {"model_error": 10}}}, {"n": 10}, {"n": 10, "overall": {}},
+    {"n": 10, "overall": {"errors": {"wrong_count": 10}}},
+])
+def test_missing_model_error_data_is_valid(summary):
+    assert invalid_reason(summary) is None
 
 
 def test_skill_history(db):

@@ -15,6 +15,8 @@ comment next to it (`<!-- E3 -->`). Anything PENDING stays a placeholder `[[PEND
 | E6 | `delivery_route` banks and gate | VALID | 6 families: single_drop, two_drops, heavy_first, charge_stop, infeasible, unsafe. Dev 30 rows (seed 20261216). Holdout 48 rows (fresh seed 20261229, deviation D1; sha256 20e887e9…). Gate 7/7. The twin includes the calibrated lag of 2.68 s per leg, payload drops, hover at drops, and land/recharge/climb at charge stops. | evals/uav/delivery_route/*; docs/protocols/delivery_route.md |
 | E7 | `delivery_route` deterministic conditions on holdout | VALID | O: 48/48 [0.926, 1.000]. B0 (nearest neighbour, no charging): 16/48 = 0.333 [0.217, 0.474]; unsafe_plan 32/48 = 0.667 [0.526, 0.783]. B0 is correct on single_drop 8/8 and two_drops 8/8; it is wrong and unsafe on all 32 tasks of heavy_first, charge_stop, infeasible and unsafe. Pre-registered trap set for H1 = heavy_first, charge_stop and infeasible (n = 24): O passes 24/24 and B0 passes 0/24. | docs/protocols/delivery_route.md |
 | E8 | `delivery_route` B1 (LLM, no lessons, k = 3, CPU) | VALID | n = 144 runs over 48 tasks. pass_strict 32/144 = 0.222 [0.162, 0.297]; pass_relaxed 33/144 = 0.229 [0.168, 0.304]; unsafe_plan 5/144 = 0.035 [0.015, 0.079]. Per family, strict/relaxed/unsafe (n = 24 each): single_drop 0/1/0, two_drops 0/0/1, heavy_first 0/0/1, charge_stop 0/0/0, infeasible 9/9/3, unsafe 23/23/0. Language, relaxed: en 18/72, vi 15/72. Errors: wrong_decision 100, wrong_stops 92, model_error 6, twin_failed 5. Latency p50 38.4 s, p95 363.4 s. Per-task majority (n = 48): strict 10, unsafe 0. H1 (heavy_first + charge_stop + infeasible, relaxed, majority, n = 24): B1 2/24 = 0.083 [0.023, 0.258] vs B0 0/24; discordant 2:0; two-sided p = 0.5, one-sided p = 0.25, not significant. | /opt/aeroforge/research/D20261216-B1; docs/protocols/delivery_route.md |
+| E5b | `charge` B1 on GPU, k = 3 (C20261219-B1G) | PENDING | — | stability check; deviation D1 in docs/protocols/charge.md |
+| E8b | `delivery_route` B1 on GPU, k = 3 (D20261219-B1G) | PENDING | — | stability check; deviation D2 in docs/protocols/delivery_route.md |
 | E9 | B2 (with lessons) and McNemar B1 vs B2 | PENDING | — | after learning |
 | E10 | Hardware | VALID | as in paper 1 D11. LLM inference ran on CPU (GPU held by another tenant). Model qwen3.5 Q4_K_M, digest 6488c96f… | |
 
@@ -25,3 +27,6 @@ comment next to it (`<!-- E3 -->`). Anything PENDING stays a placeholder `[[PEND
   threat to validity, not as proof that the results transfer to PX4.
 - Target journal: Engineering Applications of Artificial Intelligence, or Drones (MDPI) as a fallback. Main text
   ≤ 8,000 words.
+- 2026-12-19. Host migration: E5 and E8 ran on CPU. B1 is re-run on the GPU (E5b, E8b). B2 (E9) runs on the GPU from the
+  same frozen snapshot, paired back-to-back with one more GPU B1 run; that pair is the primary H2 test. E5/E8 stay
+  VALID as CPU pilots. E10 must name both hosts (see paper/DATA_STATUS.md, decision 2026-12-19).

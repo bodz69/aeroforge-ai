@@ -31,7 +31,7 @@ def next_skill(db: sqlite3.Connection) -> str:
 
 def evaluate(
     db: sqlite3.Connection, root: Path, repeats: int = 1, profile: str = "coder_primary", skill: str = "plan",
-) -> str:
+) -> tuple[str, bool]:
     bank = bank_path(skill, "holdout")
     if repeats < 1:
         raise ValueError("Expected positive repeats")
@@ -65,9 +65,14 @@ def evaluate(
         reporting.summarize(root, exp_id)
         summary = json.loads((directory / "summary.json").read_bytes())
         store.register_eval_run(db, exp_id, "holdout", condition, str(root), summary, skill)
+        reason = reporting.invalid_reason(summary)
+        if reason is not None:
+            message = f"Đánh giá holdout {exp_id} không hợp lệ: {reason} — không dùng để tính trình độ"
+            store.append_event(db, "warn", "eval", message, exp_id)
+            return exp_id, False
         rate = summary["overall"]["metrics"]["pass_strict"]["p"]
         result = f"{rate:.1%}" if rate is not None else "N/A"
         store.append_event(db, "success", "eval", f"Đánh giá holdout {exp_id} · Tỷ lệ đạt {result}", exp_id)
-        return exp_id
+        return exp_id, True
     finally:
         store.set_status(db, "IDLE")

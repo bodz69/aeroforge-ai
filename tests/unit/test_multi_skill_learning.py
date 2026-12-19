@@ -216,6 +216,14 @@ def test_per_skill_levels_overall_and_next_skill_rotation(tmp_path):
         assert pre_lvl["safety"] == {"name": "false_go", "value": 0.0}
         assert levels.skill_levels(db, "plan")["source"] == "train_estimate"
 
+        failed = {"metrics": {"pass_strict": {"p": 0.0, "ci95": [0.0, 0.06]}}}
+        outage = {
+            "n": 56, "overall": {**failed, "errors": {"model_error": 56}},
+            "by_family": dict.fromkeys(by_family, failed),
+        }
+        store.register_eval_run(db, "outage", "holdout", "baseline", str(tmp_path), outage, skill="preflight")
+        assert levels.skill_levels(db, "preflight") == pre_lvl
+
         # Rotation follows active() order and wraps from the last active skill back to plan.
         assert evaluation.next_skill(db) == "diagnose"
         order = list(active())

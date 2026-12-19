@@ -124,33 +124,43 @@ def run_loop(
                 and control.pending_user_experiment() is None)
 
     eval_due = _eval_due(db, eval_every)
+    last = db.execute(
+        """SELECT error_labels_json FROM learning_episodes WHERE split = 'train' AND finished_at IS NOT NULL
+           ORDER BY finished_at DESC, rowid DESC LIMIT 1"""
+    ).fetchone()
+    outage = bool(last and "model_error" in json.loads(last[0] or "[]"))
     try:
         while not stop.is_set():
             reconcile_flights(control)
             reconcile_requests(control)
             delay = pause_s
+            practice_due = not eval_due or outage
             pending = control.pending_user_experiment()
             if pending is not None:
                 task_id, goal = pending
                 store.set_status(db, "USER_TASK", ref=task_id, kind=TaskKind.UAV_EXPERIMENT, goal=goal, skill="plan")
             elif has_queued_request(db) and ready():
                 serve_next_request(control, gateway, profile=profile)
-            elif not eval_due and store.daily_episode_count(db) >= budget_per_day:
+            elif practice_due and store.daily_episode_count(db) >= budget_per_day:
                 store.set_status(db, "IDLE")
                 delay = seconds_to_midnight()
-            elif not eval_due and ready():
+            elif practice_due and ready():
                 scores = run_episode(control, gateway, rng, profile=profile, flight_every=flight_every)
                 outage = "model_error" in scores["errors"]
                 if outage:
                     delay = 60
-                eval_due = _eval_due(db, eval_every)
+                eval_due = eval_due or _eval_due(db, eval_every)
                 # During a model outage mining and gating would only fail as well.
                 if not outage and ready():
                     _mine_one(db, gateway, profile)
                     _review_one(control, gateway, profile, ready)
-            if eval_due and not has_queued_request(db) and ready():
-                evaluate(db, research_root, profile=profile, skill=next_skill(db))
-                eval_due = False
+            if eval_due and not outage and not has_queued_request(db) and ready():
+                _, valid = evaluate(db, research_root, profile=profile, skill=next_skill(db))
+                eval_due = not valid
+                if not valid:
+                    # Require a healthy practice episode before retrying the holdout.
+                    outage = True
+                    delay = 60
             if once or stop.is_set():
                 break
             stop.wait(delay)
@@ -203,7 +213,8 @@ def main() -> int:
                     parser.error("repeats must be positive")
                 with stop_on_sigterm(stop):
                     if wait_for_gpu(db, stop, args.window, args.min_free_vram_mb):
-                        print(evaluate(db, args.root, args.repeats, args.profile, skill=args.skill))
+                        exp_id, _ = evaluate(db, args.root, args.repeats, args.profile, skill=args.skill)
+                        print(exp_id)
                 return 0
             limits = (args.budget_per_day, args.pause_s, args.flight_every, args.eval_every)
             if min(limits) < 0 or not isfinite(args.pause_s):

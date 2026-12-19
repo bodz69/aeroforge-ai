@@ -5,6 +5,7 @@ import sqlite3
 from statistics import fmean
 
 from aeroforge.infrastructure.db import learning as store
+from aeroforge.research.reporting import invalid_reason
 from aeroforge.research.stats import wilson_ci
 from aeroforge.research.taskbank import Row
 from aeroforge.skills.registry import SKILLS, active, get
@@ -44,11 +45,12 @@ def _train_safety(db: sqlite3.Connection, skill: str, metric: str) -> float | No
 
 def skill_levels(db: sqlite3.Connection, skill: str = "plan") -> Row:
     spec = get(skill)
-    runs = [
+    holdouts = (
         json.loads(run["summary_json"])
         for run in reversed(store.list_eval_runs(db))
         if run["split"] == "holdout" and run.get("skill", "plan") == skill
-    ]
+    )
+    runs = [summary for summary in holdouts if invalid_reason(summary) is None]
     summaries = [summary["by_family"] for summary in runs if "by_family" in summary]
     counts = dict(db.execute(
         """SELECT family, count(*) FROM learning_episodes

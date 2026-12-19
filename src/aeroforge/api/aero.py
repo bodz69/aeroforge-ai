@@ -26,6 +26,7 @@ from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
 from aeroforge.learning import levels
 from aeroforge.learning.evaluation import bank_path
+from aeroforge.research.reporting import invalid_reason
 from aeroforge.skills.registry import DOMAIN_ORDER, SKILLS, manifest
 
 type Row = dict[str, Any]
@@ -434,7 +435,8 @@ def _research(db: sqlite3.Connection) -> Row:
         experiments.append({
             **{key: run[key] for key in ("exp_id", "created_at", "condition", "split")},
             "skill": run.get("skill", "plan"),
-            "n": _number(summary.get("n")), "repeats": _number(repeats), "status": "done",
+            "n": _number(summary.get("n")), "repeats": _number(repeats),
+            "status": "invalid" if invalid_reason(summary) else "done",
             "metrics": {key: _metric(metrics.get(key) or {}) for key in _LABELS},
         })
     for root in sorted(roots):
