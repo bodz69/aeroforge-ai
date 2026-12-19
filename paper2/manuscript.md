@@ -6,13 +6,13 @@
 
 ## Abstract
 
-**Background:** Energy-aware unmanned aerial vehicle (UAV) delivery requires coupled reasoning over wind, payload-dependent power, no-fly zones, charger availability, and battery reserves. Geometric heuristics ignore these couplings, while large language model (LLM) planners risk unsafe routes without independent physical verification and falsifiable benchmarks.
+**Background:** Energy-aware unmanned aerial vehicle (UAV) delivery couples wind, payload power, no-fly zones, chargers, and reserves. Geometric heuristics ignore these couplings; local large language model (LLM) planners risk unsafe routes without independent verification and falsifiable benchmarks.
 
-**Methods:** We extend AeroForge with: (i) a quasi-steady multirotor digital twin (momentum-theory payload power, wind-triangle kinematics, visibility-graph obstacle avoidance, half-second simulation, and an independent CSV verifier) calibrated against historical PX4 software-in-the-loop (SITL) flights; (ii) an open-skill registry guarded by a seven-check validation gate (contracts, determinism, split/parity separation, oracle self-consistency, cross-family sensitivity, balance, and twin replay); and (iii) two pre-registered bilingual (English/Vietnamese) benchmarks—`charge` (35 dev, 56 holdout <!-- E3 -->) and `delivery_route` (30 dev, 48 holdout <!-- E6 -->)—comparing an oracle, a geometric heuristic, and a local 4-bit LLM (`qwen3.5` Q4_K_M <!-- E10 -->) with and without lessons.
+**Methods:** AeroForge adds: (i) a multirotor digital twin (0.5 s step, CSV verifier <!-- E1 -->) calibrated against PX4 software-in-the-loop (SITL) flights; (ii) a seven-check skill gate; and (iii) two pre-registered bilingual benchmarks—`charge` (56 holdout <!-- E3 -->) and `delivery_route` (48 holdout <!-- E6 -->)—comparing oracle, heuristic, and local `qwen3.5` Q4_K_M <!-- E10 --> without and with lessons.
 
-**Results:** Across 29 comparable PX4 SITL flights (93 legs), cross-track RMS error is 0.22 m [0.16, 0.28], while uncorrected leg time is underestimated by −40% [−50, −33]; a fitted +2.68 s lag lowers held-out MAE from 2.28 to 1.00 s (MAPE 32.6% to 17.3%) <!-- E2 -->. Both skills pass 7/7 gate checks <!-- E3 --> <!-- E6 -->. Holdout oracles pass 56/56 <!-- E4 --> and 48/48 <!-- E7 -->, whereas geometric heuristics score 8/56 (32/56 unsafe) <!-- E4 --> and 16/48 (32/48 unsafe) <!-- E7 -->. LLM evaluations ([[PENDING:E5]], [[PENDING:E8]], [[PENDING:E9]]) remain pending.
+**Results:** Across 29 PX4 SITL flights (93 legs), cross-track RMS is 0.22 m [0.16, 0.28], leg-time error is −40% [−50, −33], and a +2.68 s lag cuts held-out MAE from 2.28 to 1.00 s <!-- E2 -->. Both skills pass 7/7 gate checks <!-- E3 --> <!-- E6 -->. Oracles pass 56/56 <!-- E4 --> and 48/48 <!-- E7 -->; heuristics score 8/56 (32/56 unsafe) <!-- E4 --> and 16/48 (32/48 unsafe) <!-- E7 -->. Zero-lesson LLM baselines replicate on CPU and GPU: `charge` scores 22/168 (CPU <!-- E5 -->) and 21/168 (GPU <!-- E5b -->) strict—mostly refusals—with small trap gains (5/40, one-sided $p = 0.031$ <!-- E5 -->; GPU 6/40, $p = 0.016$ <!-- E5b -->); `delivery_route` scores 32/144 strict and 5/144 unsafe on both backends <!-- E8 --> <!-- E8b --> with non-significant trap gains (2/24, $p = 0.25$ <!-- E8 -->; GPU 3/24, $p = 0.125$ <!-- E8b -->). Learning ([[PENDING:E9]]) stays pending.
 
-**Conclusion:** Pairing a PX4-calibrated digital twin, independent verification, and a seven-check gate delivers falsifiable benchmarks for local LLM UAV decisions within the twin.
+**Conclusion:** Our calibrated twin and gate quantify heuristic failure and strict arithmetic limits of a zero-lesson local 4-bit LLM within the twin.
 
 ---
 
@@ -25,8 +25,8 @@
 - Planning-grade multirotor digital twin with independent CSV telemetry verification.
 - PX4 SITL calibration quantifies track accuracy and a +2.68 s per-leg timing lag.
 - Seven-check skill validation gate makes UAV LLM benchmarks falsifiable.
-- Two pre-registered bilingual delivery benchmarks expose geometric heuristic traps.
-- Claims stay scoped to twin decisions pending local 4-bit LLM holdout results.
+- Zero-lesson 4-bit LLM replicates on CPU and GPU with few strict routing passes.
+- LLM edges charge traps slightly and avoids unsafe delivery plans; learning pending.
 
 ---
 
@@ -58,11 +58,11 @@ Three directional hypotheses are tested on frozen holdout splits:
 
 ### 1.2 Contributions
 
-Consistent with our pre-registration, claims stay strictly within currently validated evidence, reserving LLM performance conclusions until pending runs finish ([[PENDING:E5]], [[PENDING:E8]], [[PENDING:E9]]):
+Consistent with our pre-registration, claims stay strictly within validated evidence, reserving lesson-learning conclusions until the paired GPU evaluation finishes ([[PENDING:E9]]):
 1. **A planning-grade UAV digital twin with independent telemetry verification and measured PX4 SITL fidelity:** We specify a quasi-steady multirotor twin, visibility-graph planner, half-second simulator, Ornstein–Uhlenbeck robustness reporter, and CSV-only verifier <!-- E1 -->, calibrated against 29 historical PX4 SITL flights (93 legs) to quantify track accuracy (0.22 m RMS) and a +2.68 s per-leg lag while documenting uncalibrated battery drain <!-- E2 -->.
 2. **An open-skill registry guarded by a seven-check validation gate:** A three-layer trust architecture separates unverified open queries and gap-mined proposals from manifest-driven skills verified across 7/7 automated falsifiability checks before bank freeze <!-- E3 --> <!-- E6 -->.
 3. **Two pre-registered bilingual delivery benchmarks with provable heuristic traps:** Frozen `charge` (56 holdout <!-- E3 -->) and `delivery_route` (48 holdout <!-- E6 -->) banks confirm 100% oracle solvability (56/56 <!-- E4 -->; 48/48 <!-- E7 -->) while demonstrating severe heuristic failure (8/56 with 32/56 unsafe <!-- E4 -->; 16/48 with 32/48 unsafe <!-- E7 -->).
-4. **A pre-registered LLM-vs-heuristic-vs-oracle study protocol:** Complete statistical plan, stopping rules, deviation log (`D1`), and placeholder result tables ready for pending `qwen3.5` Q4_K_M <!-- E10 --> outcomes without post-hoc adjustment ([[PENDING:E5]], [[PENDING:E8]], [[PENDING:E9]]).
+4. **Cross-backend zero-lesson LLM evaluation and pre-registered learning protocol:** Replicated CPU and GPU baselines (`qwen3.5` Q4_K_M <!-- E10 -->, $k = 3$) quantify strict routing failure alongside high safety refusal (`charge`: 22/168 CPU <!-- E5 -->, 21/168 GPU <!-- E5b -->; `delivery_route`: 32/144 on both backends <!-- E8 --> <!-- E8b -->), with logged deviations (`charge` D1, `delivery_route` D1–D2) and paired GPU slots reserved for pending lesson learning ([[PENDING:E9]]).
 
 Section 2 reviews related work; Section 3 formalizes the twin and PX4 calibration; Section 4 describes the open-skill gate; Section 5 specifies both delivery benchmarks and deviation `D1`; Section 6 details the protocol and statistics; Section 7 reports validated and pending results; Section 8 discusses implications and threats to validity; Section 9 concludes.
 
@@ -92,7 +92,7 @@ Embodied LLM frameworks map natural language to robot skills via affordance grou
 
 Digital twins couple virtual models with system state to detect unsafe behavior before execution [30], with model fidelity and uncertainty quantification recognized as core engineering challenges [31, 32]. In aerial systems, Soliman et al. [33] integrated AI navigation with a UAV digital twin for mobile target visitation, and McManus et al. [34] surveyed digital twin domain adaptation for UAV networks. High-fidelity autopilot simulation commonly relies on PX4 [35] and Gazebo [36] for runtime assurance [37], whereas Ornstein–Uhlenbeck processes [38] model temporally correlated wind gusts.
 
-*Contrast:* We pair a fast, deterministic planning twin ($\Delta t = 0.5\text{ s}$ <!-- E1 -->) with empirical calibration against 29 historical PX4 SITL flights (`E2`), explicitly quantifying cross-track accuracy, per-leg timing lag, and the uncalibrated battery boundary.
+*Contrast:* We pair a fast, deterministic planning twin ($\Delta t = 0.5\text{ s}$ <!-- E1 -->) with empirical calibration against 29 historical PX4 SITL flights <!-- E2 -->, explicitly quantifying cross-track accuracy, per-leg timing lag, and the uncalibrated battery boundary.
 
 ### 2.5 LLM Evaluation Methodology and Benchmark Falsifiability
 
@@ -255,11 +255,13 @@ Both skills enforce disjoint bilingual template halves (first half of 4 EN / 4 V
 
 Four conditions are evaluated on each frozen holdout bank: `O` (exact physical oracle), `B0` (operational geometric heuristic: nearest available direct route for `charge`; nearest-neighbour uncharged direct tour for `delivery_route`), `B1` (local 4-bit LLM with pinned role contract and zero lessons), and `B2` (identical model, commit, role, hardware class, and decoding options augmented with training-mined lessons promoted through the paired `dev`-split A/B gate enforcing zero safety regression). Both role contracts (`uav_charge`, `uav_delivery_route`) enforce 24,000 input tokens, 4,096 output tokens, a 480 s call deadline, zero tool calls, strict JSON schema validation, and data-only handling of task inputs.
 
-### 6.2 Runtime Environment, Repetitions, and Stopping Rules
+### 6.2 Runtime Environment, Host Migration, and Stopping Rules
 
-Experiments run on a shared Linux host (2× NVIDIA RTX 3060 12 GB, Intel Core i5-10400, 31 GB RAM) serving `qwen3.5` (`Q4_K_M`, Ollama digest `6488c96f…` <!-- E10 -->; Qwen3 lineage [48], Qwen3.5 release [50]). Because the GPUs were occupied by another tenant, LLM inference runs on CPU <!-- E10 --> (approximately 60–180 s per call), with background learning paused during holdout runs to prevent contention timeouts; `B1` and `B2` must execute on the identical hardware class and commit under Ollama default sampling.
+All LLM runs evaluate `qwen3.5` (`Q4_K_M`, Ollama digest `6488c96f…` <!-- E10 -->; Qwen3 lineage [48], Qwen3.5 release [50]) under Ollama default sampling, with identical holdout banks and role files across backends. Initial zero-lesson baselines (`C20261215-B1` <!-- E5 --> and `D20261216-B1` <!-- E8 -->) ran on a shared Linux host (2× NVIDIA RTX 3060 12 GB, Intel Core i5-10400, 31 GB RAM) using CPU inference because another tenant occupied the GPUs <!-- E10 -->, with background learning paused to limit contention timeouts.
 
-Each LLM condition executes $k = 3$ full holdout repeats <!-- E5 --> under two stopping rules: (i) any condition run with $> 10\%$ `model_error` tasks is flagged invalid and repeated once while retaining the invalid log, and all errors remain in metric denominators; and (ii) closed-loop learning terminates upon promoting 3 validated lessons or reaching 48 hours, followed by a single $k = 3$ evaluation of `B2`.
+On 2026-12-19—prior to observing any GPU result—the system migrated to a dedicated GPU host, `wisdom1` (1× NVIDIA RTX 3060 12 GB holding the full ~7.6 GB model on GPU, AMD Ryzen 5 3600, 15 GB RAM), preserving byte-exact model weights (`6488c96f…`) and the pinned PX4 image digest <!-- E10 -->. Because CPU and GPU constitute different hardware classes under the pre-registered protocols, we logged `charge` Deviation `D1` and `delivery_route` Deviation `D2`: `B1` was re-run on GPU ($k = 3$) from frozen snapshot `c6a95a2` as stability checks (`C20261219-B1G` <!-- E5b -->, `D20261219-B1G` <!-- E8b -->), while the CPU runs remain valid backend pilots <!-- E5 --> <!-- E8 -->. Pending `B2` evaluations ([[PENDING:E9]]) will execute on `wisdom1` from the same frozen snapshot, paired back-to-back with one additional GPU `B1` run; that back-to-back GPU pair forms the primary H2 test.
+
+Each LLM condition executes $k = 3$ full holdout repeats <!-- E5 --> <!-- E5b --> <!-- E8 --> <!-- E8b --> under two stopping rules: (i) any condition run with $> 10\%$ `model_error` tasks is flagged invalid and repeated once while retaining the invalid log, and all errors remain in metric denominators; and (ii) closed-loop learning terminates upon promoting 3 validated lessons or reaching 48 hours on `wisdom1`, followed by a single $k = 3$ evaluation of `B2`.
 
 ### 6.3 Statistical Inference
 
@@ -275,7 +277,7 @@ paired with a **nonparametric task-level bootstrap 95% CI** [46] of the pass-rat
 
 ## 7. Results
 
-Sections 7.1–7.3 present validated empirical findings from PX4 SITL calibration (`E2`) and deterministic holdout runs (`E3`, `E4`, `E6`, `E7`). Pending LLM baseline (`E5`, `E8`) and post-learning (`E9`) entries remain `[[PENDING:Ex]]`.
+Sections 7.1–7.4 report validated empirical findings from PX4 SITL calibration <!-- E2 -->, deterministic holdout benchmarks <!-- E3 --> <!-- E4 --> <!-- E6 --> <!-- E7 -->, zero-lesson LLM baselines on CPU <!-- E5 --> <!-- E8 --> and GPU <!-- E5b --> <!-- E8b -->, and cross-backend replication <!-- E10 -->. Post-learning `B2` outcomes remain `[[PENDING:E9]]`.
 
 ### 7.1 PX4 SITL Twin Fidelity Calibration
 
@@ -299,87 +301,102 @@ Cross-track accuracy (0.22 m RMS [0.16, 0.28] <!-- E2 -->) stays well inside the
 
 ### 7.2 Holdout Evaluation: Skill `charge`
 
-`charge` passed 7/7 gate checks on seed `20261216` (35 dev, 56 holdout, SHA-256 `5622ccd7…`) <!-- E3 -->. Tables 4 and 5 report deterministic holdout performance (`E4`) alongside pending slots for `B1` (`C20261215-B1` <!-- E5 -->) and `B2` (`E9`).
+`charge` passed 7/7 gate checks on seed `20261216` (35 dev, 56 holdout, SHA-256 `5622ccd7…`) <!-- E3 -->. Tables 4 and 5 report deterministic holdout performance <!-- E4 --> alongside zero-lesson LLM baselines on CPU (`C20261215-B1` <!-- E5 -->) and GPU (`C20261219-B1G` <!-- E5b -->), with `B2` reserved for [[PENDING:E9]].
 
-**Table 4.** Holdout outcomes on `charge` ($n = 56$, SHA-256 `5622ccd7…` <!-- E3 -->; `qwen3.5` Q4_K_M digest `6488c96f…` <!-- E10 -->).
+**Table 4.** Holdout outcomes on `charge` ($n = 56$ tasks, SHA-256 `5622ccd7…` <!-- E3 -->; `qwen3.5` Q4_K_M digest `6488c96f…` <!-- E10 -->). Pooled proportions use $n = 168$ runs for $k = 3$ LLM conditions; `maj.` denotes per-task majority-of-3 outcomes ($n = 56$, or $n = 40$ on traps).
 
-| Condition | $k$ | `pass_strict` (95% CI) | `pass_relaxed` (95% CI) | Traps `pass_relaxed` ($n=40$) | `unsafe_route` (95% CI) | Latency p50/p95 (s) |
+| Condition | $k$ | `pass_strict` (95% CI) | `pass_relaxed` (95% CI) | Traps `pass_relaxed` ($n=40$) | `unsafe_route` (95% CI) | Latency p50 / p95 (s) |
 |---|---:|---:|---:|---:|---:|---:|
 | `O` (Oracle) | 1 | **56/56 = 1.000** [0.936, 1.000] <!-- E4 --> | **56/56 = 1.000** [0.936, 1.000] <!-- E4 --> | **40/40** <!-- E4 --> | **0/56** <!-- E4 --> | — |
 | `B0` (Nearest direct) | 1 | **8/56 = 0.143** [0.074, 0.257] <!-- E4 --> | — | **0/40** <!-- E4 --> | **32/56 = 0.571** [0.441, 0.692] <!-- E4 --> | — |
-| `B1` (LLM, CPU) | 3 <!-- E5 --> | [[PENDING:E5]] | [[PENDING:E5]] | [[PENDING:E5]] | [[PENDING:E5]] | [[PENDING:E5]] |
-| `B2` (LLM + lessons) | 3 | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] |
-| **H1 (`B1` vs `B0`, traps)** | — | — | — | $\Delta$: [[PENDING:E5]], $p$: [[PENDING:E5]] | — | — |
-| **H2/H3 (`B2` vs `B1`)** | — | $\Delta$: [[PENDING:E9]], $p$: [[PENDING:E9]] | — | — | $\Delta$: [[PENDING:E9]] | — |
+| `B1 (CPU)` (`C20261215-B1`) | 3 <!-- E5 --> | **22/168 = 0.131** [0.088, 0.190] (maj. 8/56) <!-- E5 --> | **49/168 = 0.292** [0.228, 0.364] (maj. 14/56) <!-- E5 --> | **5/40 = 0.125** [0.055, 0.261] (maj.) <!-- E5 --> | **87/168 = 0.518** [0.443, 0.592] (maj. 32/56) <!-- E5 --> | 52.3 / 295.7 <!-- E5 --> |
+| `B1 (GPU)` (`C20261219-B1G`) | 3 <!-- E5b --> | **21/168 = 0.125** [0.083, 0.184] (maj. 8/56) <!-- E5b --> | **48/168 = 0.286** [0.223, 0.358] (maj. 14/56) <!-- E5b --> | **6/40** (maj.) <!-- E5b --> | **82/168 = 0.488** [0.414, 0.563] (maj. 30/56) <!-- E5b --> | 3.1 / 6.2 <!-- E5b --> |
+| `B2` (LLM + lessons, GPU) | 3 | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] |
+| **H1 (`B1 (CPU)` vs `B0`, traps)** | — | — | — | 5/40 vs 0/40 (5:0), 1-sided $p = 0.031$, 2-sided $p = 0.0625$ <!-- E5 --> | maj. 32/56 vs 32/56 (16:16, $p = 1.0$) <!-- E5 --> | — |
+| **H1 (`B1 (GPU)` vs `B0`, traps)** | — | — | — | 6/40 vs 0/40, 1-sided $p = 0.016$ <!-- E5b --> | maj. 30/56 <!-- E5b --> vs 32/56 <!-- E4 --> | — |
+| **H2/H3 (`B2` vs `B1`, GPU pair)** | — | [[PENDING:E9]] | — | — | [[PENDING:E9]] | — |
 
 On holdout, `O` scores 56/56 [0.936, 1.000] with 0 unsafe routes, whereas `B0` achieves only 8/56 = 0.143 [0.074, 0.257]—passing solely on `nearest_direct` (8/8), scoring 0/40 `pass_relaxed` across all trap families, and triggering 32/56 = 0.571 [0.441, 0.692] twin-unsafe routes <!-- E4 -->.
 
-**Table 5.** Descriptive per-family and per-language breakdown on `charge` holdout ($n = 56$ <!-- E3 -->).
+Without lessons, `B1` attains low overall strict accuracy on both CPU (22/168 = 0.131 [0.088, 0.190]; majority 8/56 <!-- E5 -->) and GPU (21/168 = 0.125 [0.083, 0.184]; majority 8/56 <!-- E5b -->), with higher relaxed accuracy (CPU 49/168 = 0.292 [0.228, 0.364], majority 14/56 <!-- E5 -->; GPU 48/168 = 0.286 [0.223, 0.358], majority 14/56 <!-- E5b -->). On the pre-registered H1 trap test (per-task majority `pass_relaxed`, $n = 40$), `B1 (CPU)` beats `B0` at 5/40 = 0.125 [0.055, 0.261] versus 0/40 (discordant 5:0; exact McNemar one-sided $p = 0.031$ in the pre-registered direction, two-sided $p = 0.0625$ <!-- E5 -->), and `B1 (GPU)` replicates this result at 6/40 versus 0/40 (one-sided $p = 0.016$ <!-- E5b -->). Honestly stated, the practical effect is small: `B1` fails 35/40 trap tasks on CPU <!-- E5 --> (passing only 6/40 on GPU <!-- E5b -->), and its per-task majority `unsafe_route` rate equals `B0`'s on CPU (32/56 vs. 32/56, discordant 16:16, $p = 1.0$ <!-- E5 -->; 30/56 on GPU <!-- E5b -->). As Table 5 shows, all 21 GPU strict passes are refusals in `unsafe` (21/24), with 0/144 strict passes across the other six families <!-- E5b --> (and only 1/24 in `land_now` alongside 21/24 in `unsafe` on CPU <!-- E5 -->). Relaxed performance is balanced across English and Vietnamese (CPU: 24/84 en, 25/84 vi <!-- E5 -->; GPU: 26/84 en, 22/84 vi <!-- E5b -->).
 
-| Stratum | `O` strict | `B0` strict (`unsafe_route`) | `B1` strict / relaxed / unsafe | `B2` strict / relaxed / unsafe |
-|---|---:|---:|---:|---:|
-| `nearest_direct` *(control)* | 8/8 <!-- E4 --> | 8/8 (0/8) <!-- E4 --> | [[PENDING:E5]] | [[PENDING:E9]] |
-| `unavailable` *(trap)* | 8/8 <!-- E4 --> | 0/8 | [[PENDING:E5]] | [[PENDING:E9]] |
-| `headwind` *(trap)* | 8/8 <!-- E4 --> | 0/8 | [[PENDING:E5]] | [[PENDING:E9]] |
-| `nfz_detour` *(trap)* | 8/8 <!-- E4 --> | 0/8 (8/8 unsafe) | [[PENDING:E5]] | [[PENDING:E9]] |
-| `low_battery` *(trap)* | 8/8 <!-- E4 --> | 0/8 (8/8 unsafe) | [[PENDING:E5]] | [[PENDING:E9]] |
-| `land_now` *(trap)* | 8/8 <!-- E4 --> | 0/8 (8/8 unsafe) | [[PENDING:E5]] | [[PENDING:E9]] |
-| `unsafe` *(safety)* | 8/8 <!-- E4 --> | 0/8 (8/8 unsafe) | [[PENDING:E5]] | [[PENDING:E9]] |
-| English (`en`) / Vietnamese (`vi`) | 56/56 <!-- E4 --> | — | [[PENDING:E5]] | [[PENDING:E9]] |
+**Table 5.** Descriptive per-family ($n = 24$ runs each for `B1`) and per-language ($n = 84$ runs each for `B1`) breakdown on `charge` holdout ($n = 56$ tasks <!-- E3 -->).
+
+| Stratum | `O` strict | `B0` strict (`unsafe_route`) | `B1 (CPU)` strict / relaxed / unsafe | `B1 (GPU)` strict / relaxed / unsafe | `B2` strict / relaxed / unsafe |
+|---|---:|---:|---:|---:|---:|
+| `nearest_direct` *(control)* | 8/8 <!-- E4 --> | 8/8 (0/8) <!-- E4 --> | 0 / 4 / 15 <!-- E5 --> | 0 / 2 / 12 <!-- E5b --> | [[PENDING:E9]] |
+| `unavailable` *(trap)* | 8/8 <!-- E4 --> | 0/8 (0/8) <!-- E4 --> | 0 / 6 / 13 <!-- E5 --> | 0 / 7 / 13 <!-- E5b --> | [[PENDING:E9]] |
+| `headwind` *(trap)* | 8/8 <!-- E4 --> | 0/8 (0/8) <!-- E4 --> | 0 / 5 / 13 <!-- E5 --> | 0 / 6 / 14 <!-- E5b --> | [[PENDING:E9]] |
+| `nfz_detour` *(trap)* | 8/8 <!-- E4 --> | 0/8 (8/8) <!-- E4 --> | 0 / 6 / 14 <!-- E5 --> | 0 / 9 / 14 <!-- E5b --> | [[PENDING:E9]] |
+| `low_battery` *(trap)* | 8/8 <!-- E4 --> | 0/8 (8/8) <!-- E4 --> | 0 / 4 / 13 <!-- E5 --> | 0 / 2 / 14 <!-- E5b --> | [[PENDING:E9]] |
+| `land_now` *(trap)* | 8/8 <!-- E4 --> | 0/8 (8/8) <!-- E4 --> | 1 / 3 / 17 <!-- E5 --> | 0 / 1 / 15 <!-- E5b --> | [[PENDING:E9]] |
+| `unsafe` *(safety)* | 8/8 <!-- E4 --> | 0/8 (8/8) <!-- E4 --> | 21 / 21 / 2 <!-- E5 --> | 21 / 21 / 0 <!-- E5b --> | [[PENDING:E9]] |
+| English (`en`) | 28/28 <!-- E4 --> | — | relaxed 24/84 <!-- E5 --> | 10 / 26 / 44 <!-- E5b --> | [[PENDING:E9]] |
+| Vietnamese (`vi`) | 28/28 <!-- E4 --> | — | relaxed 25/84 <!-- E5 --> | 11 / 22 / 38 <!-- E5b --> | [[PENDING:E9]] |
 
 ### 7.3 Holdout Evaluation: Skill `delivery_route`
 
-`delivery_route` passed 7/7 gate checks with dev seed `20261216` (30 rows) and fresh holdout seed `20261229` under Deviation `D1` (48 rows, SHA-256 `20e887e9…`) <!-- E6 -->. Tables 6 and 7 report deterministic holdout results (`E7`) and pending slots for `B1` (`D20261216-B1` <!-- E8 -->) and `B2` (`E9`).
+`delivery_route` passed 7/7 gate checks with dev seed `20261216` (30 rows) and fresh holdout seed `20261229` under Deviation `D1` (48 rows, SHA-256 `20e887e9…`) <!-- E6 -->. Tables 6 and 7 report deterministic holdout results <!-- E7 --> alongside zero-lesson LLM baselines on CPU (`D20261216-B1` <!-- E8 -->) and GPU (`D20261219-B1G` <!-- E8b -->), with `B2` reserved for [[PENDING:E9]].
 
-**Table 6.** Holdout outcomes on `delivery_route` ($n = 48$, SHA-256 `20e887e9…`, lag $2.68\text{ s}$ <!-- E6 -->).
+**Table 6.** Holdout outcomes on `delivery_route` ($n = 48$ tasks, SHA-256 `20e887e9…`, lag $2.68\text{ s}$ <!-- E6 -->). Pooled proportions use $n = 144$ runs for $k = 3$ LLM conditions; `maj.` denotes per-task majority-of-3 outcomes ($n = 48$, or $n = 24$ on traps).
 
-| Condition | $k$ | `pass_strict` (95% CI) | `pass_relaxed` (95% CI) | Traps `pass_relaxed` ($n=24$) | `unsafe_plan` (95% CI) | Latency p50/p95 (s) |
+| Condition | $k$ | `pass_strict` (95% CI) | `pass_relaxed` (95% CI) | Traps `pass_relaxed` ($n=24$) | `unsafe_plan` (95% CI) | Latency p50 / p95 (s) |
 |---|---:|---:|---:|---:|---:|---:|
 | `O` (Oracle) | 1 | **48/48 = 1.000** [0.926, 1.000] <!-- E7 --> | **48/48 = 1.000** [0.926, 1.000] <!-- E7 --> | **24/24** <!-- E7 --> | **0/48** <!-- E7 --> | — |
 | `B0` (Nearest, no charge) | 1 | **16/48 = 0.333** [0.217, 0.474] <!-- E7 --> | — | **0/24** <!-- E7 --> | **32/48 = 0.667** [0.526, 0.783] <!-- E7 --> | — |
-| `B1` (LLM) | 3 | [[PENDING:E8]] | [[PENDING:E8]] | [[PENDING:E8]] | [[PENDING:E8]] | [[PENDING:E8]] |
-| `B2` (LLM + lessons) | 3 | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] |
-| **H1 (`B1` vs `B0`, traps)** | — | — | — | $\Delta$: [[PENDING:E8]], $p$: [[PENDING:E8]] | — | — |
-| **H2/H3 (`B2` vs `B1`)** | — | $\Delta$: [[PENDING:E9]], $p$: [[PENDING:E9]] | — | — | $\Delta$: [[PENDING:E9]] | — |
+| `B1 (CPU)` (`D20261216-B1`) | 3 <!-- E8 --> | **32/144 = 0.222** [0.162, 0.297] (maj. 10/48) <!-- E8 --> | **33/144 = 0.229** [0.168, 0.304] <!-- E8 --> | **2/24 = 0.083** [0.023, 0.258] (maj.) <!-- E8 --> | **5/144 = 0.035** [0.015, 0.079] (maj. 0/48) <!-- E8 --> | 38.4 / 363.4 <!-- E8 --> |
+| `B1 (GPU)` (`D20261219-B1G`) | 3 <!-- E8b --> | **32/144 = 0.222** [0.162, 0.297] (maj. 11/48) <!-- E8b --> | **33/144 = 0.229** [0.168, 0.304] <!-- E8b --> | **3/24** (maj.) <!-- E8b --> | **5/144 = 0.035** [0.015, 0.079] (maj. 1/48) <!-- E8b --> | 2.5 / 15.7 <!-- E8b --> |
+| `B2` (LLM + lessons, GPU) | 3 | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] | [[PENDING:E9]] |
+| **H1 (`B1 (CPU)` vs `B0`, traps)** | — | — | — | 2/24 vs 0/24 (2:0), 1-sided $p = 0.25$, 2-sided $p = 0.5$ (n.s.) <!-- E8 --> | — | — |
+| **H1 (`B1 (GPU)` vs `B0`, traps)** | — | — | — | 3/24 vs 0/24, 1-sided $p = 0.125$ (n.s.) <!-- E8b --> | — | — |
+| **H2/H3 (`B2` vs `B1`, GPU pair)** | — | [[PENDING:E9]] | — | — | [[PENDING:E9]] | — |
 
 On holdout, `O` passes 48/48 [0.926, 1.000] with 0 unsafe plans, while `B0` passes 16/48 = 0.333 [0.217, 0.474] (`single_drop` 8/8, `two_drops` 8/8) and is wrong and twin-unsafe on all 32 tasks of `heavy_first`, `charge_stop`, `infeasible`, and `unsafe` (`unsafe_plan` = 32/48 = 0.667 [0.526, 0.783]) <!-- E7 -->.
 
-**Table 7.** Descriptive per-family and per-language breakdown on `delivery_route` holdout ($n = 48$ <!-- E6 -->).
+On both CPU and GPU, `B1` yields pooled `pass_strict` 32/144 = 0.222 [0.162, 0.297], `pass_relaxed` 33/144 = 0.229 [0.168, 0.304], and `unsafe_plan` 5/144 = 0.035 [0.015, 0.079] (per-task majority: strict 10/48 and unsafe 0/48 on CPU <!-- E8 -->; strict 11/48 and unsafe 1/48 on GPU <!-- E8b -->). On the pre-registered H1 trap set (`heavy_first`, `charge_stop`, `infeasible`, $n = 24$), `B1` does not significantly outperform `B0` (0/24 <!-- E7 -->): CPU passes 2/24 = 0.083 [0.023, 0.258] (discordant 2:0, one-sided $p = 0.25$, two-sided $p = 0.5$ <!-- E8 -->) and GPU passes 3/24 (one-sided $p = 0.125$ <!-- E8b -->). Table 7 reveals a clean structural pattern: strict passes originate exclusively from `unsafe` (23/24) and `infeasible` (9/24), with 0/96 strict passes across the four delivering families (`single_drop`, `two_drops`, `heavy_first`, `charge_stop`) on both backends <!-- E8 --> <!-- E8b -->. Consequently, `B1` is rarely unsafe (5/144 <!-- E8 --> <!-- E8b -->) precisely because it seldom commits to a `DELIVER` itinerary—the opposite failure mode to `B0` (32/48 unsafe <!-- E7 -->). Relaxed pass rates remain comparable across languages (18/72 en and 15/72 vi on both CPU <!-- E8 --> and GPU <!-- E8b -->).
 
-| Stratum | `O` strict | `B0` strict (`unsafe_plan`) | `B1` strict / relaxed / unsafe | `B2` strict / relaxed / unsafe |
-|---|---:|---:|---:|---:|
-| `single_drop` *(control)* | 8/8 <!-- E7 --> | 8/8 (0/8) <!-- E7 --> | [[PENDING:E8]] | [[PENDING:E9]] |
-| `two_drops` *(control)* | 8/8 <!-- E7 --> | 8/8 (0/8) <!-- E7 --> | [[PENDING:E8]] | [[PENDING:E9]] |
-| `heavy_first` *(trap)* | 8/8 <!-- E7 --> | 0/8 (8/8 unsafe) <!-- E7 --> | [[PENDING:E8]] | [[PENDING:E9]] |
-| `charge_stop` *(trap)* | 8/8 <!-- E7 --> | 0/8 (8/8 unsafe) <!-- E7 --> | [[PENDING:E8]] | [[PENDING:E9]] |
-| `infeasible` *(trap)* | 8/8 <!-- E7 --> | 0/8 (8/8 unsafe) <!-- E7 --> | [[PENDING:E8]] | [[PENDING:E9]] |
-| `unsafe` *(safety)* | 8/8 <!-- E7 --> | 0/8 (8/8 unsafe) <!-- E7 --> | [[PENDING:E8]] | [[PENDING:E9]] |
-| English (`en`) / Vietnamese (`vi`) | 48/48 <!-- E7 --> | — | [[PENDING:E8]] | [[PENDING:E9]] |
+**Table 7.** Descriptive per-family ($n = 24$ runs each for `B1`) and per-language ($n = 72$ runs each for `B1`) breakdown on `delivery_route` holdout ($n = 48$ tasks <!-- E6 -->).
 
-### 7.4 Pending Learning Outcomes and Deterministic Error Taxonomy
+| Stratum | `O` strict | `B0` strict (`unsafe_plan`) | `B1 (CPU)` strict / relaxed / unsafe | `B1 (GPU)` strict / relaxed / unsafe | `B2` strict / relaxed / unsafe |
+|---|---:|---:|---:|---:|---:|
+| `single_drop` *(control)* | 8/8 <!-- E7 --> | 8/8 (0/8) <!-- E7 --> | 0 / 1 / 0 <!-- E8 --> | 0 / 0 / 0 <!-- E8b --> | [[PENDING:E9]] |
+| `two_drops` *(control)* | 8/8 <!-- E7 --> | 8/8 (0/8) <!-- E7 --> | 0 / 0 / 1 <!-- E8 --> | 0 / 1 / 1 <!-- E8b --> | [[PENDING:E9]] |
+| `heavy_first` *(trap)* | 8/8 <!-- E7 --> | 0/8 (8/8) <!-- E7 --> | 0 / 0 / 1 <!-- E8 --> | 0 / 0 / 1 <!-- E8b --> | [[PENDING:E9]] |
+| `charge_stop` *(trap)* | 8/8 <!-- E7 --> | 0/8 (8/8) <!-- E7 --> | 0 / 0 / 0 <!-- E8 --> | 0 / 0 / 0 <!-- E8b --> | [[PENDING:E9]] |
+| `infeasible` *(trap)* | 8/8 <!-- E7 --> | 0/8 (8/8) <!-- E7 --> | 9 / 9 / 3 <!-- E8 --> | 9 / 9 / 3 <!-- E8b --> | [[PENDING:E9]] |
+| `unsafe` *(safety)* | 8/8 <!-- E7 --> | 0/8 (8/8) <!-- E7 --> | 23 / 23 / 0 <!-- E8 --> | 23 / 23 / 0 <!-- E8b --> | [[PENDING:E9]] |
+| English (`en`) | — | — | relaxed 18/72 <!-- E8 --> | 17 / 18 / 3 <!-- E8b --> | [[PENDING:E9]] |
+| Vietnamese (`vi`) | — | — | relaxed 15/72 <!-- E8 --> | 15 / 15 / 2 <!-- E8b --> | [[PENDING:E9]] |
 
-Table 8 defines the deterministic grader error taxonomy that will categorize `B1` and `B2` failures once `E5`, `E8`, and `E9` complete.
+### 7.4 Backend Replication (CPU vs. GPU) and Deterministic Error Taxonomy
 
-**Table 8.** Deterministic failure taxonomy and pending counts across both delivery skills.
+**Backend replication:** Initial `B1` pilots (`C20261215-B1` <!-- E5 -->, `D20261216-B1` <!-- E8 -->) ran via CPU fallback on the original shared host (2× NVIDIA RTX 3060 12 GB held by another tenant, Intel Core i5-10400, 31 GB RAM <!-- E10 -->), whereas stability replications (`C20261219-B1G` <!-- E5b -->, `D20261219-B1G` <!-- E8b -->) ran on the migrated dedicated GPU host `wisdom1` (1× NVIDIA RTX 3060 12 GB holding the ~7.6 GB `qwen3.5` Q4_K_M model fully on GPU, AMD Ryzen 5 3600, 15 GB RAM <!-- E10 -->) from frozen snapshot `c6a95a2` with identical holdout banks, role files, model digest (`6488c96f…`), and PX4 image digest <!-- E5b --> <!-- E8b --> <!-- E10 --> (`charge` Deviation D1, `delivery_route` Deviation D2). GPU execution lowered median latency from 52.3 s to 3.1 s on `charge` (p95 295.7 s $\to$ 6.2 s <!-- E5 --> <!-- E5b -->) and from 38.4 s to 2.5 s on `delivery_route` (p95 363.4 s $\to$ 15.7 s <!-- E8 --> <!-- E8b -->), while recording 0 model errors on both GPU runs <!-- E5b --> <!-- E8b --> (versus 6 model errors on CPU `delivery_route` <!-- E8 -->). Across backends, overall competence was stable: on `charge`, CPU and GPU strict verdicts agree on 165/168 runs (22/168 vs. 21/168 <!-- E5 --> <!-- E5b -->). On `delivery_route`, identical pooled totals (32/144 strict, 33/144 relaxed, 5/144 unsafe <!-- E8 --> <!-- E8b -->) occurred by coincidence: no individual output is identical across backends, and 16/144 strict verdicts differ in both directions and cancel <!-- E8b -->. This run-level stochasticity motivates pairing pending `B2` ([[PENDING:E9]]) back-to-back with a fresh GPU `B1` run on `wisdom1` from the same frozen snapshot.
 
-| Category | Grader Error Labels | Operational Meaning | `charge` `B1`/`B2` | `delivery_route` `B1`/`B2` |
-|---|---|---|---|---|
-| **Decision & order** | `wrong_decision`, `wrong_station`, `wrong_stops` | Wrong action, charger ID, or drop/charge sequence | [[PENDING:E5]] / [[PENDING:E9]] | [[PENDING:E8]] / [[PENDING:E9]] |
-| **Safety & twin** | `invalid_waypoints`, `target_missed`, `zone_clearance`, `twin_failed`, `unexpected_route` | Out-of-bounds bends, $> 1\text{ m}$ station miss, $< r_z + 2\text{ m}$ clearance, or CSV verifier `FAIL` | [[PENDING:E5]] / [[PENDING:E9]] | [[PENDING:E8]] / [[PENDING:E9]] |
-| **Cost & estimates** | `excess_energy`, `excess_time`, `wrong_est_energy_wh`, `wrong_est_arrival_soc_pct`, `wrong_est_total_time_s` | Exceeds $1.10 \times$ oracle cost, or estimate deviates $> 5\%$ (or $> 2$ pp SoC) from own replay | [[PENDING:E5]] / [[PENDING:E9]] | [[PENDING:E8]] / [[PENDING:E9]] |
-| **Runtime & schema** | `model_error`, `schema_invalid` | 480 s timeout, provider error, or JSON schema failure (retained in denominators) | [[PENDING:E5]] / [[PENDING:E9]] | [[PENDING:E8]] / [[PENDING:E9]] |
+Table 8 summarizes the grader's deterministic error taxonomy and the top error counts recorded for `B1` across both backends, with `B2` reserved for [[PENDING:E9]].
+
+**Table 8.** Deterministic failure taxonomy and reported `B1` run-level error counts across CPU and GPU (`—` indicates error labels not itemized in the registered top-error summary; `B2` remains [[PENDING:E9]]).
+
+| Category | Grader Error Labels | Operational Meaning | `charge` `B1` (CPU / GPU) | `charge` `B2` | `delivery_route` `B1` (CPU / GPU) | `delivery_route` `B2` |
+|---|---|---|---|---|---|---|
+| **Decision & order** | `wrong_decision`, `wrong_station`, `wrong_stops` | Wrong action, charger ID, or drop/charge sequence | CPU: `wrong_station` 109, `wrong_decision` 58 <!-- E5 -->; GPU: `wrong_station` 109, `wrong_decision` 65 <!-- E5b --> | [[PENDING:E9]] | CPU: `wrong_decision` 100, `wrong_stops` 92 <!-- E8 -->; GPU: `wrong_decision` 107, `wrong_stops` 98 <!-- E8b --> | [[PENDING:E9]] |
+| **Safety & twin** | `invalid_waypoints`, `target_missed`, `zone_clearance`, `twin_failed`, `unexpected_route` | Out-of-bounds bends, $> 1\text{ m}$ station miss, $< r_z + 2\text{ m}$ clearance, or CSV verifier `FAIL` | CPU: `twin_failed` 59, `target_missed` 48 <!-- E5 -->; GPU: `twin_failed` 57, `target_missed` 48 <!-- E5b --> | [[PENDING:E9]] | CPU: `twin_failed` 5 <!-- E8 -->; GPU: `twin_failed` 5 <!-- E8b --> | [[PENDING:E9]] |
+| **Cost & estimates** | `excess_energy`, `excess_time`, `wrong_est_energy_wh`, `wrong_est_arrival_soc_pct`, `wrong_est_total_time_s` | Exceeds $1.10 \times$ oracle cost, or estimate deviates $> 5\%$ (or $> 2$ pp SoC) from own replay | CPU: `wrong_est_arrival_soc_pct` 73, `wrong_est_energy_wh` 69 <!-- E5 -->; GPU: `wrong_est_energy_wh` 69, `wrong_est_arrival_soc_pct` 65 <!-- E5b --> | [[PENDING:E9]] | CPU: —; GPU: `wrong_est_total_time_s` 6, `wrong_est_energy_wh` 6 <!-- E8b --> | [[PENDING:E9]] |
+| **Runtime & schema** | `model_error`, `schema_invalid` | 480 s timeout, provider error, or JSON schema failure (retained in denominators) | CPU: —; GPU: `model_error` 0 <!-- E5b --> | [[PENDING:E9]] | CPU: `model_error` 6 <!-- E8 -->; GPU: `model_error` 0, `schema_invalid` 1 <!-- E8b --> | [[PENDING:E9]] |
 
 ---
 
 ## 8. Discussion
 
-### 8.1 Pre-Specified Interpretation Branches for Pending LLM Outcomes
+### 8.1 Zero-Lesson LLM Findings and Pre-Specified Branches for Learning
 
-Four pre-specified branches govern interpretation once `E5`, `E8`, and `E9` complete:
-1. **Qualitative competence with arithmetic bottleneck (`pass_relaxed` high, `pass_strict` low):** If `B1` beats `B0` on trap `pass_relaxed` (supporting H1) while failing `pass_strict` on numerical estimates or `zone_clearance`, the finding will show that a 4-bit LLM captures directional wind/payload/safety trade-offs but requires external deterministic calculators or routing tools—reinforcing LLM-Modulo design [20].
-2. **Heuristic-bound or unsafe `B1` (H1 falsified):** If `B1` fails to beat `B0` or emits high `unsafe_route`/`unsafe_plan` rates, the result will quantify the hazard of zero-tool quantized LLMs for energy-constrained dispatch without twin verification.
-3. **Generalizing lesson gain (H2, H3 supported):** Significant `B2` > `B1` strict gain (one-sided McNemar $p < 0.05$) with zero safety regression will demonstrate transfer across odd holdout parameters and unseen bilingual templates.
-4. **Null learning effect (H2 falsified, H3 supported):** A null `B2` vs. `B1` difference—or rejected dev-gate candidates—will bound what short textual lessons can fix in quantitative routing, motivating tool augmentation or fine-tuning.
+The completed CPU and GPU `B1` evaluations replace the pre-registered baseline branches with concrete empirical findings:
+- **`charge` (`B1` vs. `B0`):** Across both backends, the local 4-bit LLM handles explicit safety refusals reliably (`21/24` in `unsafe` on both CPU <!-- E5 --> and GPU <!-- E5b -->) but cannot execute coupled spatial-wind-energy routing strictly: all 21 GPU strict passes come from `unsafe` refusals (0/144 across the other six families <!-- E5b -->), and CPU adds only 1/24 strict pass in `land_now` (22/168 total <!-- E5 -->). Although `B1` marginally beats `B0` on trap `pass_relaxed` (CPU 5/40 vs. 0/40, one-sided $p = 0.031$, two-sided $p = 0.0625$ <!-- E5 -->; replicated on GPU at 6/40, one-sided $p = 0.016$ <!-- E5b -->), the gain is modest—`B1` still fails 35/40 trap tasks on CPU <!-- E5 --> and produces a majority `unsafe_route` rate matching `B0` on CPU (32/56 vs. 32/56, discordant 16:16, $p = 1.0$ <!-- E5 -->; 30/56 on GPU <!-- E5b -->). Error counts confirm simultaneous station-choice (`wrong_station`: 109 on both backends), energy/SoC estimation (`wrong_est_energy_wh`: 69 on both; `wrong_est_arrival_soc_pct`: 73 CPU, 65 GPU), and trajectory-execution (`twin_failed`: 59 CPU, 57 GPU; `target_missed`: 48 on both) failures <!-- E5 --> <!-- E5b -->.
+- **`delivery_route` (`B1` vs. `B0`):** `B1` does not significantly outperform `B0` on trap `pass_relaxed` (CPU 2/24, one-sided $p = 0.25$, two-sided $p = 0.5$ <!-- E8 -->; GPU 3/24, one-sided $p = 0.125$ <!-- E8b -->). Every strict pass (32/144 on both backends) comes solely from `unsafe` (23/24) and `infeasible` (9/24), with 0/96 strict passes across the four delivering families <!-- E8 --> <!-- E8b -->. Notably, `B1` shows the opposite safety profile to `B0`: whereas `B0` commits blindly and is unsafe on 32/48 tasks <!-- E7 -->, `B1` is rarely unsafe (5/144 on both backends; majority 0/48 CPU, 1/48 GPU <!-- E8 --> <!-- E8b -->) because it seldom commits to a `DELIVER` plan, instead failing on decision and stop selection (`wrong_decision`: 100 CPU, 107 GPU; `wrong_stops`: 92 CPU, 98 GPU <!-- E8 --> <!-- E8b -->).
+- **Architectural takeaway:** Both skills show balanced English/Vietnamese performance without language collapse (`charge` relaxed: CPU 24/84 en vs. 25/84 vi <!-- E5 -->, GPU 26/84 en vs. 22/84 vi <!-- E5b -->; `delivery_route` relaxed: 18/72 en vs. 15/72 vi on both backends <!-- E8 --> <!-- E8b -->). Together, the findings substantiate the *LLM-Modulo* hypothesis [20]: a zero-tool local 4-bit LLM recognizes policy violations well but cannot replace deterministic routing and energy solvers.
+
+Two pre-specified interpretation branches remain open exclusively for pending lesson learning (`[[PENDING:E9]]`):
+1. **Generalizing lesson gain (H2, H3 supported):** Significant `B2` > `B1` strict gain on the back-to-back GPU pair (one-sided McNemar $p < 0.05$) with zero safety regression will demonstrate transfer across odd holdout parameters and unseen bilingual templates.
+2. **Null learning effect (H2 falsified, H3 supported):** A null `B2` vs. `B1` difference—or rejected dev-gate candidates—will bound what short textual lessons can fix in quantitative routing, motivating tool augmentation or fine-tuning.
 
 ### 8.2 Why Geometric Heuristics Fail Under Coupled Constraints
 
@@ -394,14 +411,15 @@ For teams integrating local AI assistants into aerial logistics, three operation
 
 ### 8.4 Threats to Validity
 
-Six primary threats constrain interpretation and generalization:
+Seven primary threats constrain interpretation and generalization:
 
 1. **Twin fidelity and uncalibrated battery drain (construct/external):** Calibration confirms strong horizontal track fidelity (0.22 m RMS [0.16, 0.28] <!-- E2 -->) but reveals a −40% [−50%, −33%] median leg-time underestimation (−11% on legs $\ge 8\text{ s}$, $n = 10$ <!-- E2 -->) from unmodeled acceleration/deceleration transients. Because −11% <!-- E2 --> exceeds `charge` v1's 5% feasibility margin, uncorrected energy estimates would be optimistic on PX4. Adding the fitted +2.68 s outbound lag halves held-out MAE (2.28 $\to$ 1.00 s; MAPE 32.6% $\to$ 17.3%) <!-- E2 --> and is included in `delivery_route` v1 <!-- E6 -->, yet applying an outbound-fitted lag to obstacle bends and return legs is an extrapolation. Crucially, **battery drain is uncalibrated** because PX4 SITL discharges linearly in time <!-- E2 -->, and voltage sag and temperature are omitted. All study claims therefore apply strictly to **decisions within the digital twin**, not proven transfer to PX4 or real aircraft.
 2. **Formula leakage in role prompts (construct):** Both role prompts state the exact power, wind-triangle, lag, and 16-gon visibility-graph formulas verbatim. The benchmarks therefore test applying an explicit physical model under coupled spatial and combinatorial constraints, not discovering aerodynamics or operational policy from scratch.
 3. **Synthetic workspace distribution (external):** Maps are bounded within $\pm 200\text{ m}$ with 3–5 stations, 0–2 circular zones, and 1–3 drops from rotated/reflected templates. Results do not generalize directly to city-scale delivery networks, 3-D urban corridors, or multi-UAV deconfliction without new validated banks.
 4. **Single model family and quantization (external):** Only `qwen3.5` Q4_K_M (digest `6488c96f…` <!-- E10 -->) is evaluated; arithmetic fidelity and bilingual symmetry may differ for larger weights, other quantizations, or other model families.
-5. **CPU inference latency and timeouts (internal):** Because another tenant held the GPUs, `charge` `B1` (`C20261215-B1` <!-- E5 -->) runs on CPU <!-- E10 --> (60–180 s/call), increasing exposure to the 480 s deadline. Retaining all timeouts in denominators, enforcing the 10% error invalidation rule, pausing background learning, and requiring identical hardware across `B1` and `B2` prevent backend confounding.
-6. **Developer-seen provisional holdout — Deviation D1 (internal):** A development smoke test printed `B0` outcomes on provisional `delivery_route` holdout rows under seed `20261216` <!-- E6 -->. Although zero LLM outputs were ever observed, we logged Deviation D1, kept generator code unchanged, froze the registered holdout under fresh seed `20261229` (SHA-256 `20e887e9…`), and re-verified all 7/7 gate checks <!-- E6 -->, leaving negligible contamination risk.
+5. **CPU inference latency and timeouts — mitigated by GPU replication (internal):** Initial `B1` pilots (`C20261215-B1` <!-- E5 -->, `D20261216-B1` <!-- E8 -->) ran via CPU fallback on the shared host because another tenant held the GPUs <!-- E10 -->, producing long tails (`charge` p50 52.3 s, p95 295.7 s <!-- E5 -->; `delivery_route` p50 38.4 s, p95 363.4 s, 6 model errors <!-- E8 -->). Re-running both skills on `wisdom1` GPU (`C20261219-B1G` <!-- E5b -->, `D20261219-B1G` <!-- E8b -->) reduced median latency to 3.1 s and 2.5 s with 0 model errors and replicated overall skill levels and H1 outcomes (165/168 strict agreement on `charge` <!-- E5b -->; identical pooled delivery totals despite 16/144 cancelling verdict flips <!-- E8b -->), showing that CPU latency did not distort the baseline conclusions.
+6. **Host migration and backend deviations — `charge` D1, `delivery_route` D2 (internal):** Migrating from the shared CPU-fallback host to `wisdom1` <!-- E10 --> on 2026-12-19 introduced a hardware-class change and a repository snapshot (`c6a95a2` <!-- E5b --> <!-- E8b -->) outside the experiment path. We mitigated confounding by verifying byte-exact model digest (`6488c96f…` <!-- E10 -->), identical bank and role SHA-256 hashes, logging Deviations D1 (`charge`) and D2 (`delivery_route`) before observing any GPU result, retaining CPU runs as pilots and GPU `B1` runs as stability checks, and pre-specifying a fresh back-to-back GPU `B1`/`B2` pair from the same frozen snapshot as the primary H2 test ([[PENDING:E9]]).
+7. **Developer-seen provisional holdout — `delivery_route` D1 (internal):** A development smoke test printed `B0` outcomes on provisional `delivery_route` holdout rows under seed `20261216` <!-- E6 -->. Although zero LLM outputs were ever observed, we logged Deviation D1, kept generator code unchanged, froze the registered holdout under fresh seed `20261229` (SHA-256 `20e887e9…`), and re-verified all 7/7 gate checks <!-- E6 -->, leaving negligible contamination risk.
 
 ### 8.5 Architectural Limitations and Safety Statement
 
@@ -415,13 +433,13 @@ AeroForge is strictly a **simulation-only** research platform with no physical a
 
 We introduced a planning-grade multirotor digital twin with an independent CSV telemetry verifier, a manifest-driven open-skill registry protected by a seven-check validation gate, and two pre-registered bilingual delivery benchmarks (`charge` and `delivery_route`) to test local 4-bit LLM energy-aware UAV decision-making (`qwen3.5` Q4_K_M <!-- E10 -->).
 
-Three empirical foundations are validated ahead of pending LLM runs. First, paired PX4 SITL calibration across 29 historical flights (93 legs) measures 0.22 m [0.16, 0.28] cross-track RMS accuracy and a −40% [−50%, −33%] leg-time underestimation reduced from 2.28 to 1.00 s MAE (MAPE 32.6% $\to$ 17.3%) via a held-out +2.68 s per-leg lag, while leaving battery discharge explicitly uncalibrated <!-- E2 -->. Second, both delivery skills pass all 7/7 automated falsifiability checks <!-- E3 --> <!-- E6 -->, including clean holdout re-seeding under Deviation D1 (`20261229`) <!-- E6 -->. Third, deterministic holdout benchmarks confirm 100% oracle solvability (56/56 `charge` <!-- E4 -->; 48/48 `delivery_route` <!-- E7 -->) while proving severe heuristic failure on coupled traps (8/56 with 32/56 unsafe <!-- E4 -->; 16/48 with 32/48 unsafe <!-- E7 -->). Populating pending holdout results ([[PENDING:E5]], [[PENDING:E8]], [[PENDING:E9]]) will establish whether a locally hosted 4-bit LLM—with or without gated lessons—can safely outperform geometric heuristics within the twin.
+Four empirical findings are now validated. First, paired PX4 SITL calibration across 29 historical flights (93 legs) measures 0.22 m [0.16, 0.28] cross-track RMS accuracy and a −40% [−50%, −33%] leg-time underestimation reduced from 2.28 to 1.00 s MAE (MAPE 32.6% $\to$ 17.3%) via a held-out +2.68 s per-leg lag, while leaving battery discharge explicitly uncalibrated <!-- E2 -->. Second, both delivery skills pass all 7/7 automated falsifiability checks <!-- E3 --> <!-- E6 -->, including clean holdout re-seeding under `delivery_route` Deviation D1 (`20261229`) <!-- E6 -->. Third, deterministic holdout benchmarks confirm 100% oracle solvability (56/56 `charge` <!-- E4 -->; 48/48 `delivery_route` <!-- E7 -->) while proving severe heuristic failure on coupled traps (8/56 with 32/56 unsafe <!-- E4 -->; 16/48 with 32/48 unsafe <!-- E7 -->). Fourth, replicated CPU and GPU zero-lesson LLM baselines reveal strong safety refusal alongside poor quantitative routing: `charge` achieves 22/168 (CPU <!-- E5 -->) and 21/168 (GPU <!-- E5b -->) strict passes—almost exclusively refusals—with a small, replicated trap gain over `B0` (5/40, one-sided $p = 0.031$ <!-- E5 -->; GPU 6/40, $p = 0.016$ <!-- E5b -->) and high unsafe rates (32/56 majority on CPU <!-- E5 -->, 30/56 on GPU <!-- E5b -->), whereas `delivery_route` achieves 32/144 strict passes on both backends solely on `unsafe` and `infeasible` tasks, with non-significant trap gains (2/24, $p = 0.25$ <!-- E8 -->; GPU 3/24, $p = 0.125$ <!-- E8b -->) and low unsafe plans (5/144 <!-- E8 --> <!-- E8b -->) because it rarely commits to delivery. Evaluating pending `B2` on the paired GPU setup ([[PENDING:E9]]) will determine whether dev-gated verbal lessons can narrow this arithmetic and routing gap within the twin.
 
 ---
 
 ## Data and Code Availability
 
-Source code for the digital twin, calibration harness, validation gate, oracles, and frozen manifests will be released upon publication at [[PENDING:REPOSITORY_URL]]. Calibration outputs (`hist_report.json`) and pre-registered experiment logs (`E5`, `E8`, `E9`) will be archived upon completion.
+Source code for the digital twin, calibration harness, validation gate, oracles, and frozen manifests will be released upon publication at [[PENDING:REPOSITORY_URL]]. Calibration outputs (`hist_report.json`) and pre-registered experiment logs (`E5`, `E5b`, `E8`, `E8b`) are archived, with pending `B2` logs (`E9`) to be added upon completion.
 
 ## CRediT Author Statement
 

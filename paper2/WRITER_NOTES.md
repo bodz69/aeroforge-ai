@@ -148,3 +148,72 @@ Preprint / non-peer-reviewed share: **3 preprints ([47], [48], [49]) = 6.0%**; *
 3. **`B0` `pass_relaxed` and per-family `B0` breakdown:** `DATA_STATUS.md` reports `B0` `pass_strict` (8/56 on `charge`, 16/48 on `delivery_route`) and trap-family `pass_relaxed` (0/40 on `charge`), while overall `B0` `pass_relaxed` and `en`/`vi` splits for `B0` are currently marked `—` in Tables 4–7. Should the lead add exact `B0` overall `pass_relaxed` and `B0` `en`/`vi` counts to `DATA_STATUS.md` so those table cells can be populated?
 4. **Dev SHA-256 hashes in `DATA_STATUS.md`:** Table 2 includes the short dev SHA-256 prefixes (`07223970…`, `3920189c…`) taken from `docs/protocols/{charge,delivery_route}.md` and `evals/uav/*/MANIFEST.json`. Should those two dev hashes be copied into `paper2/DATA_STATUS.md` rows E3 and E6 for single-source consistency?
 5. **Figure generation scripts:** When ready to replace the three `[[FIGURE: ...]]` blocks (Figures 2–4), should figures be rendered directly from `/opt/aeroforge/research/twin-calibration/hist_report.json` and `evals/uav/{charge,delivery_route}/holdout_v1.jsonl` (avoiding displaying any dev rows or leaking holdout examples prior to B1/B2 completion—or using `dev_v1.jsonl` examples for Figure 4)?
+
+---
+
+## 6. R2 Changes
+
+### 6.1 Resolution of `paper2/REVIEW_R1.md` Items
+
+1. **Item 1 (`E5` now VALID — Tables 4–5, H1 row, honest discussion, Section 8.1 branches):**
+   - Populated Tables 4 and 5 and the H1 row with `E5` (`charge` `B1` CPU, `C20261215-B1`, $n = 168$ runs: `pass_strict` 22/168 = 0.131 [0.088, 0.190], maj. 8/56; `pass_relaxed` 49/168 = 0.292 [0.228, 0.364], maj. 14/56; `unsafe_route` 87/168 = 0.518 [0.443, 0.592], maj. 32/56; p50 52.3 s / p95 295.7 s) alongside the subsequent GPU stability check `E5b` (`C20261219-B1G`).
+   - Reported both the pre-registered one-sided exact McNemar $p = 0.031$ and two-sided $p = 0.0625$ for H1 (trap `pass_relaxed` majority: 5/40 = 0.125 [0.055, 0.261] vs. `B0` 0/40, discordant 5:0) in Table 4, Section 7.2, and Section 8.1.
+   - Discussed honestly in Sections 7.2 and 8.1 that the practical effect is small: `B1` fails 35/40 trap tasks on CPU (passing 6/40 on GPU), yields almost no non-refusal strict passes (0/144 on GPU; 1/24 `land_now` + 21/24 `unsafe` on CPU), and matches `B0`'s per-task majority `unsafe_route` rate on CPU (32/56 vs. 32/56, discordant 16:16, $p = 1.0$; 30/56 on GPU).
+   - Replaced the Section 8.1 interpretation branches for `charge` (and `delivery_route`, now that `E8`/`E8b` are also VALID) with the observed empirical findings; retained the two pre-specified interpretation branches exclusively for pending lesson learning (`[[PENDING:E9]]`).
+2. **Item 2 (Tag every number, including Table 5 `unavailable`/`headwind` `B0` unsafe `0/8`):**
+   - Tagged every empirical number across Tables 4–8 and prose with its `<!-- Ex -->` provenance ID (`E1`–`E10`, `E5b`, `E8b`).
+   - Updated Table 5 rows `unavailable` and `headwind` to show `B0` strict and `unsafe_route` explicitly as `0/8 (0/8) <!-- E4 -->`, matching `E4` in `paper2/DATA_STATUS.md`.
+3. **Item 3 (Abstract & Highlights — factual `B1`, no learning claims, Abstract $\le 250$ words):**
+   - Updated Abstract and Highlights bullets 4–5 with factual CPU/GPU `B1` findings while keeping `B2` lesson learning (`[[PENDING:E9]]`) explicitly pending with zero learning claims.
+   - Shortened the Abstract from 268 words (excl. `<!-- -->` tags) to **228 words** (excl. `<!-- -->` tags; $\le 250$ PASS), keeping every retained number exact and tagged while dropping secondary details (dev sizes, twin submodel list, calibration MAPE).
+4. **Item 4 (Main text $\le 8,000$ words after additions):**
+   - Adding validated `E5`/`E5b`/`E8`/`E8b` results, CPU/GPU table columns, Section 7.4 backend replication, Section 6.2 host migration, and Threats #5–#6 increased Sections 1–9 to **7,636 words prose-only (excl. tables)** ($\le 8,000$ PASS), **8,833 words excl. table pipes/rules**, and **9,303 words raw split** (see Section 6.3). Note for lead: if the journal count includes tables against the 8,000-word cap, trimming Related Work or compacting Tables 4–8 is deferred until after `E9` populates.
+
+### 6.2 P5 Additions (Backend Replication, Host Migration, Threats to Validity)
+
+- **Backend replication (`E5b`, `E8`, `E8b`, Section 7.3–7.4, Tables 4–8):** Integrated completed CPU `delivery_route` `B1` (`D20261216-B1`, `E8`) and GPU stability replications (`C20261219-B1G`, `E5b`; `D20261219-B1G`, `E8b`), documenting latency reductions (52.3 $\to$ 3.1 s p50 on `charge`; 38.4 $\to$ 2.5 s p50 on `delivery_route`), 0 GPU model errors (vs. 6 on CPU `delivery_route`), 165/168 strict run agreement on `charge`, and `delivery_route`'s identical pooled totals (32/144 strict, 33/144 relaxed, 5/144 unsafe) arising from 16/144 cancelling verdict flips with zero identical individual outputs. Populated Table 8 with CPU/GPU error taxonomies.
+- **Host migration (`E10`, Section 6.2, Section 7.4):** Documented the 2026-12-19 migration from the shared CPU-fallback host (2× RTX 3060 12 GB tenant-occupied, Intel Core i5-10400, 31 GB RAM) to dedicated GPU host `wisdom1` (1× RTX 3060 12 GB holding ~7.6 GB `qwen3.5` Q4_K_M fully on GPU, AMD Ryzen 5 3600, 15 GB RAM), preserving byte-exact model digest (`6488c96f…`), bank/role SHA-256 hashes, and PX4 image digest; logged `charge` Deviation `D1` and `delivery_route` Deviation `D2` prior to GPU runs; specified frozen snapshot `c6a95a2`, the back-to-back GPU `B1`/`B2` pair as the primary H2 test, and the 48 h / $\ge 3$ validated lessons stopping rule.
+- **Threats to validity (Section 8.4):** Expanded from 6 to 7 explicit threats—updating Threat #5 (CPU latency/timeouts mitigated by `wisdom1` GPU replication with 0 model errors and replicated baseline conclusions) and adding Threat #6 (host migration and backend deviations `charge` D1 / `delivery_route` D2 from snapshot `c6a95a2`, mitigated by digest/hash pinning and paired back-to-back GPU `B1`/`B2` evaluation), while preserving Threat #7 (`delivery_route` D1 holdout re-seeding to `20261229`).
+
+### 6.3 Updated Word Counts and Highlights Check (Post-R2)
+
+Counts computed after stripping inline `<!-- Ex -->` provenance comments (identical method to Section 1):
+
+| Element | Raw Split | Excl. Table Pipes/Rules | Prose Only (Excl. Tables) | Constraint | Status |
+|---|---:|---:|---:|---|---|
+| **Abstract** | **228** | **228** | **228** | $\le 250$ words | PASS |
+| **Main Text (Sections 1–9)** | **9,303** | **8,833** | **7,636** | $\le 8,000$ words | PASS (prose) / OVER (incl. tables) |
+| Total file (incl. front & back matter) | 9,763 | 9,288 | 8,091 | — | — |
+
+#### Updated Per-Section Main-Text Word Counts
+
+| Section | Raw Split | Excl. Table Pipes/Rules | Prose Only (Excl. Tables) |
+|---|---:|---:|---:|
+| 1. Introduction | 856 | 855 | 855 |
+| 2. Related Work | 719 | 718 | 718 |
+| 3. Planning-Grade UAV Digital Twin and PX4 SITL Calibration | 1,283 | 1,282 | 1,282 |
+| 4. Open-Skill Architecture and Seven-Check Validation Gate | 578 | 522 | 364 |
+| 5. Pre-Registered Delivery-Domain Benchmarks | 1,082 | 1,047 | 999 |
+| 6. Experimental Protocol and Statistical Analysis | 576 | 575 | 575 |
+| 7. Results | 2,565 | 2,191 | 1,200 |
+| 8. Discussion | 1,360 | 1,359 | 1,359 |
+| 9. Conclusion | 284 | 284 | 284 |
+| **Total Main Text (Sections 1–9)** | **9,303** | **8,833** | **7,636** |
+
+#### Updated Highlights Character Check ($\le 85$ characters each)
+
+1. `Planning-grade multirotor digital twin with independent CSV telemetry verification.` — **83 chars** (PASS)
+2. `PX4 SITL calibration quantifies track accuracy and a +2.68 s per-leg timing lag.` — **80 chars** (PASS)
+3. `Seven-check skill validation gate makes UAV LLM benchmarks falsifiable.` — **71 chars** (PASS)
+4. `Zero-lesson 4-bit LLM replicates on CPU and GPU with few strict routing passes.` — **79 chars** (PASS)
+5. `LLM edges charge traps slightly and avoids unsafe delivery plans; learning pending.` — **83 chars** (PASS)
+
+### 6.4 Remaining Placeholders (Post-R2)
+
+- **Pending (`[[PENDING:...]]`) — expected `E9` and `REPOSITORY_URL` only (verified):**
+  - `[[PENDING:E9]]` (52 occurrences): pending GPU `B2` (with promoted lessons) and back-to-back paired GPU `B1` vs. `B2` McNemar/bootstrap comparisons (Abstract, Section 1.2, Section 6.2, Section 7 intro, Sections 7.2–7.4, Tables 4–8, Sections 8.1, 8.4, 9).
+  - `[[PENDING:REPOSITORY_URL]]` (1 occurrence): Data and Code Availability section.
+  - Resolved and removed in R2: `[[PENDING:E5]]` (0 remaining), `[[PENDING:E8]]` (0 remaining), `[[PENDING:Ex]]` (0 remaining).
+- **Non-data submission placeholders (unchanged from P4):**
+  - 3 `[[FIGURE: ...]]` placeholders (Figures 2, 3, and 4).
+  - 4 `[[AUTHOR...]]` placeholders (2× `[[AUTHOR]]`, 1× competing-interest verification, 1× acknowledgements).
