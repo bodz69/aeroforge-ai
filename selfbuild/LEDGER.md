@@ -31,3 +31,6 @@
 | 2026-12-22 | WO8b | 1 | PASS | APPROVE | accepted | yes | Passed original convergence and propagation exam, Ruff and strict mypy. |
 | 2026-12-22 | WO9 | 1 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO10 | 1 | PASS | APPROVE | accepted | yes | Exam and strict mypy passed. Accepted unused math import (F401) and redundant sanity check. |
+| 2026-12-22 | WO11 | 1 | FAIL | REJECT | confirmed | no | Invented extra transitions including NAV to RTL and RTL to DISARMED. |
+| 2026-12-22 | WO11 | 2 | FAIL | REJECT | confirmed | no | Repeated extra edges including MISSION to NAV despite rejection. |
+| 2026-12-22 | WO11 | 3 | FAIL | REJECT | confirmed | no | Still allowed RTL to DISARMED. Split into table WO11a and lookup WO11b. |
