@@ -51,3 +51,6 @@
 | 2026-12-22 | WO14b-attitude | 1 | PASS | APPROVE | accepted | yes | Only removed the unused ignore. Demo output byte-identical. Local exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO15a | 1 | PASS | APPROVE | accepted | yes | Independent mutable vectors and per-controller state. Local isolated exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO15b | 1 | not run | — | no patch | no | First output hit 4096 tokens and failed structured validation. Repair timed out. |
+| 2026-12-22 | WO16a | 1 | FAIL | REJECT | confirmed | no | Malformed ARMED branch, imported nonexistent symbols and left waypoint progression incomplete. |
+| 2026-12-22 | WO15b | 2 | FAIL | REJECT | confirmed | no | Indexed gyro[3] and bypassed the existing complementary, horizontal and vertical filters. |
+| 2026-12-22 | WO16a | 2 | not run | — | no patch | no | Invalid structured output at token limit, then a repair timeout. |
