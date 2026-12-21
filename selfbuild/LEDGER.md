@@ -101,3 +101,7 @@
 | 2026-12-22 | WO15c1v | 3 | PASS | APPROVE | accepted | yes | Unconditional velocity feedback and correct integral persistence. Local exam and lint passed. |
 | 2026-12-22 | WO15b21x | 1 | PASS | APPROVE | accepted | yes | Correct fix for each axis and predictions during GPS gaps. Local exam and lint passed. |
 | 2026-12-22 | WO16a22m | 1 | PASS | APPROVE | accepted | yes | Correct index and checked transitions, including an unrelated landing flag. Isolated exam and lint passed. |
+| 2026-12-22 | WO15b22 | 1 | FAIL | REJECT | confirmed | no | Treated function names as submodules. |
+| 2026-12-22 | WO15b22 | 2 | FAIL | REJECT | confirmed | no | Added circular packages shadowing the real modules. |
+| 2026-12-22 | WO15c2 | 1 | FAIL | REJECT | confirmed | no | Expanded the acceleration tuple into separate hover_force arguments. |
+| 2026-12-22 | WO15b22 | 3 | FAIL | REJECT | confirmed | no | Invented *_module imports. Split barometer integration from horizontal and inertial calls. |

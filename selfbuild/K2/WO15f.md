@@ -21,11 +21,11 @@ Example level at rest before first baro gives equal hover commands, even for a n
 
 Keep the module short. No demo, comments, docstrings or explanations in the file.
 Existing fully qualified symbols (import each directly from its module):
-- aeroforge.core.fc.memory.Memory
-- aeroforge.core.fc.estimate.estimate
-- aeroforge.core.fc.outer.outer
-- aeroforge.core.fc.inner.inner
-- aeroforge.core.fc.motors.motors
+- Memory from aeroforge.core.fc.memory
+- estimate from aeroforge.core.fc.estimate
+- outer from aeroforge.core.fc.outer
+- inner from aeroforge.core.fc.inner
+- motors from aeroforge.core.fc.motors
 
 Use positional arguments only. Existing API types in argument order:
 estimate(Memory, Vec, Vec, tuple[float, ...] | None, float | None, float) -> Vec
@@ -34,6 +34,8 @@ inner(Memory, Quat, Vec, Vec, float) -> Vec
 motors(dict[str, Any], float, Vec) -> list[float]
 
 Vec and Quat are shorthand in this specification only. Spell out tuple types in annotations or define local aliases. Never import Vec or Quat.
+
+Never create packages or edit dependencies. Review current checks separately from historical feedback.
 
 ## Acceptance
 - tests/selfbuild/test_wo15f.py, Ruff and strict mypy pass.
