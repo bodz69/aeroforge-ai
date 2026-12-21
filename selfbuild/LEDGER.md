@@ -21,3 +21,5 @@
 | 2026-12-22 | WO3 | 1 | PASS | APPROVE | accepted | yes | Quaternion signs and axes correct. Local exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO4 | 1 | PASS | APPROVE | accepted | yes | Axis gains correct. Accepted demo lint debt (Ruff F401 and mypy unused-ignore). |
 | 2026-12-22 | WO5 | 1 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
+| 2026-12-22 | WO6 | 1 | FAIL | REJECT | confirmed | no | Clamped increment instead of total integral. |
+| 2026-12-22 | WO6 | 2 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
