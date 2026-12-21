@@ -48,3 +48,4 @@
 | 2026-12-22 | WO14a-linalg | 2 | FAIL | REJECT | confirmed | no | Only added a final newline. All five mypy errors remained. Reviewer repeated stale runtime findings. |
 | 2026-12-22 | WO14a-linalg | 3 | FAIL | REJECT | withheld | no | Exam and mypy passed. Ruff failed allocating memory. Limited worker threads and narrowed scope to the list loops for WO14a1. |
 | 2026-12-22 | WO14a1-rows | 1 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. Rename only, including the equivalent comprehension variable at line 27 outside the requested range. |
+| 2026-12-22 | WO14b-attitude | 1 | PASS | APPROVE | accepted | yes | Only removed the unused ignore. Demo output byte-identical. Local exam, Ruff and strict mypy passed. |
