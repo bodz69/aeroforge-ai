@@ -1,4 +1,4 @@
-"""Exam WO1b (allocation matrix vs simulator). Plain python or pytest."""
+"""Exam WO1b2 (allocation matrix vs simulator). Plain python or pytest."""
 
 import json
 import math
@@ -35,6 +35,7 @@ def test_matrix_matches_simulator() -> None:
     from aeroforge.core.fc.mixer import allocation_matrix
 
     rng = random.Random(1)
+    assert VEHICLES
     for v in VEHICLES:
         m = allocation_matrix(v)
         assert len(m) == 4 and all(len(row) == N[v["frame"]] for row in m)
@@ -43,9 +44,9 @@ def test_matrix_matches_simulator() -> None:
             expected = _sim_wrench(v, squared)
             got = _apply(m, squared)
             for e, g in zip(expected, got, strict=True):
-                assert math.isclose(e, g, rel_tol=1e-6, abs_tol=1e-6), (v["id"], expected, got)
+                assert math.isclose(e, g, rel_tol=1e-6, abs_tol=1e-12), (v["id"], expected, got)
 
 
 if __name__ == "__main__":
     test_matrix_matches_simulator()
-    print("WO1b acceptance: PASS")
+    print("WO1b2 acceptance: PASS")

@@ -6,3 +6,6 @@
 | 2026-12-22 | WO1 mixer (whole) | 1 round, 3 model calls | FAIL (NameError) | REJECT | too large: undefined table, rotors not paired opposite, yaw sign flipped, garbled pseudo-inverse | no | split into WO1a–WO1d; first run was single-round (no feedback loop yet) |
 | 2026-12-22 | WO1a | 1 | FAIL | REJECT | confirmed | no | Interleaved opposite rotors instead of placing them half a turn apart in the list. |
 | 2026-12-22 | WO1a | 2 | PASS | APPROVE | accepted | yes | Corrected indexing. Local exam, Ruff and strict mypy passed. |
+| 2026-12-22 | WO1b | 1 | FAIL | REJECT | confirmed | no | Added vehicle JSON files and omitted mixer.py. |
+| 2026-12-22 | WO1b | 2 | FAIL | REJECT | confirmed | no | Omitted arm length in rotor_positions and built one row per rotor. |
+| 2026-12-22 | WO1b | 3 | FAIL | REJECT | confirmed shape failure | no | Fixed arm length despite stale reviewer finding. Still n×4. Split into WO1b1 and WO1b2. |
