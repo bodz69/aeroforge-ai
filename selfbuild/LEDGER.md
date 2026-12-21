@@ -54,3 +54,4 @@
 | 2026-12-22 | WO16a | 1 | FAIL | REJECT | confirmed | no | Malformed ARMED branch, imported nonexistent symbols and left waypoint progression incomplete. |
 | 2026-12-22 | WO15b | 2 | FAIL | REJECT | confirmed | no | Indexed gyro[3] and bypassed the existing complementary, horizontal and vertical filters. |
 | 2026-12-22 | WO16a | 2 | not run | — | no patch | no | Invalid structured output at token limit, then a repair timeout. |
+| 2026-12-22 | WO15b | 3 | FAIL | REJECT | confirmed | no | Still replaced complementary with a non-unit quaternion update and ignored GPS/baro corrections. Four F841 findings. Split into WO15b1 and WO15b2. |
