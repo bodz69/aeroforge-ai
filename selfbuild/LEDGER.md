@@ -39,3 +39,4 @@
 | 2026-12-22 | WO11b | 2 | PASS | APPROVE | accepted | yes | Exhaustive mode exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO12 | 1 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO13 | 1 | PASS | APPROVE | rejected | no | Both vehicles passed, Ruff and mypy clean. Unrequested three-decimal rounding erased small commands. Added WO13a regression. |
+| 2026-12-22 | WO13a | 1 | PASS | APPROVE | accepted | yes | Full precision. Both vehicles held within 0.208 m and 0.111 m/s over final 3 s. Exam, Ruff and strict mypy passed. |
