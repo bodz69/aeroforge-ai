@@ -112,3 +112,4 @@
 | 2026-12-22 | WO16c | 2 | FAIL | REJECT | confirmed | no | Repeated end events for unchanged labels. |
 | 2026-12-22 | WO15c2t | 1 | FAIL | REJECT | confirmed | no | Malformed closing punctuation on final call. |
 | 2026-12-22 | WO16c | 3 | FAIL | REJECT | confirmed | no | Target and event exam still failed. Split event edges WO16c1 from executive WO16c2. |
+| 2026-12-22 | WO15c2t | 2 | PASS | APPROVE | accepted | yes | Correct axes and single fixed tuple for hover_force. Original exam and local lint passed. |
