@@ -71,6 +71,9 @@ def test_hover() -> None:
     from aeroforge.core.vehicle import GRAVITY
 
     assert hover_force((1, -2, 3), 2, 10) == (2, -4, -14)
+    small = hover_force((1e-6, -1e-13, -0.123456), 2.5, GRAVITY)
+    for value, want in zip(small, (2.5e-6, -2.5e-13, -2.5 * (GRAVITY + 0.123456)), strict=True):
+        assert math.isclose(value, want, rel_tol=1e-12), (value, want)
     paths = sorted((ROOT / "contracts/core/vehicles").glob("*.json"))
     assert len(paths) >= 2
     for path in paths:

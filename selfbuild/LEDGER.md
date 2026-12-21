@@ -38,3 +38,4 @@
 | 2026-12-22 | WO11b | 1 | FAIL | REJECT | confirmed | no | Unclosed __all__ list caused SyntaxError. |
 | 2026-12-22 | WO11b | 2 | PASS | APPROVE | accepted | yes | Exhaustive mode exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO12 | 1 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
+| 2026-12-22 | WO13 | 1 | PASS | APPROVE | rejected | no | Both vehicles passed, Ruff and mypy clean. Unrequested three-decimal rounding erased small commands. Added WO13a regression. |
