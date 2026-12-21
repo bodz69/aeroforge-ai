@@ -139,3 +139,6 @@
 | 2026-12-22 | WO15f121 | 1 | PASS | APPROVE | accepted | yes | Correct fix handling. Extra docstrings and redundant list guard have no effect for typed Reading values. Local exam and lint passed. |
 | 2026-12-22 | WO15f122 | 1 | PASS | REJECT | withheld | no | Reviewer objected to an unrequested docstring despite passing checks. |
 | 2026-12-22 | WO15f122 | 2 | PASS | APPROVE | accepted | yes | Correct fixed IMU vectors, optional GPS and scalar barometer. Original exam and local lint passed. |
+| 2026-12-22 | WO15f2 | 1 | FAIL | REJECT | confirmed | no | Used numeric inertia keys and iterated decoded tuple as named sensors. |
+| 2026-12-22 | WO15f2 | 2 | FAIL | REJECT | confirmed | no | Extra initialization code accessed nonexistent Reading.name. |
+| 2026-12-22 | WO15f2 | 3 | PASS | APPROVE | accepted | yes | Correct inertia mapping and five-stage cascade with controller-local memory. Original exam and local lint passed. |
