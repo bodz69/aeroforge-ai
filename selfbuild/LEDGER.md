@@ -41,3 +41,6 @@
 | 2026-12-22 | WO13 | 1 | PASS | APPROVE | rejected | no | Both vehicles passed, Ruff and mypy clean. Unrequested three-decimal rounding erased small commands. Added WO13a regression. |
 | 2026-12-22 | WO13a | 1 | PASS | APPROVE | accepted | yes | Full precision. Both vehicles held within 0.208 m and 0.111 m/s over final 3 s. Exam, Ruff and strict mypy passed. |
 | 2026-12-22 | S2 Ruff | — | — | — | inspected diff | yes | tool-applied with Ruff 0.11.13, restricted to F401 (attitude_p, horizontal, rate) and F541 (rate). |
+| 2026-12-22 | WO14-lint-debt | 1 | FAIL | REJECT | confirmed | no | Changed the column loop, left attitude_p untouched and appended invalid punctuation to linalg.py. Both linters reported the syntax error. |
+| 2026-12-22 | WO14-lint-debt | 2 | FAIL | REJECT | confirmed | no | Both exams and Ruff passed. Left all five linalg errors and deleted the attitude demo entry point. Reviewer also cited stale syntax feedback. |
+| 2026-12-22 | WO14-lint-debt | 3 | FAIL | REJECT | confirmed | no | Fixed the ignore and extraction loop but left three pivot-search type errors. Split into WO14a and WO14b. |
