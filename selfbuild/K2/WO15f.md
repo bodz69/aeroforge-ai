@@ -3,6 +3,8 @@
 Create only `src/aeroforge/core/fc/controller.py`. Python 3.12, strict type hints, no demo, no suppressions.
 Feedback must come only from sensors or sensor-derived estimates. Never access simulator truth.
 Use existing aeroforge.core.fc modules. Vec means tuple[float, float, float], Quat means tuple[float, float, float, float].
+Import Any from typing. Use dict[str, Any] for the vehicle with nested dictionaries. Do not import List or Tuple.
+Reading.values is tuple[float, ...] and Reading.fix is bool | None. Memory() takes no arguments.
 Implement class Controller. Constructor takes vehicle: dict[str, Any], stores it, creates self.state
 as a new Memory from memory and extracts moments triple xx, yy, zz from vehicle["inertia_kgm2"].
 Method step(self, sensors: list[Reading], setpoint: Vec, dt: float) -> list[float].

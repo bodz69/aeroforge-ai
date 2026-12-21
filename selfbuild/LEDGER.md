@@ -77,3 +77,5 @@
 | 2026-12-22 | WO16a2 | 1 | FAIL | REJECT | confirmed | no | Edited mission.py instead of creating progress.py. |
 | 2026-12-22 | WO15d | 1 | FAIL | REJECT | confirmed | no | Treated Memory as a tuple and shadowed attitude_error. |
 | 2026-12-22 | WO15b2 | 3 | FAIL | REJECT | confirmed | no | Fusion assertion and optional fix typing still failed. Split into horizontal GPS update WO15b21 and vertical integration WO15b22. |
+| 2026-12-22 | WO16a2 | 2 | FAIL | REJECT | confirmed | no | Unmatched brace, missing returned index and omitted vertical distance. |
+| 2026-12-22 | WO15d | 2 | FAIL | REJECT | confirmed | no | Exam and Ruff passed but assigned a tuple to list-valued ri. |
