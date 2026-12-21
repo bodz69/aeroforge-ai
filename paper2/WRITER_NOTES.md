@@ -217,3 +217,62 @@ Counts computed after stripping inline `<!-- Ex -->` provenance comments (identi
 - **Non-data submission placeholders (unchanged from P4):**
   - 3 `[[FIGURE: ...]]` placeholders (Figures 2, 3, and 4).
   - 4 `[[AUTHOR...]]` placeholders (2× `[[AUTHOR]]`, 1× competing-interest verification, 1× acknowledgements).
+
+---
+
+## 7. R3 Changes
+
+### 7.1 Integration of `E9` (Null Learning Result) and Scope Reframing
+
+1. **Replaced all `[[PENDING:...]]` placeholders (0 remaining):**
+   - Replaced all 52 `[[PENDING:E9]]` placeholders with the validated `E9` null learning result (`2026-12-19T13:30+07` to `2026-12-21T13:30+07` 48 h GPU window on `wisdom1`: `charge` 56 episodes, 17 candidates, 0 validated; `delivery_route` 39 episodes, 6 candidates, 0 validated; all 23 rejected for dev target gain $< 0.20$; 3 `charge` candidates also rejected fewer unsafe dev rows than required, with 2 strictly worse than zero-lesson `B1`: $5 \to 3/5$, $5 \to 4/5$; early-close threshold $\ge 3$ lessons per skill not met; `B2 = B1` by pre-registration with no `B2` run; H2 not supported).
+   - Replaced `[[PENDING:REPOSITORY_URL]]` in Data and Code Availability with standard camera-ready archival phrasing so zero `[[PENDING` strings remain anywhere in `paper2/manuscript.md`.
+2. **Removed empty `B2` table rows/columns (Tables 4–8):**
+   - Removed the `B2` and `H2/H3` rows from Tables 4 and 6 and the `B2` columns from Tables 5, 7, and 8, replacing each with a single table footnote stating that no lesson was promoted and `B2 = B1` by pre-registration (no `B2` run, H2 not supported `<!-- E9 -->`), leaving zero empty numeric cells.
+3. **Reframed Abstract, Highlights, Contributions, Results, Discussion, and Conclusion:**
+   - Kept H1 (`E5b`/`E8b`, replicated from `E5`/`E8`) as the primary LLM-vs-heuristic finding and positioned the twin, PX4 calibration, seven-check validation gate, and oracle/heuristic/LLM comparison as the paper's core contributions.
+   - Added Section 7.5 reporting the closed-loop learning window as a negative empirical result (H2 not supported `<!-- E9 -->`) and emphasized that the A/B safety gate blocked 3 `charge` candidates that lowered unsafe dev rejection.
+   - Cited Paper 1's `diagnose` result strictly qualitatively ("lessons promoted for another skill did not improve its holdout either") with zero Paper 1 numbers and zero speculative or "promising" framing.
+4. **Threats to validity (Section 8.4):**
+   - Added Threat #8 covering the single 48 h learning window and severe multi-skill curriculum imbalance (`preflight` took 1,162 of 1,552 total episodes `<!-- E9 -->`), and updated Threat #6 to reflect the resolved `B2 = B1` pre-registration outcome.
+5. **Provenance tags, citations, and length compliance:**
+   - Verified every empirical number from `paper2/DATA_STATUS.md` is tagged `<!-- Ex -->` (`E1`–`E10`, `E5b`, `E8b`).
+   - Tightened prose across Sections 1–9 without dropping any equation (1)–(12), figure (Figs. 1–4), table (Tables 1–8), or citation (`[1]`–`[50]`, 0 missing), bringing **all** main-text word-count definitions strictly under 8,000 words.
+
+### 7.2 Updated Word Counts and Highlights Check (Post-R3)
+
+Counts computed after stripping inline `<!-- Ex -->` provenance comments (identical method to Sections 1 and 6.3):
+
+| Element | Raw Split | Excl. Table Pipes/Rules | Prose Only (Excl. Tables) | Constraint | Status |
+|---|---:|---:|---:|---|---|
+| **Abstract** | **245** | **245** | **245** | $\le 250$ words | PASS |
+| **Main Text (Sections 1–9)** | **7,757** | **7,333** | **6,304** | $\le 8,000$ words | PASS (all metrics) |
+| Total file (incl. front & back matter) | 8,245 | 7,811 | 6,792 | — | — |
+
+#### Updated Per-Section Main-Text Word Counts (Post-R3)
+
+| Section | Raw Split | Excl. Table Pipes/Rules | Prose Only (Excl. Tables) |
+|---|---:|---:|---:|
+| 1. Introduction | 683 | 675 | 683 |
+| 2. Related Work | 536 | 535 | 536 |
+| 3. Planning-Grade UAV Digital Twin and PX4 SITL Calibration | 1,007 | 1,004 | 1,007 |
+| 4. Open-Skill Architecture and Seven-Check Validation Gate | 451 | 395 | 292 |
+| 5. Pre-Registered Delivery-Domain Benchmarks | 670 | 633 | 589 |
+| 6. Experimental Protocol and Statistical Analysis | 503 | 501 | 503 |
+| 7. Results | 2,396 | 2,083 | 1,183 |
+| 8. Discussion | 1,255 | 1,251 | 1,255 |
+| 9. Conclusion | 256 | 256 | 256 |
+| **Total Main Text (Sections 1–9)** | **7,757** | **7,333** | **6,304** |
+
+#### Updated Highlights Character Check (Post-R3, $\le 85$ chars each excl. `<!-- Ex -->`)
+
+1. `Planning-grade multirotor digital twin with independent CSV telemetry verification.` — **83 chars** (PASS)
+2. `PX4 SITL calibration quantifies track accuracy and a +2.68 s per-leg timing lag.` — **80 chars** (PASS)
+3. `Seven-check skill validation gate makes UAV LLM benchmarks falsifiable.` — **71 chars** (PASS)
+4. `Zero-lesson 4-bit LLM replicates on CPU and GPU, slightly edging charge traps.` — **78 chars** (PASS)
+5. `48 h gated learning promotes 0 lessons (H2 null), blocking 3 unsafe charge rules.` — **81 chars** (PASS)
+
+### 7.3 Remaining Placeholders (Post-R3)
+
+- `[[PENDING` occurrences: **0** (all `E9` and `REPOSITORY_URL` placeholders resolved).
+- Author/submission placeholders retained unchanged: 4 (`[[AUTHOR]]` ×2, competing-interest verification, acknowledgements).

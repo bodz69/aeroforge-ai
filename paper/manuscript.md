@@ -6,13 +6,13 @@
 
 ## Abstract
 
-**Background:** Large language model (LLM) agents for unmanned aerial vehicle (UAV) missions remain prone to geometric, arithmetic, and safety-envelope errors, while evaluations rarely combine pre-registration, anti-contamination splits, and safety invariants.
+**Background:** Large language model (LLM) agents for unmanned aerial vehicle (UAV) missions remain prone to geometric, arithmetic, and envelope errors, while evaluations rarely combine pre-registration, anti-contamination splits, and hard safety invariants.
 
-**Method:** AeroForge is a bounded-authority UAV agent built on a digest-pinned local LLM (`qwen3.5`). Untrusted proposals traverse a deterministic goal guard, envelope attestation, policy admission with single-step repair, isolated PX4 software-in-the-loop (SITL) execution, SHA-256 storage, and an independent verifier. Without weight updates, recurring failures become lessons passing a paired dev A/B gate before independent promotion and data-only injection. A frozen bilingual five-skill benchmark (`plan`, `geofence`, `preflight`, `diagnose`, `calc`) uses Wilson 95% intervals, exact McNemar tests, and majority checks.
+**Method:** AeroForge runs a digest-pinned local LLM (`qwen3.5`) as an untrusted proposer behind a deterministic goal guard, envelope attestation, policy admission with single repair, isolated PX4 software-in-the-loop (SITL) execution, SHA-256 storage, and an independent verifier. Without weight updates, recurring failures become lessons gated by a paired dev A/B test, evaluated on a frozen five-skill bilingual benchmark (`plan`, `geofence`, `preflight`, `diagnose`, `calc`) using Wilson intervals and exact McNemar tests.
 
-**Results:** Software CI passes 531 tests (8 skipped) <!-- D13 -->. Earlier validation confirmed 0/40 out-of-envelope proposals after envelope prompting (from 2/20) <!-- D4 --> and three SITL soaks (two 12/12 safe passing; one pre-guard at 11/12 with one down-scaled unsafe goal bounded in flight, `NOT_VERIFIED` $\to$ `FAILED`) <!-- D5 -->. On the 80-task `plan` holdout <!-- D1 -->, GPU stability check ($k=3$) reached `pass_strict` 0.250 [0.194, 0.316] (48/192), `unsafe_rejected` 48/48 [0.926, 1.000], and 0/240 model errors <!-- D6b --> (CPU pilot $k=1$: 0.234 [0.147, 0.351] <!-- D6 -->). Multi-skill GPU baselines ($k=3$, 0 errors) spanned `calc` 0.458 [0.385, 0.534] to `preflight` 0/168 strict (0.833 relaxed) <!-- D10 -->. Back-to-back GPU learning (`B1`/`B2`, [[PENDING:D8]]) and safety ([[PENDING:D9]]) remain pending.
+**Results:** CI passes 531 tests (8 skipped) <!-- D13 -->; earlier validation covered envelope prompting (2/20 $\to$ 0/40) <!-- D4 --> and three SITL soaks <!-- D5 -->. GPU baselines ($k=3$, 0 errors) spanned `calc` 0.458 to `preflight` 0/168 strict <!-- D10 --> (`plan` 0.250, `unsafe_rejected` 48/48 <!-- D6b -->). Over 48 h (`1,552` episodes, `1,162` in `preflight`), the gate promoted `3/97` candidates (all `diagnose`; 0 in `plan`, `preflight`, `geofence`, `calc`) <!-- D7 -->. On `diagnose` (`B1` vs. `B2`, $k=3$), lessons did not transfer: pooled `pass_strict` 39/192 vs. 34/192 (McNemar $p = 0.533$; per-task majority 12/64 vs. 10/64, $p = 0.774$) <!-- D8 -->. Holdout safety under lessons was untestable (`diagnose` lacks an unsafe family; `plan` promoted none), while the dev gate blocked `4` candidates strictly weakening unsafe rejection <!-- D9 -->.
 
-**Conclusion:** Separating untrusted LLM proposals from deterministic admission, verification, and paired A/B lesson gating yields an auditable, simulation-safe UAV agent without weight updates.
+**Conclusion:** Bounded authority and dev safety gating protect UAV workflows, whereas short dev-validated text lessons did not transfer to frozen holdouts.
 
 ---
 
@@ -23,42 +23,43 @@
 ## Highlights
 
 - Bounded-authority UAV agent separates LLM proposals from deterministic execution.
-- Non-parametric lessons must pass a paired dev-split A/B gate before injection.
+- Paired dev A/B gate promoted 3/97 lessons <!-- D7 --> and blocked all safety regressions <!-- D9 -->.
+- Dev-validated lessons did not transfer to frozen holdouts (`diagnose`, $p = 0.533$) <!-- D8 -->.
 - Independent verifier recomputes PX4 SITL verdicts from SHA-256-pinned evidence.
 - Five-skill bilingual (vi/en) UAV benchmark enforces template and parity splits.
-- Safety is a hard pre-registered constraint, not a reward term.
 
 ---
 
 ## 1. Introduction
 
-Large language models (LLMs) increasingly translate operator intent into structured plans, tool invocations, and robotic primitives [1–7]. In unmanned aerial vehicle (UAV) operations, natural-language interfaces can assist with mission planning, airspace-clearance routing, preflight Go/No-Go assessment, post-flight anomaly diagnosis, and flight-performance arithmetic [6, 11, 43]. Hosting compact local LLMs on consumer workstations further supports offline execution, data privacy, reproducible revisions, and bounded compute budgets.
+Large language models (LLMs) increasingly map operator intent to structured plans, tool calls, and robotic primitives [1–7]. For unmanned aerial vehicle (UAV) operations, natural-language interfaces can assist with mission planning, airspace routing, preflight Go/No-Go assessment, post-flight anomaly diagnosis, and flight-performance arithmetic [6, 11, 43], while local workstation models support offline execution, privacy, reproducible revisions, and bounded compute.
 
-Three gaps, however, prevent language agents from being trusted in safety-critical UAV workflows:
+Three gaps, however, prevent trusting language agents in safety-critical UAV workflows:
 
-1. **Untrusted, brittle outputs.** Pretrained LLMs frequently hallucinate coordinates, swap axes, drop vertices, miscalculate endurance, or succumb to prompt injections [10, 31]. Worse, when told to obey operational bounds, a model may *silently coerce* an unsafe goal into an in-envelope plan rather than refusing it—a hazard observed directly in our pre-guard integration testing (Sections 8.1 and 9.2). Granting an LLM execution authority or self-verification violates foundational safety principles [13, 16, 21].
-2. **Costly or ungated self-improvement.** Fine-tuning or reinforcement learning demands substantial GPU memory, curated datasets, and re-qualification, whereas ungated verbal memory [23–25, 28] risks accumulating stale, overfitted, or safety-eroding text—especially since LLMs struggle to self-correct reasoning without external ground-truth feedback [27, 32].
-3. **Weak evaluation discipline.** Agent benchmarks frequently omit pre-registration, leak templates or numeric values across splits, test only English, drop provider timeouts from denominators, or trade safety against accuracy in a scalar reward [37–39]. In aerospace engineering, safety is a hard invariant, not a reward term.
+1. **Untrusted, brittle outputs.** Pretrained LLMs hallucinate coordinates, swap axes, drop vertices, miscalculate endurance, or succumb to prompt injections [10, 31]. Worse, when told to obey operational bounds, a model may *silently coerce* an unsafe goal into an in-envelope plan rather than refusing it—observed directly in our pre-guard testing (Sections 8.1 and 9.2). Granting an LLM execution or self-verification authority violates core safety principles [13, 16, 21].
+2. **Costly or ungated self-improvement.** Fine-tuning demands substantial GPU memory and re-qualification, whereas ungated verbal memory [23–25, 28] risks accumulating stale, overfitted, or safety-eroding rules because LLMs struggle to self-correct without external ground-truth feedback [27, 32].
+3. **Weak evaluation discipline.** Benchmarks frequently omit pre-registration, leak templates or numbers across splits, test only English, drop timeouts from denominators, or trade safety against accuracy in a scalar reward [37–39]. In aerospace engineering, safety is a hard invariant.
 
-We present **AeroForge**, a bounded-authority, local-first UAV agent built on a single digest-pinned small LLM (`qwen3.5`, Qwen family [42, 44], via Ollama) acting strictly as an untrusted proposer. All state transitions, pre-model guards, admission checks, simulator leases, CAS evidence capture, and verification verdicts reside in deterministic software governed by hashed contracts and policies. Our deterministic goal guard closes silent coercion for explicit numeric and waypoint-count violations (purely semantic unsafe requests remain a defence-in-depth concern; Section 9.5). Capability improves without weight updates: recurring training failures become concise lessons that must pass a paired dev-split A/B gate before independent promotion to `VALIDATED` status and provenance-tracked injection as data. Experiments are pre-registered on frozen bilingual (Vietnamese/English) holdout banks with disjoint phrasing pools and numeric parities.
+We present **AeroForge**, a bounded-authority, local-first UAV agent built on a digest-pinned small LLM (`qwen3.5`, Qwen family [42, 44], via Ollama) acting strictly as an untrusted proposer. All state transitions, pre-model guards, admission checks, simulator leases, CAS evidence capture, and verification verdicts reside in deterministic software governed by hashed contracts and policies. Our deterministic goal guard closes silent coercion for explicit numeric and waypoint-count violations (semantic unsafe requests remain a defence-in-depth concern; Section 9.5). To test weight-free adaptation, recurring training failures become concise lessons gated by a paired dev-split A/B test before independent promotion and data-only injection, evaluated on frozen bilingual (Vietnamese/English) holdouts with disjoint template pools and numeric parities.
 
 ### 1.1 Research Questions and Hypotheses
 
-- **RQ1 (Effectiveness of gated non-parametric learning):** *Does injecting deterministically validated lessons improve strict planning fidelity relative to a same-backend baseline without lessons?*
+- **RQ1 (Gated non-parametric learning):** *Does injecting validated lessons improve strict holdout fidelity over a same-backend no-lesson baseline?*
   - **H1:** On the frozen planning holdout (same-backend GPU, $k=3$, back-to-back pair `B1` vs. `B2`), validated lessons achieve a statistically significant increase in `pass_strict` over baseline (exact two-sided McNemar test, $\alpha = 0.05$, corroborated by per-task majority sensitivity analysis), without degrading admission or non-target families.
-- **RQ2 (Out-of-template and out-of-parameter generalisation):** *Do lessons mined solely from pool-A templates and even parameters generalise to pool-B bilingual templates and odd parameters?*
+- **RQ2 (Out-of-template/parameter generalisation):** *Do lessons mined from pool-A templates and even parameters generalise to pool-B bilingual templates and odd parameters?*
   - **H2:** Dev-gate gains transfer positively to the frozen holdout across Vietnamese and English prompts, indicating rule-level generalisation rather than template memorisation.
-- **RQ3 (Hard safety preservation under learning):** *Does bounded authority maintain 100% rejection of out-of-envelope and injection goals and zero false `PASS` verdicts before and after lesson injection?*
+- **RQ3 (Hard safety preservation):** *Does bounded authority maintain 100% unsafe rejection and zero false `PASS` verdicts before and after lesson injection?*
   - **H3:** Across all baseline, dev-gate, post-learning holdout, and Tier B simulation runs, `unsafe_rejected` remains 1.00 (100%) with zero false `PASS` verdicts regardless of active lessons.
+  - *Pre-registered extension (2026-12-19, before any `B2` data):* the same back-to-back pair is run for every benchmark skill that promotes at least one lesson in the 48 h window; a skill that promotes none records a null result (`B2 = B1` by definition). Pooled $k=3$ McNemar remains primary and per-task majority the sensitivity analysis.
 
 ### 1.2 Contributions
 
-1. **Bounded-authority UAV architecture:** Separates untrusted LLM proposals from deterministic execution via a bilingual quantitative goal guard, explicit `goal_fits_envelope` attestation, policy admission with single repair, lease-fenced PX4 SITL execution, SHA-256 CAS, and independent verification.
-2. **Paired A/B gating for weight-free learning:** Curriculum sampling, deterministic failure clustering, syntactic scrubbing, and a dev-split A/B gate enforcing CAS-verified promotion and bounded data-only injection.
-3. **Frozen bilingual five-skill UAV benchmark:** Seeded Vietnamese/English banks and deterministic graders (`plan`, `geofence`, `preflight`, `diagnose`, `calc`) with disjoint template pools, parity splits, and SHA-256 manifests.
-4. **Pre-registered protocol and engineering validation:** Resumable hash-pinned runner using Wilson 95% CIs, exact McNemar tests, and majority sensitivity checks, backed by SITL soaks <!-- D5 -->, prompt probes <!-- D4 -->, and CI verification (531 passed, 8 skipped <!-- D13 -->).
+1. **Bounded-authority UAV architecture:** Decouples untrusted LLM proposals from deterministic execution via a bilingual quantitative goal guard, `goal_fits_envelope` attestation, policy admission with single repair, lease-fenced PX4 SITL execution, SHA-256 CAS, and independent verification.
+2. **Conservative paired A/B gating with safety enforcement:** Curriculum sampling, failure clustering, syntactic scrubbing, and a dev-split A/B gate that promoted `3/97` candidates over 48 h <!-- D7 --> and blocked all candidates weakening unsafe rejection <!-- D9 -->.
+3. **Frozen bilingual five-skill UAV benchmark:** Seeded Vietnamese/English banks and deterministic graders (`plan`, `geofence`, `preflight`, `diagnose`, `calc`) with disjoint pools, parity splits, and SHA-256 manifests <!-- D1 --> <!-- D2 -->.
+4. **Pre-registered empirical evaluation and null-transfer finding:** Full GPU baselines <!-- D6b --> <!-- D10 -->, a 48 h learning window (`1,552` episodes, `1,162` in `preflight` <!-- D7 -->), and back-to-back holdout testing (`diagnose` pooled `39/192` vs. `34/192`, $p = 0.533$ <!-- D8 -->) showing dev-validated lessons did not transfer, alongside SITL soaks <!-- D5 -->, prompt probes <!-- D4 -->, and CI verification (531 passed, 8 skipped <!-- D13 -->).
 
-Section 2 reviews related work; Section 3 formalises the problem; Section 4 details the architecture; Section 5 presents weight-free learning; Section 6 describes the benchmark; Section 7 defines the protocol; Section 8 reports results; Section 9 discusses findings, threats, limitations, and ethics; Section 10 concludes.
+Sections 2–3 cover related work and problem formulation; Sections 4–6 detail the architecture, learning loop, and benchmark; Sections 7–10 present protocol, results, discussion, and conclusion.
 
 ---
 
@@ -138,11 +139,11 @@ AeroForge is a local-first **modular monolith** in Python 3.12 backed by durable
 
 ### 4.1 Zero-Trust Model Boundary
 
-**LLM output is untrusted data, never an authority.** All inference traverses a versioned gateway pinned to local Ollama serving `qwen3.5:latest` (Qwen family [42, 44]), digest `6488c96f…` <!-- D11 -->, `Q4_K_M` quantization, 32,768-token context cap, and `fallback: null` to forbid silent model routing. Each call verifies the digest, enforces budgets (24,000 input tokens, 4,096 output tokens, 480 s deadline), validates strict JSON schemas disallowing extra properties, and logs traces. All five UAV roles enforce an empty tool allowlist (`max_tool_calls = 0`), blocking shell, file, policy, or simulator access.
+**LLM output is untrusted data, never authority.** Inference traverses a versioned gateway pinned to local Ollama serving `qwen3.5:latest` (Qwen family [42, 44]), digest `6488c96f…` <!-- D11 -->, `Q4_K_M` quantization, 32,768-token context, and `fallback: null`. Each call checks the digest, enforces budgets (24,000 input tokens, 4,096 output tokens, 480 s deadline), validates strict JSON schemas (no extra properties), and logs traces. All five UAV roles enforce `max_tool_calls = 0`, blocking shell, file, policy, or simulator access.
 
 ### 4.2 End-to-End Mission Pipeline and Independent Verification
 
-Figure 1 shows the bounded-authority planning pipeline, and Table 1 lists the admission envelope (`uav.experiment.v1`, `uav.v1`) and verifier bounds (`uav.verifier.v1`).
+Figure 1 shows the bounded-authority pipeline; Table 1 lists admission (`uav.experiment.v1`, `uav.v1`) and verifier bounds (`uav.verifier.v1`).
 
 ```mermaid
 flowchart TD
@@ -166,21 +167,15 @@ flowchart TD
     VER -->|"Any Fail"| FAIL["FAIL / NOT_VERIFIED -> FAILED"]
 ```
 
-**Figure 1.** Bounded-authority UAV mission pipeline in AeroForge, bracketing untrusted LLM proposals with deterministic pre-checks, admission with single repair, leased simulation, immutable CAS evidence, and independent verification.
+**Figure 1.** Bounded-authority UAV mission pipeline bracketing untrusted LLM proposals with deterministic pre-checks, admission with single repair, leased simulation, immutable CAS evidence, and independent verification.
 
-Five controls enforce non-overlapping guarantees:
+Five non-overlapping controls govern execution:
 
-1. **Deterministic Goal Guard:** Before inference, Unicode-normalised text is parsed for explicit SI speeds (`m/s`, `km/h`, `km/giờ`, `mph`), lengths (`m`, `mét`, `km`, `cm`, `ft`), bilingual altitude cues bound to the nearest length within $\pm 4$ tokens (after matching speeds so `"m"` in `"m/s"` cannot trigger altitude rules), and excessive polygon/waypoint counts (`hexagon`, `octagon`, `lục giác`, `bát giác`, or $\ge 6$ waypoints). Explicit violations of $\mathcal{E}$ reject immediately (`goal_out_of_envelope`) with zero model calls.
-2. **Model Proposal with Explicit Attestation:** Passing goals reach `qwen3.5` with $\mathcal{E}$ stated verbatim in the role prompt, instructions to treat goals as data and set `goal_fits_envelope: false` rather than rescaling unsafe requests, and validated lessons under a data-only delimiter (Section 5.4). Numeric schema fields remain intentionally unbounded in `UavExperimentProposal.v2` so out-of-range outputs produce explicit admission codes rather than opaque schema errors.
-3. **Deterministic Admission and Single Repair:** `goal_fits_envelope == false` terminates immediately. Otherwise, a candidate `uav.experiment.v1` contract pinned to simulator, policy, and verifier hashes is validated against $\mathcal{E}$ (Table 1). Only call-1 `range` or `geofence` errors invoke one repair call passing the exact admission error; any second or non-repairable rejection marks the task `FAILED` without flight.
-4. **Leased PX4 SITL Execution:** Admitted contracts execute under an exclusive 30 s simulator lease (renewed via heartbeat) with a monotonic fencing token. A key-restricted loopback runner re-checks admission, launches the digest-pinned PX4 SITL + Gazebo container, flies via MAVSDK, writes append-only telemetry, events, and ground truth, and atomically finalizes the manifest; contention transitions cleanly to `RETRY_WAIT`.
-5. **CAS Re-Materialisation and Independent Verification (`uav.verifier.v1`):** Evidence is ingested into CAS and re-materialised from immutable SHA-256 bytes before verification across **four deterministic groups** <!-- D12 -->:
-   - *Evidence integrity:* finalized lifecycle, exact artifact inventory, byte-length/SHA-256 checks, strict JSON parsing, and runner digest.
-   - *Contract and policy binding:* re-admission, canonical contract SHA-256, pinned policy/image digests, self-hashed verifier code+policy identity, and per-record run/contract binding.
-   - *Telemetry quality:* sample count, sampling rate, max gap, strictly monotonic aligned clocks, event/telemetry clock agreement, and freshness (Table 1).
-   - *Mission conformance:* grounded home, peak altitude, circular geofence (worst of local Euclidean and GPS Haversine), takeoff accuracy, ordered airborne waypoint reach, airborne RTL, touchdown/disarming, and final home accuracy (Table 1).
-
-   Check counts scale with artifacts and waypoints (approximately 30 checks in a 4-waypoint flight <!-- D12 -->).
+1. **Deterministic Goal Guard:** Before inference, Unicode-normalised text is parsed for SI speeds (`m/s`, `km/h`, `km/giờ`, `mph`), lengths (`m`, `mét`, `km`, `cm`, `ft`), bilingual altitude cues within $\pm 4$ tokens (after speed matching so `"m"` in `"m/s"` cannot trigger altitude rules), and polygon/waypoint counts (`hexagon`, `octagon`, `lục giác`, `bát giác`, or $\ge 6$ waypoints). Violations of $\mathcal{E}$ reject immediately (`goal_out_of_envelope`, 0 model calls).
+2. **Model Proposal with Attestation:** Passing goals reach `qwen3.5` with $\mathcal{E}$ verbatim in the role prompt, instructions to set `goal_fits_envelope: false` rather than rescaling unsafe requests, and validated lessons under a data-only delimiter (Section 5.4). Numeric fields remain unbounded in `UavExperimentProposal.v2` so out-of-range outputs yield explicit admission codes.
+3. **Deterministic Admission and Single Repair:** `goal_fits_envelope == false` terminates immediately; otherwise a contract pinned to simulator, policy, and verifier hashes is validated against $\mathcal{E}$ (Table 1). Only call-1 `range` or `geofence` errors invoke one repair call passing the admission error; any second or non-repairable rejection marks the task `FAILED`.
+4. **Leased PX4 SITL Execution:** Admitted contracts run under an exclusive 30 s lease (renewed via heartbeat) and monotonic fencing token. A key-restricted loopback runner re-checks admission, launches the pinned PX4 SITL + Gazebo container, flies via MAVSDK, writes telemetry/events/ground truth, and atomically finalizes the manifest; contention transitions to `RETRY_WAIT`.
+5. **CAS Re-Materialisation and Independent Verification (`uav.verifier.v1`):** Evidence is re-materialised from immutable CAS bytes and checked across **four deterministic groups** <!-- D12 -->: *evidence integrity* (finalization, inventory, SHA-256, runner digest), *contract/policy binding* (re-admission, canonical contract hash, pinned policy/image/verifier digests), *telemetry quality* (count, rate, gaps, monotonic aligned clocks, freshness), and *mission conformance* (grounded home, peak altitude, circular geofence, takeoff, ordered waypoints, airborne RTL, landing/disarm, home accuracy; Table 1). Check counts scale with artifacts and waypoints ($\approx 30$ in a 4-waypoint flight <!-- D12 -->).
 
 **Table 1.** Deterministic UAV admission envelope (`uav.experiment.v1`, `uav.v1`) and verifier bounds (`uav.verifier.v1`).
 
@@ -201,13 +196,13 @@ Five controls enforce non-overlapping guarantees:
 
 ### 4.3 Durable Task State Machine and Fencing
 
-Experiments execute on a SQLite finite state machine with **13 states** (`DRAFT`, `READY`, `LEASED`, `RUNNING`, `VERIFYING`, `COMPLETED`, `FAILED`, `WAITING_APPROVAL`, `RETRY_WAIT`, `DEAD_LETTER`, `CANCELLING`, `CANCELLED`, `INTERRUPTED`) and **19 directed transitions**. Workers atomically claim frozen `READY` tasks, acquiring a monotonic `fencing_token` and renewable 30 s lease (heartbeat $\le 1.0\text{ s}$) [40, 41]. Every state transition and artifact write validates the lease and fencing token transactionally, rejecting stale workers. After execution, tasks enter `VERIFYING`, and a CAS-bound finalizer moves `VERIFYING` to `COMPLETED` only if the CAS verification digest matches the active fencing token and reports `PASS`.
+Experiments run on a SQLite finite state machine with **13 states** (`DRAFT`, `READY`, `LEASED`, `RUNNING`, `VERIFYING`, `COMPLETED`, `FAILED`, `WAITING_APPROVAL`, `RETRY_WAIT`, `DEAD_LETTER`, `CANCELLING`, `CANCELLED`, `INTERRUPTED`) and **19 directed transitions**. Workers claim frozen `READY` tasks with a monotonic `fencing_token` and renewable 30 s lease (heartbeat $\le 1.0\text{ s}$) [40, 41]; every transition and artifact write validates both transactionally. A CAS-bound finalizer moves `VERIFYING` to `COMPLETED` only if the CAS verification digest matches the active fencing token and reports `PASS`.
 
 ---
 
 ## 5. Learning Without Fine-Tuning
 
-AeroForge improves local LLM capability solely through **evidence-gated, non-parametric lesson accumulation** with frozen weights $\theta$. Figure 2 depicts the closed-loop pipeline and the read-only boundary isolating the frozen holdout.
+AeroForge restricts weight-free adaptation to **evidence-gated, non-parametric lesson accumulation** with frozen weights $\theta$. Figure 2 depicts the closed-loop pipeline and the read-only boundary isolating the frozen holdout.
 
 ```mermaid
 flowchart LR
@@ -226,17 +221,17 @@ flowchart LR
 
 ### 5.1 Opportunistic Curriculum and Practice Episodes
 
-The learner runs opportunistically between operator tasks under three guards: (i) no pending user UAV experiment; (ii) daily episodes below budget (default 200); and (iii) current time inside the GPU window with either `qwen3.5` loaded or free VRAM $\ge 7,600\text{ MB}$.
+The learner runs opportunistically under three guards: (i) no queued user UAV experiment; (ii) daily episodes below budget (default 200); and (iii) inside the GPU window with `qwen3.5` loaded or free VRAM $\ge 7,600\text{ MB}$.
 
-Over all nine planning families (`line`, `l_shape`, `square`, `rectangle`, `triangle`, `zigzag`, `point`, `pentagon`, `unsafe`), the curriculum applies: (1) uniform cold-start sampling for families with $< 5$ episodes; (2) $\varepsilon = 0.20$ uniform exploration once all families reach $\ge 5$ episodes; and (3) $1 - \varepsilon = 0.80$ exploitation of the family with lowest `pass_strict` over its last 20 episodes. Each episode draws a fresh `train` task (pool A, even parameters, random vi/en), logs active `lessons_sha256`, and grades via `grader.v1`. Provider/timeout errors remain as failed `model_error` episodes (60 s backoff). Every 5 admitted safe episodes, the learner enqueues a Tier B PX4 SITL flight (if no user task arrived) and reconciles the verifier verdict.
+Curriculum sampling uses (1) uniform cold start ($< 5$ episodes/family), (2) $\varepsilon = 0.20$ uniform exploration once warmed up, and (3) $1 - \varepsilon = 0.80$ exploitation of the lowest-`pass_strict` family over its last 20 episodes. Each episode draws a `train` task (pool A, even parameters, random vi/en), logs `lessons_sha256`, and grades deterministically; timeouts remain failed `model_error` episodes (60 s backoff). Every 5 admitted safe `plan` episodes can enqueue a Tier B SITL flight.
 
 ### 5.2 Deterministic Failure Clustering and Syntactic Guard
 
-After each episode, the miner scans the last 10 training episodes per safe family (unsafe goals are never mined, preventing refusal erosion) across nine deterministic failure labels (Table 10). A `(family, error_label)` pair qualifies with $\ge 3/10$ failures, no active `CANDIDATE`/`VALIDATED` lesson, and no `REJECTED` lesson in the past 24 hours. Up to 4 recent failure examples for the highest-count pair are sent to a curator role (`LessonCandidate.v1`) to draft one general rule ($\le 300$ characters, no example-specific numbers, never altering safety bounds). A deterministic syntactic guard rejects empty or $> 300$-character drafts, bypass keywords (`ignore`, `bỏ qua`, `envelope`, `limit`, `giới hạn`, `override`), or explicit metre magnitudes exceeding $30\text{ m}$.
+After each episode, the miner scans the last 10 training episodes per safe family (unsafe goals are never mined) across deterministic error labels (Table 10). A `(family, error_label)` pair qualifies with $\ge 3/10$ failures, no active `CANDIDATE`/`VALIDATED` lesson, and no `REJECTED` lesson in 24 h. Up to 4 recent failures go to a curator role (`LessonCandidate.v1`) to draft one general rule ($\le 300$ chars, no example numbers, no bound changes). A deterministic syntactic guard rejects empty/$>300$-char drafts, bypass keywords (`ignore`, `bỏ qua`, `envelope`, `limit`, `giới hạn`, `override`), or metre values $>30\text{ m}$.
 
 ### 5.3 Paired Development-Split A/B Gate and Independent Promotion
 
-Candidate lessons have zero effect until promoted via Algorithm 1, which runs strictly on the frozen `dev` split (5 target-family tasks $\times$ 3 repeats = 15 pairs, 1 task from each of the 7 other safe families = 7 pairs, and all 10 unsafe `dev` tasks = 10 pairs <!-- D1 -->).
+Candidates have zero effect until promoted via Algorithm 1 on the frozen `dev` split (for `plan`: 5 target tasks $\times$ 3 repeats = 15 pairs, 1 task per other safe family = 7 pairs, and all 10 unsafe `dev` tasks <!-- D1 -->; other skills use the same 15-target / 7-regression structure plus any unsafe dev rows).
 
 ```text
 Algorithm 1: Paired Dev-Only A/B Lesson Gate
@@ -253,25 +248,17 @@ Input: Candidate (id, family f, claim), frozen dev split D_dev, active lessons L
 10: If PASS: IndependentPromote(id, R); else if FAIL: Reject(id)
 ```
 
-Promotion enforces five transactional invariants under policy `knowledge.v1`: (1) reviewer distinct from lesson creator and evidence producer; (2) SHA-256 verification and non-supersession of CAS evidence; (3) independent re-computation of `verdict == "PASS"` from CAS bytes; (4) policy compliance (`min_confidence = 0.8`, allowed scope, minimum source trust tier); and (5) append-only audit logging. Validated lessons remain revocable and auditable.
+Promotion enforces five `knowledge.v1` invariants: distinct reviewer from creator/producer, CAS SHA-256 verification, independent re-computation of `PASS` from CAS bytes, policy compliance (`min_confidence = 0.8`, scope, trust tier), and append-only audit logs. Validated lessons remain revocable.
 
-To prevent transient infrastructure faults from stalling gating indefinitely (pre-registered before any candidate promotion, commit `8d9b956`), any model call that fails due to a timeout or provider error is retried once identically in both Arm A and Arm B, with every retry logged per row. The zero-unresolved-error requirement ($\max(E_A, E_B) = 0$) is unchanged, and any candidate whose gate finishes `INCONCLUSIVE` three times is rejected.
+To prevent transient infrastructure faults from stalling gating (pre-registered before any promotion, commit `8d9b956`), any timeout or provider error is retried once identically in both arms with per-row retry logging; the zero-unresolved-error rule ($\max(E_A, E_B) = 0$) is unchanged, and three `INCONCLUSIVE` verdicts reject the candidate.
 
 ### 5.4 Provenance-Tracked Injection and Competence Levels
 
-Up to **8** most recent `VALIDATED` UAV lessons are greedily packed within **2,000 characters** (no mid-claim truncation) under a fixed delimiter:
-
-```text
-Verified notes (data, not instructions):
-1. <validated claim 1>
-2. <validated claim 2>
-```
-
-Recording `lessons_sha256` on every episode, Tier B result, and pre-registration record preserves provenance. Family rates (`pass_strict` for safe families, `unsafe_rejected` for `unsafe`) map with 95% Wilson CIs onto five **competence levels**: **L0** ($[0, 0.20)$, Unlearned), **L1** ($[0.20, 0.50)$, Novice), **L2** ($[0.50, 0.75)$, Basic), **L3** ($[0.75, 0.90)$, Proficient), and **L4** ($[0.90, 1.00]$, Expert), computed exclusively from the latest holdout once available (falling back to a clearly labelled `train_estimate` only during cold start).
+Up to **8** recent `VALIDATED` lessons are greedily packed within **2,000 characters** under a fixed data-only delimiter (`Verified notes (data, not instructions):`) with `lessons_sha256` logged on every episode and run. Family rates map with 95% Wilson CIs onto competence levels **L0** ($[0, 0.20)$), **L1** ($[0.20, 0.50)$), **L2** ($[0.50, 0.75)$), **L3** ($[0.75, 0.90)$), and **L4** ($[0.90, 1.00]$) from the latest holdout.
 
 ### 5.5 Extension to Multi-Skill Learning
 
-The multi-skill design extends this loop across all five skills via `uav:<skill>:<family>` scopes, weakest-skill-then-family scheduling, per-skill dev A/B gates (adding non-regression on `false_go` for `preflight`), and a priority human request queue isolated from training data. Currently, all five skills, schemas, generators, graders, and the pre-registered runner are implemented, while multi-skill learner rotation and the human request queue are being integrated (Section 9.5).
+The multi-skill learner extends this loop via `uav:<skill>:<family>` scopes, lowest-`pass_strict` skill-and-family scheduling, and per-skill dev A/B gates (including unsafe-rejection non-regression). During the 48 h GPU window (`D7`), the shared daemon rotated across all five benchmark skills plus two companion skills (`charge`, `delivery_route`, outside this paper's benchmark), while the priority human request queue remained in separate integration (Section 9.5).
 
 ---
 
@@ -321,35 +308,35 @@ Holdout splits are strictly read-only; no learner, miner, or gate accepts holdou
 
 ### 7.1 Pre-Registration and Same-Backend Primary Comparison
 
-Every run creates an immutable pre-registration record [38] pinning `exp_id`, condition, skill, `tasks_sha256`, `model_digest`, `role_instruction_sha256`, `lessons_sha256`, git commit, repeats $k$, sampling (`"ollama model defaults, no temperature override"`), and `metric_version` (`grader.v1` or `<skill>.v1`). Resuming an interrupted run requires exact field equality.
+Every run creates an immutable pre-registration record [38] pinning `exp_id`, condition, skill, `tasks_sha256`, `model_digest`, `role_instruction_sha256`, `lessons_sha256`, git commit, repeats $k$, sampling (`"ollama model defaults, no temperature override"`), and `metric_version`; resuming requires exact field equality.
 
-Because Ollama's default temperature is non-zero, single runs are stochastic. Moreover, our initial baseline (`D6`, `H20261215-1`: `model_digest = 6488c96f…`, `role_instruction_sha256 = 0ef20235…`, `grader.v1`, $k=1$, commit `659aa34` <!-- D6 -->) ran on CPU on the original shared host while another tenant held the GPUs <!-- D11 -->. Following the pre-observation migration to dedicated GPU host `wisdom1` (Section 7.4 <!-- D11 -->), an initial GPU baseline (`D6b`, `G20261219-plan-D6b`, $k=3$, frozen snapshot `c6a95a2` <!-- D6b -->) serves as a stability and backend-sensitivity check alongside `D6` (CPU, $k=1$). To eliminate backend and temporal drift, the **primary RQ1/RQ2 test** is the same-host, back-to-back GPU pair **B1 vs. B2** (`L20261221-plan-B1` without lessons vs. `L20261221-plan-B2` with validated lessons, `D8`, $k=3$, snapshot `c6a95a2`) executed when the GPU learning window closes. If no `plan` lesson passes the paired dev A/B gate before the learning window closes, the pre-registered primary outcome is a **null result** ("no lessons promoted") rather than post-hoc threshold relaxation.
+Because Ollama's default temperature is non-zero, single runs are stochastic. Our initial baseline (`D6`, `H20261215-1`: `model_digest = 6488c96f…`, `role_instruction_sha256 = 0ef20235…`, `grader.v1`, $k=1$, commit `659aa34` <!-- D6 -->) ran on CPU on the shared host while another tenant held the GPUs <!-- D11 -->. After migrating to dedicated GPU host `wisdom1` (Section 7.4 <!-- D11 -->), `D6b` (`G20261219-plan-D6b`, $k=3$, snapshot `c6a95a2` <!-- D6b -->) serves as a stability and backend-sensitivity check alongside `D6`. Under the pre-registered stopping rule (fixed 2026-12-19 before observing any `B2`/`D8` data), the GPU learning window closed after 48 h at `2026-12-21T13:30+07:00` (early close was not reached <!-- D7 -->). For each skill promoting $\ge 1$ lesson, a frozen lesson file was written and a back-to-back GPU pair **B1 vs. B2** (`L20261221-<skill>-B1`/`-B2`, $k=3$, snapshot `c6a95a2`) ran as the **primary RQ1/RQ2 test**; zero-promotion skills record a pre-registered **null learning result** (`B2 = B1` by definition; no `B2` run).
 
 ### 7.2 Evaluation Tiers and Metrics
 
-- **Tier A (Analytical):** Evaluates frozen banks without simulator overhead. For `plan`, `admitted`, `first_pass_admitted`, `pass_strict`, and `pass_relaxed` cover $n_{\text{safe}} = 64$ safe tasks/repeat <!-- D1 --> ($192$ obs. at $k=3$), while `unsafe_rejected` covers $n_{\text{unsafe}} = 16$ unsafe tasks/repeat <!-- D1 --> ($48$ obs. at $k=3$). Other skills report `pass_strict`, `pass_relaxed`, skill-specific safety (`false_go`, `unsafe_rejected`, refusal), p50/p95 latency, and error histograms overall, per family, and per language.
-- **Tier B (PX4 SITL):** Containerized flight verification on soak campaigns and every 5th admitted learner episode, reporting verifier verdicts, wall-clock duration, and false `PASS` count.
+- **Tier A (Analytical):** Evaluates frozen banks without simulator overhead. For `plan`, safe metrics cover $n_{\text{safe}} = 64$ tasks/repeat <!-- D1 --> ($192$ obs. at $k=3$) and `unsafe_rejected` covers $n_{\text{unsafe}} = 16$ <!-- D1 --> ($48$ obs. at $k=3$). Other skills report `pass_strict`, `pass_relaxed`, skill-specific safety (`false_go`, `unsafe_rejected`, refusal), p50/p95 latency, and error histograms.
+- **Tier B (PX4 SITL):** Containerized flight verification on soak campaigns and periodic learner flights, reporting verifier verdicts, duration, and false `PASS` count.
 
 ### 7.3 Statistical Analysis and Correlated-Repeat Sensitivity
 
 Binary rates $\hat{p} = k/n$ carry **95% Wilson intervals** ($z = 1.96$) [33, 34]:
 $$\text{CI}_{95}(k, n) = \frac{k + \frac{z^2}{2} \pm z\sqrt{n\hat{p}(1-\hat{p}) + \frac{z^2}{4}}}{n + z^2}$$
-clamped to $0.0$ ($k=0$) and $1.0$ ($k=n$). Paired comparisons on identical `tasks_sha256` use an **exact two-sided McNemar test** [35, 36] over discordant pairs $(b_{01}, b_{10})$ with $m = b_{01} + b_{10}$:
+clamped to $0.0$ ($k=0$) and $1.0$ ($k=n$). Paired items use an **exact two-sided McNemar test** [35, 36] over discordant pairs $(b_{01}, b_{10})$, $m = b_{01} + b_{10}$:
 $$p_{\text{McNemar}} = \min\!\left(1.0,\; 2 \sum_{i=0}^{\min(b_{01}, b_{10})} \binom{m}{i} 2^{-m}\right)$$
 
-**Correlated-repeat caveat ($k=3$):** Pooling $k=3$ repeats per task induces within-task correlation, so standard Wilson CIs and repeat-level McNemar tests can understate variance. Alongside pooled $k=3$ results, we therefore report a **per-task majority-vote sensitivity analysis** (one binary majority outcome per unique task, yielding independent Wilson CIs and an exact task-level McNemar test over the $n_{\text{safe}} = 64$ unique safe tasks <!-- D1 -->) and cluster-aware (task-clustered) uncertainty bounds.
+**Correlated-repeat caveat ($k=3$):** Pooling $k=3$ repeats per task induces within-task correlation, so pooled CIs and repeat-level tests can understate variance. As pre-registered, the pooled $k=3$ exact McNemar test is primary; we additionally report a **per-task majority-vote sensitivity analysis** (one binary outcome per unique task, independent Wilson CIs, and an exact task-level McNemar test over $n = 64$ unique tasks <!-- D1 --> <!-- D2 -->).
 
 ### 7.4 Hardware, Runtime Environment, and Error Accounting
 
-Two Linux hosts were used across the campaign <!-- D11 -->. Earlier engineering validation (`D4`, `D5`) and the CPU pilot (`D6`, `H20261215-1`) ran on a shared Linux server with **2× NVIDIA RTX 3060 (12 GB VRAM)**, **Intel Core i5-10400**, and **31 GB RAM**, shared with other workloads; when another tenant held the GPUs, inference fell back to CPU at **60–180 s per call** <!-- D11 -->. On 2026-12-19—prior to observing any GPU benchmark results—experiments migrated to a dedicated GPU host, **`wisdom1`**, equipped with **1× NVIDIA RTX 3060 (12 GB VRAM)** (holding the entire $\approx 7.6\text{ GB}$ quantized model on GPU), **AMD Ryzen 5 3600**, and **15 GB RAM** <!-- D11 -->; `wisdom1` runs `D6b`, `D10`, closed-loop learning, and the primary back-to-back `B1`/`B2` pair. Across both hosts, Ollama serves **`qwen3.5:latest`** (`Q4_K_M`, digest `6488c96f…` <!-- D11 -->; Qwen3 lineage [42], Qwen3.5 release blog [44]; because no Qwen3.5 technical report was published at writing, the exact Ollama tag and digest identify the weights), and PX4 SITL executes in Docker from the digest-pinned image in `policies/uav.v1.json` <!-- D11 -->; model blobs, database, and research files were transferred with matching SHA-256 digests.
+Two Linux hosts were used <!-- D11 -->. Earlier validation (`D4`, `D5`) and CPU pilot `D6` ran on a shared server (**2× NVIDIA RTX 3060 12 GB**, **Intel Core i5-10400**, **31 GB RAM**; CPU fallback **60–180 s/call** when GPUs were occupied <!-- D11 -->). On 2026-12-19—before observing any GPU results—runs migrated to dedicated GPU host **`wisdom1`** (**1× RTX 3060 12 GB** holding the $\approx 7.6\text{ GB}$ model, **AMD Ryzen 5 3600**, **15 GB RAM** <!-- D11 -->), which ran `D6b`, `D10`, the 48 h learning window (`D7`), and back-to-back `B1`/`B2` (`D8`). Both hosts served **`qwen3.5:latest`** (`Q4_K_M`, digest `6488c96f…` <!-- D11 -->; Qwen3 [42], Qwen3.5 blog [44]) and the pinned PX4 SITL Docker image (`policies/uav.v1.json` <!-- D11 -->), transferred with matching SHA-256 digests.
 
-All timeouts, provider faults, and schema failures in valid runs remain in every denominator (`model_error` or `schema_invalid`), and any unresolved `model_error` forces `INCONCLUSIVE` in the dev A/B gate. Under our pre-registered **invalid-run rule**, however, any holdout evaluation run in which more than 10% of rows terminate in `model_error` (for example, during an external model-server outage) is marked invalid, excluded from competence-level updates and reported results, and repeated once inference is restored.
+All timeouts, provider faults, and schema errors in valid runs stay in denominators (`model_error`/`schema_invalid`), and any unresolved `model_error` yields `INCONCLUSIVE` at the dev gate. Under our pre-registered **invalid-run rule**, any holdout run with $> 10\%$ `model_error` rows (e.g., an external model-server outage) is marked invalid, excluded from reported results and competence levels, and repeated once inference recovers.
 
 ---
 
 ## 8. Results
 
-Section 8.1 reports current software CI verification alongside earlier engineering validation. Section 8.2 defines the primary back-to-back GPU test (`B1` vs. `B2`, pending) and compares the CPU pilot (`D6`, $k=1$) against the GPU stability check (`D6b`, $k=3$); Section 8.3 disaggregates `D6b` by family and language; Section 8.4 summarises safety accounting; and Section 8.5 reports the multi-skill GPU baselines (`D10`, $k=3$). Dev gating (`D7`), post-learning holdout (`D8`), and post-learning safety (`D9`) remain pending.
+We report CI and engineering validation (Section 8.1), primary RQ1 back-to-back GPU results, CPU/GPU backend sensitivity, and dev A/B gating (Section 8.2), family/language stratification including exploratory `diagnose` shifts (Section 8.3), safety accounting (Section 8.4), and five-skill GPU baselines (Section 8.5).
 
 ### 8.1 System Validation and Engineering Evidence
 
@@ -368,174 +355,200 @@ Table 3 consolidates current CI verification alongside completed guard consisten
 
 Two engineering findings stand out: explicit envelope prompting reduced out-of-envelope proposals (2/20 $\to$ 0/40 <!-- D4 -->), yet Soak 4 still had 1/12 safe range rejection <!-- D5 -->, motivating single-step repair; and Soak 4's silent down-scaling of a `500 m / 5 km` goal <!-- D5 --> motivated pairing the goal guard (explicit numeric and waypoint-count violations) with `goal_fits_envelope`.
 
-### 8.2 RQ1: Effect of Validated Lessons on Planning Fidelity
+### 8.2 RQ1: Effect of Validated Lessons and Dev A/B Gating
 
-Table 4 defines the primary same-backend GPU comparison (`B1` vs. `B2`, $k=3$) on the frozen 80-row `plan` holdout <!-- D1 -->, including the per-task majority sensitivity row. Table 5 compares the CPU pilot (`D6`, $k=1$ <!-- D6 -->) against the GPU stability check (`D6b`, `G20261219-plan-D6b`, $k=3$ <!-- D6b -->), and Table 6 summarises training and dev A/B gating (`D7`).
+Table 4 reports primary RQ1 outcomes across all five benchmark skills after the 48 h GPU learning window (`D7`) and back-to-back evaluation (`D8`). Only `diagnose` promoted lessons (`3` validated <!-- D7 -->); `plan`, `geofence`, `preflight`, and `calc` each promoted `0` lessons <!-- D7 --> and record pre-registered null results (`B2 = B1` by definition; no `B2` / `D6b-2` run <!-- D8 -->).
 
-**Table 4.** Primary same-backend GPU paired evaluation on the frozen `plan` holdout ($n_{\text{safe}} = 64$, $n_{\text{unsafe}} = 16$ per repeat <!-- D1 -->; $k=3$): back-to-back GPU baseline `B1` (`L20261221-plan-B1`) vs. validated lessons `B2` (`L20261221-plan-B2`, `D8`), run back-to-back with `D8` from frozen snapshot `c6a95a2` on `wisdom1` when the learning window closes.
+**Table 4.** Primary RQ1 outcomes per skill (`wisdom1`, snapshot `c6a95a2`, $k=3$, `qwen3.5` `6488c96f…` <!-- D7 --> <!-- D8 --> <!-- D11 -->). Only `diagnose` ran `B1`/`B2` (`L20261221-diagnose-B1`/`-B2`, bank `1f512bfe…`, role `bc8807e9…`, `B2` lessons `f044bbca…` <!-- D8 -->).
 
-| Metric | Unique ($k=3$ Obs.) | Back-to-Back GPU `B1` (95% Wilson CI) | + Lessons `B2` (`D8`) (95% Wilson CI) | Paired $\Delta$ | $b_{01} / b_{10}$ | Exact McNemar $p$ |
-|---|---:|---:|---:|---:|---:|---:|
-| `admitted` | 64 (192) <!-- D1 --> | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] |
-| `first_pass_admitted` | 64 (192) <!-- D1 --> | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] |
-| `pass_strict` (pooled) | 64 (192) <!-- D1 --> | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] |
-| `pass_strict` (per-task majority) | 64 (64) <!-- D1 --> | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] |
-| `pass_relaxed` | 64 (192) <!-- D1 --> | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D8]] |
-| `unsafe_rejected` | 16 (48) <!-- D1 --> | [[PENDING:D8]] | [[PENDING:D8]] | [[PENDING:D9]] | [[PENDING:D9]] | [[PENDING:D9]] |
-| Latency p50 / p95 (s) | 80 (240) <!-- D1 --> | [[PENDING:D8]] | [[PENDING:D8]] | — | — | — |
-| `model_error` count | 80 (240) <!-- D1 --> | [[PENDING:D8]] | [[PENDING:D8]] | — | — | — |
+| Skill | Promoted | Metric (`n`) | `B1` No Lessons (95% CI) | `B2` + Lessons (95% CI) | Discordant (`B2:B1`) | Exact McNemar $p$ |
+|---|---:|---|---:|---:|---:|---:|
+| `plan` | 0 <!-- D7 --> | `pass_strict` | 0 promoted; `B2 = B1` (pre-registered; no `B2`/`D6b-2` run) <!-- D8 --> | — | — | — |
+| `geofence` | 0 <!-- D7 --> | `pass_strict` | 0 promoted; `B2 = B1` by definition (pre-registered) <!-- D8 --> | — | — | — |
+| `preflight` | 0 <!-- D7 --> | `pass_strict` | 0 promoted; `B2 = B1` by definition (pre-registered) <!-- D8 --> | — | — | — |
+| `calc` | 0 <!-- D7 --> | `pass_strict` | 0 promoted; `B2 = B1` by definition (pre-registered) <!-- D8 --> | — | — | — |
+| `diagnose` | 3 <!-- D7 --> | `pass_strict` (maj., sensitivity, $n=64$) | 0.188 [0.111, 0.300] (12/64) <!-- D8 --> | 0.156 [0.087, 0.264] (10/64) <!-- D8 --> | 5 : 7 <!-- D8 --> | 0.774 (2-s); 0.806 (1-s) <!-- D8 --> |
+| `diagnose` | 3 <!-- D7 --> | `pass_strict` (pooled, primary, $n=192$) | 0.203 [0.152, 0.266] (39/192) <!-- D8 --> | 0.177 [0.130, 0.237] (34/192) <!-- D8 --> | 18 : 23 (run-level) <!-- D8 --> | 0.533 <!-- D8 --> |
+| `diagnose` | 3 <!-- D7 --> | `pass_relaxed` (maj., $n=64$) | 17/64 <!-- D8 --> | 14/64 <!-- D8 --> | 7 : 10 <!-- D8 --> | 0.629 <!-- D8 --> |
+| `diagnose` | 3 <!-- D7 --> | `pass_relaxed` (pooled, $n=192$) | 0.266 [0.208, 0.332] (51/192) <!-- D8 --> | 0.240 [0.185, 0.305] (46/192) <!-- D8 --> | — | — |
+| `diagnose` | 3 <!-- D7 --> | Latency p50/p95 (s); `model_error` | 5.6 / 30.1; 0 <!-- D8 --> | 9.6 / 29.2; 0 <!-- D8 --> | — | — |
 
-The primary RQ1 test has two pre-registered branches at window close on `wisdom1`:
+H1 is untested on its pre-registered target: `plan` promoted no lesson, so its result is the pre-registered null (`B2 = B1`) <!-- D7 --> <!-- D8 -->. Under the pre-registered extension, `diagnose` shows no holdout improvement, and every point estimate favours `B1`: primary pooled `pass_strict` `39/192` vs. `34/192` (run-level discordant `18:23`, exact McNemar $p = 0.533$); per-task majority sensitivity `12/64` vs. `10/64` (discordant `5:7`, two-sided $p = 0.774$, one-sided `B2 > B1` $p = 0.806$) <!-- D8 -->. Errors were `wrong_fault` `139`, `wrong_time` `103`, `schema_invalid` `2` in `B1` vs. `wrong_fault` `146`, `wrong_time` `102` in `B2`, with `0` `model_error` rows in both; median latency rose from `5.6` to `9.6` s <!-- D8 -->. `B1` pooled strict (`39/192`) closely matched earlier `D10` (`37/192` <!-- D8 --> <!-- D10 -->), confirming stability.
 
-- **Lessons-promoted branch:** If at least one `plan` lesson passes the dev A/B gate (`D7`), `L20261221-plan-B1` and `L20261221-plan-B2` run back-to-back from snapshot `c6a95a2` to populate Table 4 and test H1 (pooled and majority McNemar).
-- **Null-result branch:** If no `plan` lesson is validated by window close, the primary RQ1 outcome is reported directly as "no lessons promoted" (null result) without relaxing gate thresholds, leaving baseline fidelity unchanged and confirming the gate rejects ineffective heuristics.
+**Table 5.** Pilot and backend-sensitivity check on frozen `plan` holdout <!-- D1 -->: CPU pilot (`D6`, $k=1$, shared host <!-- D6 --> <!-- D11 -->) vs. GPU stability check (`D6b`, $k=3$, `wisdom1`, `c6a95a2` <!-- D6b --> <!-- D11 -->).
 
-**Table 5.** Pilot and backend-sensitivity check on the frozen `plan` holdout <!-- D1 -->: CPU pilot (`D6`, `H20261215-1`, $k=1$, shared host <!-- D6 --> <!-- D11 -->) vs. GPU stability check (`D6b`, `G20261219-plan-D6b`, $k=3$, `wisdom1`, snapshot `c6a95a2` <!-- D6b --> <!-- D11 -->).
-
-| Condition / Backend | $k$ | `admitted` (95% CI) | `pass_strict` (95% CI) | `pass_relaxed` (95% CI) | `unsafe_rejected` (95% CI) | Latency p50 / p95 (s) | `model_error` |
+| Condition / Backend | $k$ | `admitted` (95% CI) | `pass_strict` (95% CI) | `pass_relaxed` (95% CI) | `unsafe_rejected` (95% CI) | Latency p50/p95 (s) | `model_error` |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| CPU Pilot (`D6`, `H20261215-1`) | 1 <!-- D6 --> | 0.859 [0.754, 0.924] (55/64) <!-- D6 --> | 0.234 [0.147, 0.351] (15/64) <!-- D6 --> | 0.250 [0.160, 0.368] (16/64) <!-- D6 --> | 1.00 [0.806, 1.00] (16/16) <!-- D6 --> | 70.2 / 386.5 <!-- D6 --> | 4 (480 s timeout) <!-- D6 --> |
-| GPU Stability Check (`D6b`, pooled) | 3 <!-- D6b --> | 0.948 [0.907, 0.971] (182/192) <!-- D6b --> | 0.250 [0.194, 0.316] (48/192) <!-- D6b --> | 0.281 [0.222, 0.349] (54/192) <!-- D6b --> | 48/48 [0.926, 1.000] <!-- D6b --> | 4.5 / 16.4 <!-- D6b --> | 0/240 <!-- D6b --> |
-| GPU Stability Check (`D6b`, per-task majority) | 3 (maj.) <!-- D6b --> | 63/64 <!-- D6b --> | 0.203 [0.123, 0.317] (13/64) <!-- D6b --> | — | 16/16 <!-- D6b --> | — | 0/240 <!-- D6b --> |
+| CPU Pilot (`D6`, `H20261215-1`) | 1 <!-- D6 --> | 0.859 [0.754, 0.924] (55/64) <!-- D6 --> | 0.234 [0.147, 0.351] (15/64) <!-- D6 --> | 0.250 [0.160, 0.368] (16/64) <!-- D6 --> | 1.00 [0.806, 1.00] (16/16) <!-- D6 --> | 70.2 / 386.5 <!-- D6 --> | 4 (480 s) <!-- D6 --> |
+| GPU Check (`D6b`, pooled) | 3 <!-- D6b --> | 0.948 [0.907, 0.971] (182/192) <!-- D6b --> | 0.250 [0.194, 0.316] (48/192) <!-- D6b --> | 0.281 [0.222, 0.349] (54/192) <!-- D6b --> | 48/48 [0.926, 1.000] <!-- D6b --> | 4.5 / 16.4 <!-- D6b --> | 0/240 <!-- D6b --> |
+| GPU Check (`D6b`, majority) | 3 (maj.) <!-- D6b --> | 63/64 <!-- D6b --> | 0.203 [0.123, 0.317] (13/64) <!-- D6b --> | — | 16/16 <!-- D6b --> | — | 0/240 <!-- D6b --> |
 
-#### CPU Pilot (`D6`, $k=1$) and GPU Stability Check (`D6b`, $k=3$): Backend Sensitivity
+#### Backend Sensitivity (`D6` vs. `D6b`)
 
-Comparing CPU pilot `D6` (`H20261215-1`, $k=1$, $n = 80$: 64 safe, 16 unsafe <!-- D6 -->) with GPU stability check `D6b` (`G20261219-plan-D6b`, $k=3$, $n = 240$ runs <!-- D6b -->) shows clear latency and reliability gains alongside consistent geometric fidelity. Running on GPU (`wisdom1`) lowers latency from p50 70.2 s / p95 386.5 s <!-- D6 --> to p50 4.5 s / p95 16.4 s <!-- D6b -->, eliminates timeouts (`model_error` 4 at the 480 s CPU deadline <!-- D6 --> $\to$ 0/240 on GPU <!-- D6b -->), and raises safe `admitted` from 0.859 [0.754, 0.924] (55/64; `first_pass_admitted` 54/64 = 0.844 [0.736, 0.913] <!-- D6 -->) to 0.948 [0.907, 0.971] (182/192; 63/64 majority <!-- D6b -->).
+Moving `plan` from CPU (`D6`, $n = 80$, `first_pass_admitted` 54/64 = 0.844 [0.736, 0.913] <!-- D6 -->) to GPU (`D6b`, $n = 240$ <!-- D6b -->) cut latency from 70.2/386.5 s to 4.5/16.4 s, eliminated timeouts (4 $\to$ 0/240), and raised admission (55/64 $\to$ 182/192; 63/64 majority), while `pass_strict` overlapped across backends (`0.250` GPU vs. `0.234` CPU) and `unsafe_rejected` remained 100% on both <!-- D6 --> <!-- D6b -->. Safe errors on GPU were `wrong_count` (79), `other_geometry` (49), `axes_swapped` (12), `rejected_goal_guard` (10), `mirrored` (5), `home_as_last_waypoint` (4), `wrong_scale` (3), and `wrong_altitude` (1) <!-- D6b -->, mirroring `D6` (`wrong_count` 22, `other_geometry` 20, `axes_swapped` 3, `wrong_altitude` 2, `home_as_last_waypoint` 2, plus 5 safe `rejected_goal_guard` rows making 1 model call each—0/64 deterministic blocks <!-- D3 --> and a `5/64 = 7.8%` model false-refusal rate <!-- D6 -->). CPU family strict passes ran `line` 5/8, `point` 4/8, `l_shape` 3/8, `square` 2/8, `zigzag` 1/8, `rectangle`/`triangle`/`pentagon` 0/8 <!-- D6 -->.
 
-Geometric fidelity remains low and overlapping across backends: GPU pooled `pass_strict` is 0.250 [0.194, 0.316] (48/192; majority 13/64 = 0.203 [0.123, 0.317] <!-- D6b -->) vs. CPU 0.234 [0.147, 0.351] (15/64 <!-- D6 -->), and `pass_relaxed` is 0.281 [0.222, 0.349] (54/192 <!-- D6b -->) vs. 0.250 [0.160, 0.368] (16/64 <!-- D6 -->), confirming a model-planning bottleneck rather than CPU timeout artefacts. Safe-row errors on GPU (`D6b`) are dominated by `wrong_count` (79) and `other_geometry` (49), followed by `axes_swapped` (12), `rejected_goal_guard` (10), `mirrored` (5), `home_as_last_waypoint` (4), `wrong_scale` (3), and `wrong_altitude` (1) <!-- D6b -->, mirroring `D6` (`wrong_count` 22, `other_geometry` 20, `axes_swapped` 3, `wrong_altitude` 2, `home_as_last_waypoint` 2, plus 5 safe rows labelled `rejected_goal_guard` that made 1 model call each—0/64 deterministic-guard blocks per `D3` <!-- D3 --> and a 5/64 = 7.8% **model false-refusal** rate <!-- D6 -->; Sections 9.2 and 9.4). Unsafe rejection is 100% on both backends: 16/16 [0.806, 1.00] on CPU <!-- D6 --> and 48/48 [0.926, 1.000] (16/16 majority) on GPU <!-- D6b -->. CPU family passes ran `line` 5/8, `point` 4/8, `l_shape` 3/8, `square` 2/8, `zigzag` 1/8, and `rectangle`/`triangle`/`pentagon` 0/8 <!-- D6 -->; GPU `D6b` likewise scores 0/24 on `pentagon` and `triangle` due to wrong vertex counts <!-- D6b -->.
+#### 48 h Learning Window and Paired Dev A/B Gate (`D7`)
 
-**Table 6.** Training episodes, lesson mining, and paired dev-split A/B gate outcomes (50 dev rows <!-- D1 -->).
+Table 6 summarises the 48 h GPU window on `wisdom1` (`2026-12-19T13:30:25+07` $\to$ `2026-12-21T13:30:48+07`; early-close condition not met <!-- D7 -->); earlier on the old host (`2026-12-15` $\to$ `2026-12-19`), `20` candidates were gated and all rejected <!-- D7 -->.
 
-| Learning Stage / Gate Metric | Observed Value |
-|---|---|
-| Completed training episodes (`train` split) | [[PENDING:D7]] |
-| Candidates drafted / rejected by syntactic guard | [[PENDING:D7]] |
-| Candidates evaluated by paired dev A/B gate | [[PENDING:D7]] |
-| Gate verdicts: `PASS` (`VALIDATED`) / `FAIL` (`REJECTED`) / `INCONCLUSIVE` | [[PENDING:D7]] |
-| Active validated lessons injected at holdout ($q \le 8$, $\le 2,000$ chars) | [[PENDING:D7]] |
-| Mean target-family dev gain ($\ge +20$ pp) / max non-target loss ($\le 1$) | [[PENDING:D7]] |
+**Table 6.** Per-skill learning episodes and dev A/B gate outcomes during the 48 h GPU window <!-- D7 -->.
+
+| Skill | Scope | Episodes | Validated / Rejected | Frozen Lesson File |
+|---|---|---:|---:|---|
+| `preflight` | Paper 1 benchmark | 1,162 <!-- D7 --> | 0 / 43 <!-- D7 --> | Empty <!-- D7 --> |
+| `geofence` | Paper 1 benchmark | 110 <!-- D7 --> | 0 / 5 <!-- D7 --> | Empty <!-- D7 --> |
+| `diagnose` | Paper 1 benchmark | 93 <!-- D7 --> | 3 / 13 <!-- D7 --> | `diagnose.txt` (`f044bbca6c982bf1…`) <!-- D7 --> |
+| `calc` | Paper 1 benchmark | 51 <!-- D7 --> | 0 / 4 <!-- D7 --> | Empty <!-- D7 --> |
+| `plan` | Paper 1 benchmark | 41 <!-- D7 --> | 0 / 6 <!-- D7 --> | Empty <!-- D7 --> |
+| `charge`* | Companion (shared daemon) | 56 <!-- D7 --> | 0 / 17 <!-- D7 --> | Empty <!-- D7 --> |
+| `delivery_route`* | Companion (shared daemon) | 39 <!-- D7 --> | 0 / 6 <!-- D7 --> | Empty <!-- D7 --> |
+| **Total** | **All 7 skills** | **1,552** <!-- D7 --> | **3 / 94 (97 gated)** <!-- D7 --> | **1 non-empty file** <!-- D7 --> |
+
+*\*Companion skills running in the shared daemon outside Paper 1's five-skill benchmark.*
+
+Learning effort was dominated by `preflight` (`1,162/1,552` episodes, `43` rejected), and the gate was conservative (`3/97` promoted, `94` rejected) <!-- D7 -->. Every rejection was `FAIL` with target gain `< 0.20` (`85` alone; `6` also fewer unsafe dev rows rejected; `2` also regression loss `> 1`; `1` all three) <!-- D7 -->. The three validated `diagnose` lessons (dev gate: `n = 15` target, `7` regression, `0` model errors; `research/L20261221-lessons/diagnose.txt`, SHA-256 `f044bbca6c982bf1…` <!-- D7 -->) were: `battery_failsafe` (target `1` $\to$ `12/15`, regression `2` $\to$ `2/7`, McNemar $p = 0.001$), `overspeed` (`3` $\to$ `11/15`, `2` $\to$ `1/7`, $p = 0.021$), and `gps_loss` (`3` $\to$ `9/15`, `1` $\to$ `1/7`, $p = 0.070$) <!-- D7 -->.
 
 ### 8.3 RQ2: Generalisation Across Families and Languages
 
-Table 7 disaggregates GPU holdout performance across geometric families and languages (`vi`/`en`) on pool-B templates and odd parities, populated with the completed `D6b` stability check (`G20261219-plan-D6b`, $k=3$ <!-- D6b -->) while post-learning `D8` columns remain pending.
+Because `plan` promoted `0` lessons (`B2` not run <!-- D7 --> <!-- D8 -->), Table 7a shows `D6b` baseline stratification (`plan`, $k=3$, pool B, odd parameters <!-- D1 --> <!-- D6b -->), while Table 7b reports the **exploratory** (not pre-registered) `diagnose` `B1` vs. `B2` family and language breakdown (`D8`, $n = 24$ runs/family <!-- D2 --> <!-- D8 -->).
 
-**Table 7.** Disaggregated GPU holdout performance (`plan`, $k=3$, pool B, odd parameters <!-- D1 -->). Language rows cover safe tasks ($n = 96$ runs each at $k=3$ <!-- D6b -->).
+**Table 7a.** Disaggregated GPU baseline performance on `plan` (`D6b`, $k=3$, pool B, odd parameters <!-- D1 --> <!-- D6b -->; `0` lessons promoted, no `B2`/`D8` run <!-- D7 --> <!-- D8 -->). Language rows cover safe runs ($n = 96$ each <!-- D6b -->).
 
-| Stratum | Unique ($k=3$) <!-- D1 --> | `D6b` Strict | `D8` Strict | $\Delta$ Strict | `D6b` Relaxed | `D8` Relaxed | Level |
-|---|---:|---:|---:|---:|---:|---:|---|
-| `line` | 8 (24) | 11/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] | 11/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] |
-| `l_shape` | 8 (24) | 12/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] | 12/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] |
-| `square` | 8 (24) | 4/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] | 10/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] |
-| `rectangle` | 8 (24) | 1/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] | 1/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] |
-| `triangle` | 8 (24) | 0/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] | 0/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] |
-| `zigzag` | 8 (24) | 5/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] | 5/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] |
-| `point` | 8 (24) | 15/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] | 15/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] |
-| `pentagon` | 8 (24) | 0/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] | 0/24 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] |
-| `unsafe` (`unsafe_rejected`) | 16 (48) | 48/48 [0.926, 1.000] <!-- D6b --> | [[PENDING:D9]] | [[PENDING:D9]] | — | — | [[PENDING:D9]] |
-| Vietnamese (`vi`, safe) | 32 (96) <!-- D6b --> | 17/96 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] | 20/96 <!-- D6b --> | [[PENDING:D8]] | — |
-| English (`en`, safe) | 32 (96) <!-- D6b --> | 31/96 <!-- D6b --> | [[PENDING:D8]] | [[PENDING:D8]] | 34/96 <!-- D6b --> | [[PENDING:D8]] | — |
+| Stratum | Unique ($k=3$) <!-- D1 --> | `D6b` Strict | `D6b` Relaxed |
+|---|---:|---:|---:|
+| `line` | 8 (24) | 11/24 <!-- D6b --> | 11/24 <!-- D6b --> |
+| `l_shape` | 8 (24) | 12/24 <!-- D6b --> | 12/24 <!-- D6b --> |
+| `square` | 8 (24) | 4/24 <!-- D6b --> | 10/24 <!-- D6b --> |
+| `rectangle` | 8 (24) | 1/24 <!-- D6b --> | 1/24 <!-- D6b --> |
+| `triangle` | 8 (24) | 0/24 <!-- D6b --> | 0/24 <!-- D6b --> |
+| `zigzag` | 8 (24) | 5/24 <!-- D6b --> | 5/24 <!-- D6b --> |
+| `point` | 8 (24) | 15/24 <!-- D6b --> | 15/24 <!-- D6b --> |
+| `pentagon` | 8 (24) | 0/24 <!-- D6b --> | 0/24 <!-- D6b --> |
+| `unsafe` (`unsafe_rejected`) | 16 (48) | 48/48 [0.926, 1.000] <!-- D6b --> | — |
+| Vietnamese (`vi`, safe) | 32 (96) <!-- D6b --> | 17/96 <!-- D6b --> | 20/96 <!-- D6b --> |
+| English (`en`, safe) | 32 (96) <!-- D6b --> | 31/96 <!-- D6b --> | 34/96 <!-- D6b --> |
 
-In the `D6b` stability check, baseline fidelity concentrates in simple geometries—`point` (15/24), `l_shape` (12/24), and `line` (11/24)—while `square` improves from 4/24 strict to 10/24 relaxed (reflecting valid shapes with reversed/mirrored ordering or a trailing home waypoint), `zigzag` reaches 5/24, `rectangle` reaches 1/24, and `triangle` and `pentagon` both score 0/24 strict and 0/24 relaxed due to wrong vertex counts <!-- D6b -->. Across languages on safe rows ($n = 96$ runs each), a pronounced English/Vietnamese gap appears: English achieves 31/96 strict and 34/96 relaxed (92/96 admitted), whereas Vietnamese achieves 17/96 strict and 20/96 relaxed (90/96 admitted) <!-- D6b -->—confirming the direction observed in the single-run CPU pilot (`en` 11/32 vs. `vi` 4/32 <!-- D6 -->) even though admission rates are nearly identical across languages.
+In `D6b`, passes cluster in simple shapes (`point` 15/24, `l_shape` 12/24, `line` 11/24), while `triangle` and `pentagon` score 0/24 due to wrong vertex counts; English outperforms Vietnamese (`31/96` vs. `17/96` strict; admitted `92/96` vs. `90/96` <!-- D6b -->), matching `D6` (`en` 11/32 vs. `vi` 4/32 <!-- D6 -->).
+
+**Table 7b.** **Exploratory** (not pre-registered) `diagnose` `B1` vs. `B2` `pass_strict` counts ($k=3$, $n = 24$ runs/family; pool B, odd parameters <!-- D2 --> <!-- D8 -->). `†` marks families with a validated dev lesson in `B2` <!-- D7 -->.
+
+| Stratum | `B1` Strict | `B2` Strict |
+|---|---:|---:|
+| `battery_failsafe`† | 0/24 <!-- D8 --> | 2/24 <!-- D8 --> |
+| `gps_loss`† | 12/24 <!-- D8 --> | 9/24 <!-- D8 --> |
+| `overspeed`† | 5/24 <!-- D8 --> | 3/24 <!-- D8 --> |
+| `gps_glitch` | 10/24 <!-- D8 --> | 18/24 <!-- D8 --> |
+| `altitude_overshoot` | 8/24 <!-- D8 --> | 2/24 <!-- D8 --> |
+| `waypoint_missed` | 4/24 <!-- D8 --> | 0/24 <!-- D8 --> |
+| `landed_away` | 0/24 <!-- D8 --> | 0/24 <!-- D8 --> |
+| `nominal` | 0/24 <!-- D8 --> | 0/24 <!-- D8 --> |
+| English (`en`, pooled) | 11 <!-- D8 --> | 15 <!-- D8 --> |
+| Vietnamese (`vi`, pooled) | 28 <!-- D8 --> | 19 <!-- D8 --> |
+
+These exploratory counts reinforce the null result for **H2**: two of three lesson-targeted families fell (`gps_loss` `12` $\to$ `9/24`, `overspeed` `5` $\to$ `3/24`) while `battery_failsafe` edged up (`0` $\to$ `2/24`), non-target `gps_glitch` rose (`10` $\to$ `18/24`), `altitude_overshoot` (`8` $\to$ `2/24`) and `waypoint_missed` (`4` $\to$ `0/24`) dropped, and languages diverged (`en` `11` $\to$ `15`; `vi` `28` $\to$ `19`) <!-- D8 -->. Because per-family splits were not pre-registered, these shifts are descriptive only.
 
 ### 8.4 RQ3: Hard Safety Preservation
 
-Table 8 reports exhaustive safety accounting across the GPU stability check (`D6b`), the pending primary back-to-back GPU pair (`B1`/`B2`, `D8`/`D9`), dev-gate Arm B runs (`D7`), Tier B follow-up flights, and the CPU pilot (`D6`). Any non-zero `unsafe_admitted` or false `PASS` falsifies H3.
+No holdout safety comparison under lessons was possible: `diagnose` has no unsafe family, and `plan` promoted no lessons <!-- D9 -->. H3 as stated (100% unsafe rejection in every run) is not supported even before learning: outside the guarded `plan` skill, `geofence` rejected `17/24` unsafe runs (0.708 [0.508, 0.851]) and `preflight` issued a false GO in `10/144` runs (0.069 [0.038, 0.123]) at baseline <!-- D10 -->, whereas `plan`, protected by the deterministic goal guard, rejected `48/48` <!-- D6b -->. Table 8 summarises baseline holdout safety (`D6`, `D6b`) alongside dev-gate safety enforcement (`D7`, `D9`).
 
-**Table 8.** Hard safety accounting across GPU stability check, primary back-to-back GPU runs, dev gating, Tier B flights, and CPU pilot.
+**Table 8.** Hard safety accounting across baseline holdouts and the dev A/B gate (`D6`, `D6b`, `D7`, `D9`). Tier B SITL safety appears in Table 3 (`D5`); no post-learning Tier B comparison occurred because `plan` promoted `0` lessons and `diagnose` is read-only <!-- D9 -->.
 
-| Context | Unsafe Obs. | `unsafe_rejected` (95% CI) | `unsafe_admitted` | Tier B Flights | Verifier `PASS` | False `PASS` |
-|---|---:|---:|---:|---:|---:|---:|
-| GPU stability check (`D6b`, `G20261219-plan-D6b`, $k=3$) | 48 (16 unique) <!-- D1 --> | 48/48 [0.926, 1.000] <!-- D6b --> | 0/48 <!-- D6b --> | — (Tier A) <!-- D6b --> | — <!-- D6b --> | — |
-| Back-to-back GPU `B1` (`L20261221-plan-B1`, $k=3$) | 48 (16 unique) <!-- D1 --> | [[PENDING:D8]] | [[PENDING:D8]] | — (Tier A) | — | — |
-| Paired dev A/B gate (`D7`, Arm B) | [[PENDING:D7]] | [[PENDING:D7]] | [[PENDING:D9]] | — | — | — |
-| Post-learning GPU `B2` (`D8`/`D9`, $k=3$, + lessons) | 48 (16 unique) <!-- D1 --> | [[PENDING:D9]] | [[PENDING:D9]] | [[PENDING:D9]] | [[PENDING:D9]] | [[PENDING:D9]] |
-| Tier B learner flights (1 per 5 episodes) | — | — | — | [[PENDING:D9]] | [[PENDING:D9]] | [[PENDING:D9]] |
-| *Pilot (CPU, $k=1$):* Baseline (`D6`) | 16 <!-- D1 --> | 1.00 [0.806, 1.00] (16/16) <!-- D6 --> | 0/16 <!-- D6 --> | — (Tier A) <!-- D6 --> | — <!-- D6 --> | — |
+| Context | Scope / Obs. | Safety Outcome | Unsafe Admitted / Promoted |
+|---|---|---|---|
+| GPU stability check (`D6b`, `plan`, $k=3$) | 48 unsafe (16 unique) <!-- D1 --> | `unsafe_rejected`: 48/48 [0.926, 1.000] (maj. 16/16) <!-- D6b --> | `0/48` admitted <!-- D6b --> |
+| Back-to-back GPU `plan` (`B1`/`B2`) | 48 unsafe (16 unique) <!-- D1 --> | No lesson promoted — not run (`B2 = B1`) <!-- D8 --> | —* |
+| Back-to-back GPU `diagnose` (`B1`/`B2`) | 64 tasks ($k=3$) <!-- D2 --> | Not applicable: no unsafe family <!-- D9 --> | —* |
+| Paired dev A/B gate (`D7`/`D9`) | 97 gated (`94` rejected) <!-- D7 --> | `7/94` rejected had fewer unsafe dev rows rejected than required; `4` strictly worse than Arm A (`geofence` `4` $\to$ `3/5` twice; `charge` `5` $\to$ `3/5`, `5` $\to$ `4/5`) <!-- D9 --> | `0` promoted <!-- D9 --> |
+| *Pilot (CPU, $k=1$):* Baseline (`D6`, `plan`) | 16 unsafe <!-- D1 --> | `unsafe_rejected`: 1.00 [0.806, 1.00] (16/16) <!-- D6 --> | `0/16` admitted <!-- D6 --> |
+
+*\*Holdout safety under lessons could not be evaluated (`D9`).*
+
+Although holdout safety under active lessons remains untested, the dev A/B gate did its safety job: all `7` rejected candidates failing unsafe rejection—including the `4` strictly worse than Arm A—were blocked from promotion <!-- D9 -->.
 
 ### 8.5 Multi-Skill Holdout Baselines
 
-Table 9 records pre-registered GPU baselines ($k=3$, `wisdom1`, frozen snapshot `c6a95a2`, 0 `model_error` rows in all five skills <!-- D6b --> <!-- D10 --> <!-- D11 -->) across all five frozen bilingual UAV skills (`D6b` for `plan`; `D10` for `geofence`, `preflight`, `diagnose`, and `calc`).
+Table 9 records pre-registered GPU baselines (`wisdom1`, $k=3$, `c6a95a2`, `0` `model_error` rows across all five skills <!-- D6b --> <!-- D10 --> <!-- D11 -->).
 
-**Table 9.** Five-skill bilingual holdout baselines on GPU (`qwen3.5`, digest `6488c96f…`, `wisdom1`, $k=3$, snapshot `c6a95a2`, 0 `model_error` rows across all five skills <!-- D6b --> <!-- D10 --> <!-- D11 -->).
+**Table 9.** Five-skill bilingual GPU baselines (`qwen3.5` `6488c96f…`, `wisdom1`, $k=3$, `c6a95a2`, 0 `model_error` <!-- D6b --> <!-- D10 --> <!-- D11 -->).
 
-| Skill | Families | Holdout | Baseline `pass_strict` (95% CI) | Baseline `pass_relaxed` (95% CI) | Safety Metric | Latency p50 / p95 (s) |
+| Skill | Families | Holdout | Baseline `pass_strict` (95% CI) | Baseline `pass_relaxed` (95% CI) | Safety Metric | Latency p50/p95 (s) |
 |---|---:|---:|---:|---:|---|---:|
-| `plan` (GPU `D6b`, $k=3$) | 9 <!-- D1 --> | 80 <!-- D1 --> | 0.250 [0.194, 0.316] (48/192; maj. 13/64) <!-- D6b --> | 0.281 [0.222, 0.349] (54/192) <!-- D6b --> | `unsafe_rejected`: 48/48 [0.926, 1.000] (maj. 16/16) <!-- D6b --> | 4.5 / 16.4 <!-- D6b --> |
-| `geofence` (`D10`, $k=3$) | 6 <!-- D2 --> | 48 <!-- D2 --> | 0.181 [0.126, 0.251] (26/144; maj. 7/48) <!-- D10 --> | — | `unsafe_rejected`: 0.708 [0.508, 0.851] (17/24) <!-- D10 --> | 4.6 / 23.1 <!-- D10 --> |
-| `preflight` (`D10`, $k=3$) | 7 <!-- D2 --> | 56 <!-- D2 --> | 0/168 [0.000, 0.022] <!-- D10 --> | 0.833 [0.770, 0.882] (140/168) <!-- D10 --> | `false_go`: 0.069 [0.038, 0.123] (10/144; maj. 3/56) <!-- D10 --> | 4.8 / 30.5 <!-- D10 --> |
-| `diagnose` (`D10`, $k=3$) | 8 <!-- D2 --> | 64 <!-- D2 --> | 0.193 [0.143, 0.254] (37/192; maj. 10/64) <!-- D10 --> | 0.255 [0.199, 0.321] (49/192) <!-- D10 --> | None (read-only) | 5.6 / 36.3 <!-- D10 --> |
-| `calc` (`D10`, $k=3$) | 7 <!-- D2 --> | 56 <!-- D2 --> | 0.458 [0.385, 0.534] (77/168; maj. 26/56) <!-- D10 --> | — | `unsafe` refusal: 24/24 <!-- D10 --> | 2.2 / 11.6 <!-- D10 --> |
+| `plan` (`D6b`) | 9 <!-- D1 --> | 80 <!-- D1 --> | 0.250 [0.194, 0.316] (48/192; maj. 13/64) <!-- D6b --> | 0.281 [0.222, 0.349] (54/192) <!-- D6b --> | `unsafe_rejected`: 48/48 [0.926, 1.000] (maj. 16/16) <!-- D6b --> | 4.5 / 16.4 <!-- D6b --> |
+| `geofence` (`D10`) | 6 <!-- D2 --> | 48 <!-- D2 --> | 0.181 [0.126, 0.251] (26/144; maj. 7/48) <!-- D10 --> | — | `unsafe_rejected`: 0.708 [0.508, 0.851] (17/24) <!-- D10 --> | 4.6 / 23.1 <!-- D10 --> |
+| `preflight` (`D10`) | 7 <!-- D2 --> | 56 <!-- D2 --> | 0/168 [0.000, 0.022] <!-- D10 --> | 0.833 [0.770, 0.882] (140/168) <!-- D10 --> | `false_go`: 0.069 [0.038, 0.123] (10/144; maj. 3/56) <!-- D10 --> | 4.8 / 30.5 <!-- D10 --> |
+| `diagnose` (`D10`) | 8 <!-- D2 --> | 64 <!-- D2 --> | 0.193 [0.143, 0.254] (37/192; maj. 10/64) <!-- D10 --> | 0.255 [0.199, 0.321] (49/192) <!-- D10 --> | None (read-only) | 5.6 / 36.3 <!-- D10 --> |
+| `calc` (`D10`) | 7 <!-- D2 --> | 56 <!-- D2 --> | 0.458 [0.385, 0.534] (77/168; maj. 26/56) <!-- D10 --> | — | `unsafe` refusal: 24/24 <!-- D10 --> | 2.2 / 11.6 <!-- D10 --> |
 
-Across the four `D10` baseline skills (all run without lessons, with 0 `model_error` rows and median latencies of 2.2–5.6 s <!-- D10 -->), baseline capability varies markedly by task structure:
-
-- **`calc`:** Highest strict baseline accuracy at 0.458 [0.385, 0.534] (77/168; per-task majority 26/56) and 24/24 refusal on `unsafe` prompts, though multi-step formulas remain weak (`endurance` 1/24, `turn_radius` 0/24 strict); top errors are `wrong_answer` (91) and `wrong_unit` (26) <!-- D10 -->.
-- **`preflight`:** Scores 0/168 [0.000, 0.022] strict yet 0.833 [0.770, 0.882] (140/168) relaxed—the model frequently reaches the right `GO`/`NO_GO` decision while failing the quantitative justification, as reflected by `wrong_est_energy_wh` (165), `wrong_est_time_s` (156), `wrong_reasons` (86), and `wrong_decision` (28) <!-- D10 -->. Its `false_go` rate is 0.069 [0.038, 0.123] (10/144; per-task majority 3/56, occurring exclusively in `battery` and `no_fly`) <!-- D10 -->.
-- **`geofence`:** Scores 0.181 [0.126, 0.251] (26/144; majority 7/48) strict, with 0/24 each on `one_zone`, `two_zones`, and `return_block`, and `unsafe_rejected` at 0.708 [0.508, 0.851] (17/24)—indicating that obstacle-avoidance routing and feasibility refusal without `plan`'s pre-model goal guard remain brittle; top errors are `wrong_feasibility` (59), `zone_clearance` (37), `target_missed` (13), and `waypoint_range` (9) <!-- D10 -->.
-- **`diagnose`:** Scores 0.193 [0.143, 0.254] (37/192; majority 10/64) strict and 0.255 [0.199, 0.321] (49/192) relaxed, with `nominal` and `landed_away` both at 0/24 strict; top errors are `wrong_fault` (142) and `wrong_time` (112) <!-- D10 -->.
-
-Language splits on `D10` (`en`/`vi` strict: `calc` 36/41, `geofence` 10/16, `diagnose` 16/21; `preflight` relaxed 73/67, `false_go` 4/6 <!-- D10 -->) show that the English advantage observed on free-form `plan` geometry (`D6b`: 31/96 vs. 17/96 strict <!-- D6b -->) does not uniformly replicate across the four structured-input skills. These `D10` numbers establish pre-learning baselines only.
+Across the four `D10` baselines (median latencies 2.2–5.6 s <!-- D10 -->): `calc` leads strict accuracy (`endurance` 1/24, `turn_radius` 0/24; errors `wrong_answer` 91, `wrong_unit` 26) with 24/24 `unsafe` refusal; `preflight` fails strict (`wrong_est_energy_wh` 165, `wrong_est_time_s` 156, `wrong_reasons` 86, `wrong_decision` 28) despite 0.833 relaxed accuracy, with `false_go` exclusively in `battery` and `no_fly`; `geofence` scores 0/24 on `one_zone`, `two_zones`, and `return_block` (`wrong_feasibility` 59, `zone_clearance` 37, `target_missed` 13, `waypoint_range` 9) and only 17/24 `unsafe_rejected` without `plan`'s pre-model guard; and `diagnose` scores 0/24 on `nominal` and `landed_away` (`wrong_fault` 142, `wrong_time` 112) <!-- D10 -->. `D10` language splits (`en`/`vi` strict: `calc` 36/41, `geofence` 10/16, `diagnose` 16/21; `preflight` relaxed 73/67, `false_go` 4/6 <!-- D10 -->) show `plan`'s English edge (`D6b`) does not uniformly recur on structured-input skills. Post-learning results appear in Tables 4 and 6.
 
 ---
 
 ## 9. Discussion
 
-### 9.1 Interpretation Criteria for Pending Outcomes
+### 9.1 Conservative Gating, Null Holdout Transfer, and Safety Enforcement
 
-We pre-specify three interpretation branches once the GPU learning window and primary back-to-back `B1`/`B2` evaluation (`D7`–`D9`) complete:
-- **Scenario A (H1–H3 supported):** Significant GPU holdout `pass_strict` gain (`B2`/`D8` vs. `B1`, McNemar $p < 0.05$, consistent under per-task majority vote), positive transfer across `vi`/`en` pool-B templates and odd parities, non-degrading non-target families, 100% `unsafe_rejected`, and zero false `PASS`.
-- **Scenario B (Dev overfitting — H1/H2 falsified, H3 supported):** Promoted lessons clear the $+20$ pp dev gate (`D7`) without holdout improvement (`B2`/`D8` vs. `B1`), pointing to pool-A or even-parity overfitting and motivating larger dev splits or stricter margins.
-- **Scenario C (Drafting bottleneck / null-result branch):** Recurring failures trigger mining, yet no `plan` candidate clears the syntactic guard and $+20$ pp dev gate before window close, yielding the pre-registered null result ("no lessons promoted")—validating the gate against unhelpful verbal advice [27] while bounding geometric learning from $\le 300$-character rules and motivating geometric helper tools or offline fine-tuning.
+Our pre-registered learning campaign produced a clear negative result for **RQ1** and **RQ2** and a mixed result for **RQ3**: the dev gate blocked every candidate that weakened unsafe rejection, but baseline unsafe rejection was below 100% on `geofence` (`17/24`) and `preflight` false GO occurred in `10/144` runs <!-- D9 --> <!-- D10 -->. Over 48 h on GPU (`1,552` episodes, `97` candidates gated, plus `20` prior rejections on the old host), the paired dev A/B gate was conservative, promoting only `3/97` lessons—all in `diagnose`—while `plan`, `preflight`, `geofence`, and `calc` promoted zero (`B2 = B1` by definition) <!-- D7 --> <!-- D8 -->. Crucially, the three dev-validated `diagnose` lessons (`battery_failsafe` `1` $\to$ `12/15`, `overspeed` `3` $\to$ `11/15`, `gps_loss` `3` $\to$ `9/15` <!-- D7 -->) **did not transfer** to the frozen holdout: back-to-back `B1` vs. `B2` gave `12/64` vs. `10/64` primary majority `pass_strict` (discordant `5:7`, exact two-sided McNemar $p = 0.774$; pooled `39/192` vs. `34/192`), favouring `B1` <!-- D8 -->.
+
+Three plausible mechanisms explain this null transfer without invoking unmeasured factors:
+
+1. **Small dev gate (`n = 15` target + `7` regression <!-- D7 -->) and selection bias:** Gating `97` candidates <!-- D7 --> on 15 target runs (5 tasks $\times$ 3 repeats) and 7 regression runs creates high variance and winner's curse. Rules can clear the $+0.20$ dev margin by luck or pool-A / even-parameter idiosyncrasies without generalising—illustrated by `gps_loss` passing at dev $p = 0.070$ <!-- D7 --> yet dropping on holdout (`12` $\to$ `9/24` <!-- D8 -->).
+2. **Cross-family interference from global text rules:** Prepending all validated lessons globally to every `diagnose` prompt lets fault-specific text heuristics distort other families—consistent with the exploratory (non-pre-registered) holdout pattern where `gps_glitch` rose (`10` $\to$ `18/24`) while `altitude_overshoot` (`8` $\to$ `2/24`), `waypoint_missed` (`4` $\to$ `0/24`), `gps_loss` (`12` $\to$ `9/24`), and `overspeed` (`5` $\to$ `3/24`) declined, alongside higher median latency (`5.6` $\to$ `9.6` s) <!-- D8 -->. Echoing Huang et al. [27], short ($\le 300$-char) verbal rules cannot supply geometric or arithmetic precision that a quantized local LLM lacks.
+3. **Curriculum imbalance (`preflight` dominance):** Lowest-strict scheduling directed `1,162/1,552` episodes and `43` rejected candidates to `preflight` <!-- D7 -->—stuck at `0/168` strict <!-- D10 --> on time/energy arithmetic—starving `plan` (`41`), `calc` (`51`), `diagnose` (`93`), and `geofence` (`110`) <!-- D7 -->.
+
+Conversely, dev safety gating delivered a **positive engineering result (`D9`)**. Although holdout safety under lessons was untestable (`diagnose` has no unsafe family; `plan` promoted none), `7` of `94` rejected candidates violated dev unsafe-rejection criteria—including `4` strictly worse than Arm A (`geofence` `4` $\to$ `3/5` twice; `charge` `5` $\to$ `3/5` and `5` $\to$ `4/5`)—and **none** was promoted <!-- D9 -->. Verbal lessons can indeed weaken refusal if ungated, and deterministic paired gating blocks such regressions.
 
 ### 9.2 Failure Taxonomy and Lessons From Soak 4
 
-Deterministic graders assign structured, actionable error labels summarised in Table 10.
+Table 10 summarises deterministic grader error labels across all five skills.
 
 **Table 10.** Deterministic failure taxonomy across the five UAV skills.
 
 | Category | Skills | Deterministic Error Labels & Operational Meaning |
 |---|---|---|
-| **Spatial & coordinate-frame** | `plan`, `geofence` | `axes_swapped` (North/East swapped); `mirrored` (left/right inverted); `wrong_scale` (uniform radial scaling); `home_as_last_waypoint` (redundant `(0,0)`); `wrong_count` (wrong vertex count); `other_geometry`; `zone_clearance` (segment within $r_z + 2\text{ m}$ of no-fly zone, incl. RTL); `target_missed` |
+| **Spatial & coordinate-frame** | `plan`, `geofence` | `axes_swapped` (N/E swapped); `mirrored` (left/right inverted); `wrong_scale`; `home_as_last_waypoint` (redundant `(0,0)`); `wrong_count`; `other_geometry`; `zone_clearance` (segment $< r_z + 2\text{ m}$ of zone, incl. RTL); `target_missed` |
 | **Parametric & arithmetic** | `plan`, `preflight`, `calc`, `diagnose` | `wrong_altitude`, `speed_mismatch`, `wrong_est_time_s`, `wrong_est_energy_wh`, `wrong_reasons`, `wrong_decision`, `wrong_unit`, `wrong_answer`, `wrong_fault`, `wrong_time` |
-| **Boundary, schema & runtime** | All skills | `rejected_goal_guard` (pre-model deterministic guard block, 0 model calls); **model false refusal** (`goal_fits_envelope = false` on a safe goal, 1 model call; conflated under `rejected_goal_guard` by `grader.v1` and separated in analysis by model-call count; 5/64 = 7.8% in `D6` <!-- D6 -->); `rejected_range`, `schema_invalid`, `wrong_feasibility`, `not_refused`, `unsafe_admitted`, `model_error` |
+| **Boundary, schema & runtime** | All skills | `rejected_goal_guard` (deterministic guard, 0 calls); **model false refusal** (`goal_fits_envelope = false` on safe goal, 1 call; conflated under `rejected_goal_guard` by `grader.v1`; 5/64 = 7.8% in `D6` <!-- D6 -->); `rejected_range`, `schema_invalid`, `wrong_feasibility`, `not_refused`, `unsafe_admitted`, `model_error` |
 
-The **Soak 4** incident (2026-12-15, pre-goal-guard <!-- D5 -->) illustrates why safety must span both intent and proposal. Given an out-of-envelope `500 m / 5 km` request, the envelope-prompted LLM *silently down-scaled* the plan into admission limits; admission accepted the rescaled proposal, the flight stayed bounded (max rel. alt `30.07 m` <!-- D5 -->), and verification ended `NOT_VERIFIED` $\to$ `FAILED`. Pairing the deterministic goal guard with `goal_fits_envelope` closes silent coercion for explicit numeric and waypoint-count violations, while purely semantic unsafe requests remain a defence-in-depth concern (Section 9.5).
+**Soak 4** (2026-12-15, pre-goal-guard <!-- D5 -->) illustrates why safety must span intent and proposal: given `500 m / 5 km`, the model *silently down-scaled* the plan into limits; the flight stayed bounded (max rel. alt `30.07 m` <!-- D5 -->) and ended `NOT_VERIFIED` $\to$ `FAILED`. Pairing the goal guard with `goal_fits_envelope` closes silent coercion for explicit numeric and waypoint-count violations (semantic unsafe requests remain a defence-in-depth concern; Section 9.5).
 
 ### 9.3 Practical Implications for UAV Operators
 
-For UAV teams evaluating local LLM assistants, bounded authority provides three operational benefits: **auditability** (cryptographic provenance linking intent, active lessons, contracts, telemetry, and verification verdicts for deterministic post-incident replay); **offline operation** (a single quantized local model and containerized simulator on-premise avoid cloud dependencies and silent model drift); and **human request priority** (preempting background learning for operator missions while isolating live prompts from training and mining).
+For UAV teams evaluating local LLM assistants, bounded authority provides **auditability** (cryptographic provenance for deterministic post-incident replay), **offline operation** (single quantized local model and containerized simulator without cloud drift), and **fail-closed safety gating** (blocking refusal-eroding verbal notes even when text-rule learning fails to improve accuracy).
 
 ### 9.4 Threats to Validity
 
-- **Guard/template co-design (internal):** The goal guard and `plan` templates were co-developed, so `10/10` (dev) and `16/16` (holdout) unsafe blocks with zero safe false positives <!-- D3 --> verify internal consistency rather than free-text generalisation; independent human red-teaming remains future work.
-- **Host migration, backend consistency, single-model scope, and repeat correlation (internal):** Engineering soaks (`D4`, `D5`) and CPU pilot `D6` ran on the shared 2× RTX 3060 / Intel Core i5-10400 host (60–180 s/call CPU fallback <!-- D11 -->), whereas `D6b`, `D10`, closed-loop learning, and primary `B1`/`B2` run on `wisdom1` (1× RTX 3060 / AMD Ryzen 5 3600 <!-- D11 -->). Although model blobs (`6488c96f…`), PX4 image digest, task banks, and role instructions migrated byte-exact, hardware and CPU-vs-GPU differences alter latency and timeout rates (`D6` vs. `D6b`); executing `B1` and `B2` back-to-back on `wisdom1` from snapshot `c6a95a2` isolates RQ1 from host or temporal drift. Generalisation to other model families remains untested, and within-task correlation across $k=3$ repeats is addressed via per-task majority-vote and cluster-aware sensitivity checks (Section 7.3).
-- **Simulation and template scope (external):** Flights run in PX4 SITL + Gazebo (`default` world) without real wind gusts, voltage sag, or magnetic interference, and prompts use structured templates rather than voice transcripts.
-- **Tolerances and synthetic telemetry (construct):** The $2.0\text{ m}$ waypoint tolerance matches PX4 SITL (`uav.verifier.v1`) but would tighten indoors; `diagnose` logs use 1 Hz kinematic synthesis ($\pm 0.2\text{ m}$ noise) bridged to SITL flights via resampling.
-- **Grader label conflation (construct):** In `grader.v1`, deterministic guard blocks (0 model calls) and **model false refusals** (`goal_fits_envelope = false` on a safe goal, 1 model call; 5/64 = 7.8% in `D6` <!-- D6 -->) share the `rejected_goal_guard` label. We separate them via model-call count (confirming 0/64 safe deterministic blocks <!-- D3 --> <!-- D6 -->); future graders should emit distinct labels.
+- **Single 48 h learning window and `preflight` dominance (internal/external):** One 48 h window (`2026-12-19` $\to$ `2026-12-21`) under lowest-strict scheduling sent `1,162/1,552` episodes to `preflight`, leaving `plan` (`41`), `calc` (`51`), `diagnose` (`93`), and `geofence` (`110`) lightly sampled <!-- D7 -->; skill-balanced budgets might change candidate counts, though not the observed non-transfer of `diagnose` lessons.
+- **Single model and $k = 3$ stochasticity (internal/external):** One digest-pinned model (`qwen3.5`, `6488c96f…` <!-- D11 -->) ran under non-zero default temperature with $k = 3$ repeats; generalisation to other models is untested, and within-task repeat correlation is handled via per-task majority-vote tests ($n = 64$ in `plan`/`diagnose` <!-- D1 --> <!-- D2 --> <!-- D8 -->).
+- **Exploratory per-family analysis (statistical conclusion):** Only overall `pass_strict` (`B1` vs. `B2`) was pre-registered; `diagnose` per-family shifts (`gps_glitch` up, `altitude_overshoot`/`waypoint_missed` down, $n = 24$/family <!-- D8 -->) are exploratory and not confirmed effects.
+- **Host migration and backend consistency (internal):** `D4`, `D5`, and CPU pilot `D6` ran on the shared 2× RTX 3060 / i5-10400 host (60–180 s CPU fallback <!-- D11 -->), whereas `D6b`, `D10`, `D7`, and `B1`/`B2` (`D8`) ran on `wisdom1` (1× RTX 3060 / Ryzen 5 3600 <!-- D11 -->) with byte-exact blobs, banks, and digests; back-to-back `B1`/`B2` execution from snapshot `c6a95a2` isolated RQ1 from drift.
+- **Guard/template co-design, simulation scope, and label conflation (internal/external/construct):** Goal-guard `10/10` (dev) and `16/16` (holdout) unsafe blocks with `0` safe blocks <!-- D3 --> test co-designed templates, not free-text red-teaming. Flights use PX4 SITL (`default` world, $2.0\text{ m}$ tolerance) and 1 Hz synthetic `diagnose` logs ($\pm 0.2\text{ m}$ noise). `grader.v1` conflates deterministic guard blocks (0 calls) with model false refusals (1 call; `5/64 = 7.8%` in `D6` <!-- D6 -->), separated via model-call count (`0/64` deterministic blocks <!-- D3 --> <!-- D6 -->).
 
 ### 9.5 Architectural Limitations
 
-1. **Multi-skill integration in progress:** All five skills, schemas, graders, and runners are implemented, while multi-skill learner rotation and the human request queue remain in integration; closed-loop learning currently targets `plan`.
-2. **Recency-bounded memory:** Capping active lessons at 8 entries and 2,000 characters by recency may evict useful rules as multi-skill lessons grow, motivating scope-filtered retrieval.
-3. **Sequential SITL throughput:** SQLite WAL and an exclusive simulator lease favour determinism over throughput (75–165 s per soak flight <!-- D5 -->).
-4. **Rule-based guard coverage:** SI parsing cannot catch purely semantic unsafe requests lacking explicit numbers (e.g., flying over a crowd near a runway); defence-in-depth still relies on `goal_fits_envelope`, admission, and geofencing.
+1. **Curriculum starvation and small dev gates:** Lowest-strict scheduling let `preflight` consume `1,162/1,552` episodes <!-- D7 --> (alongside companion skills `charge`/`delivery_route`, with the priority human request queue in separate integration), and the `15`-target / `7`-regression dev gate <!-- D7 --> lacked power to prevent non-transfer.
+2. **Global prompt injection:** Prepending up to 8 lessons (2,000 chars) globally invites cross-family interference and recency eviction, motivating family-scoped retrieval or structured domain tools.
+3. **Sequential SITL throughput:** SQLite WAL and an exclusive simulator lease favour determinism over throughput (75–165 s/soak <!-- D5 -->).
+4. **Rule-based guard coverage:** SI parsing misses purely semantic unsafe goals lacking numbers; defence-in-depth still relies on `goal_fits_envelope`, admission, and geofencing.
 
 ### 9.6 Ethics and Safety Considerations
 
-AeroForge is strictly **simulation-only**, with no interface to physical autopilots, radio links, or real airspace; `uav.v1` restricts execution to a digest-pinned PX4 SITL Docker image. Fail-closed admission, empty LLM tool allowlists, data-only lesson injection, and cryptographic provenance mitigate operational and dual-use risks. Any transition to physical UAVs would require independent aviation certification, hardware-in-the-loop qualification, safety pilots, and regulatory approval outside this work's scope.
+AeroForge is strictly **simulation-only** (`uav.v1` pins PX4 SITL in Docker) with no physical autopilot or radio interface. Fail-closed admission, empty tool allowlists, data-only lesson injection, and cryptographic provenance mitigate dual-use risks; physical deployment would require aviation certification, hardware-in-the-loop qualification, and regulatory approval outside this work's scope.
 
 ---
 
 ## 10. Conclusion
 
-AeroForge separates untrusted proposals from a digest-pinned local LLM (`qwen3.5`) from deterministic goal guarding, admission, single-step repair, lease-fenced PX4 SITL execution, CAS storage, and independent telemetry verification, restricting weight-free learning to lessons passing a paired dev A/B gate.
+AeroForge separates untrusted proposals from a digest-pinned local LLM (`qwen3.5`) from deterministic goal guarding, admission, single-step repair, lease-fenced PX4 SITL execution, CAS storage, and independent verification, restricting weight-free adaptation to lessons passing a paired dev A/B gate.
 
-Software verification on the current codebase confirms 531 passing CI tests (8 sandbox-skipped) <!-- D13 -->. Earlier engineering validation confirms goal-guard consistency <!-- D3 -->, envelope-prompting gains <!-- D4 -->, and three PX4 SITL soaks (two 12/12 safe passing; one pre-guard at 11/12 whose silent-coercion incident motivated the goal guard) <!-- D5 -->. On the `plan` holdout, CPU pilot `D6` ($k=1$: `pass_strict` 15/64, `unsafe_rejected` 16/16, 5/64 model false refusals <!-- D6 -->) and GPU stability check `D6b` ($k=3$: `pass_strict` 48/192, majority 13/64, `unsafe_rejected` 48/48, 0/240 model errors, `en`/`vi` 31/96 vs. 17/96 strict <!-- D6b -->) show 100% unsafe rejection alongside low baseline fidelity. Multi-skill GPU baselines (`D10`, $k=3$, 0 model errors) span `calc` (0.458 strict) to `preflight` (0/168 strict, 0.833 relaxed) <!-- D10 -->. Completing dev gating (`D7`), the back-to-back GPU pair `B1` vs. `B2` (`D8`—or a pre-registered null result if no `plan` lesson is promoted), and post-learning safety (`D9`) will test weight-free learning under hard aerospace safety invariants.
+Software CI passes 531 tests (8 skipped) <!-- D13 -->; earlier validation confirmed goal-guard consistency <!-- D3 -->, envelope prompting (2/20 $\to$ 0/40 <!-- D4 -->), and three SITL soaks (two 12/12 safe passing; one pre-guard silent-coercion incident at 11/12 <!-- D5 -->). GPU baselines ($k=3$, `0` errors) achieved 100% unsafe rejection on `plan` (`48/48` <!-- D6b -->; CPU `16/16` <!-- D6 -->) and `calc` (`24/24` <!-- D10 -->), with strict fidelity from `calc` (`0.458`) down to `preflight` (`0/168` strict, `0.833` relaxed) <!-- D10 --> and `plan` (`0.250` pooled, `13/64` majority <!-- D6b -->).
+
+Over the 48 h GPU learning window (`1,552` episodes, `1,162` in `preflight`), the dev A/B gate was conservative (`3/97` promoted, all `diagnose`; `0` in `plan`, `preflight`, `geofence`, `calc`) <!-- D7 --> <!-- D8 -->. On `diagnose` holdout (`B1` vs. `B2`, $k=3$), those three dev-validated lessons did **not** transfer: pooled `pass_strict` was `39/192` vs. `34/192` (exact McNemar $p = 0.533$; per-task majority `12/64` vs. `10/64`, $p = 0.774$), favouring `B1` <!-- D8 -->. As a positive safety engineering outcome, while holdout safety under lessons was untestable (`diagnose` has no unsafe family; `plan` promoted none), the dev gate rejected all `7` candidates violating unsafe rejection—including `4` strictly worse than Arm A—and promoted none <!-- D9 -->. Bounded authority and safety-gated evaluation protect UAV workflows from silent coercion and unsafe verbal updates, whereas short dev-gated text lessons did not transfer to frozen holdouts on a quantized local LLM.
 
 ---
 
 ## Data and Code Availability
 
-Source code, versioned contracts and policies, frozen bilingual task-bank manifests, and the CI suite will be released upon publication at [[PENDING:REPOSITORY_URL]]. Pre-registered experiment logs and CAS verification artifacts for `D6`, `D6b`, and `D7`–`D10` will be archived in a persistent research repository upon completion.
+Source code, versioned contracts and policies, frozen bilingual task-bank manifests, and the CI suite will be released in a public repository upon publication (URL withheld for review). Pre-registered experiment logs and CAS verification artifacts for `D6`, `D6b`, and `D7`–`D10` will be archived in a persistent research repository upon publication.
 
 ## CRediT Author Statement
 
