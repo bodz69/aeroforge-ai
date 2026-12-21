@@ -24,3 +24,6 @@
 | 2026-12-22 | WO6 | 1 | FAIL | REJECT | confirmed | no | Clamped increment instead of total integral. |
 | 2026-12-22 | WO6 | 2 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO7 | 1 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
+| 2026-12-22 | WO8 | 1 | FAIL | REJECT | confirmed | no | Invalid else clause prevented import. |
+| 2026-12-22 | WO8 | 2 | FAIL | REJECT | confirmed | no | Syntax fixed. Missing half factor in quaternion update, wrong z signs and normalized cross product. |
+| 2026-12-22 | WO8 | 3 | FAIL | REJECT | confirmed | no | Still doubled gyro step and reversed z cross terms. Split into WO8a and WO8b. |
