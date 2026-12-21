@@ -5,7 +5,6 @@ either northward or eastward based on speed, acceleration, time step,
 and optionally a GPS fix for correction.
 """
 
-import math
 from typing import Tuple, Optional
 
 

@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import math
 
 
 def rate_pid(
@@ -59,4 +58,4 @@ if __name__ == "__main__":
     # Simple sanity check using the example from the spec
     result = rate_pid(2, 1, 0.5, 0.09, 0.1, 0.4, 0.2, 0.01, 0.1)
     print(f"Result: {result}")
-    print(f"Expected: (0.45, 0.1)")
+    print("Expected: (0.45, 0.1)")
