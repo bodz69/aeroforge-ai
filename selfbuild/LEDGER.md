@@ -87,3 +87,7 @@
 | 2026-12-22 | WO16a21 | 2 | FAIL | REJECT | confirmed | no | Used east instead of down to test height. |
 | 2026-12-22 | WO15b21 | 3 | FAIL | REJECT | confirmed | no | Again gated prediction on a fix. WO15b21p focuses on the missing prediction in this single function. |
 | 2026-12-22 | WO16a21 | 3 | PASS | APPROVE | accepted | yes | Correct down coordinate and full 3D distance, including boundaries. Local exam and lint passed. |
+| 2026-12-22 | WO15b21p | 1 | not run | — | no patch | no | Ollama HTTP 500. |
+| 2026-12-22 | WO15c1 | 1 | FAIL | REJECT | confirmed | no | Discarded integral and undefined name result after a return. |
+| 2026-12-22 | WO15b21p | 2 | FAIL | REJECT | confirmed | no | Reused north GPS pair for both axes. |
+| 2026-12-22 | WO15c1 | 2 | FAIL | REJECT | confirmed | no | Did not persist updated integral. |
