@@ -23,3 +23,4 @@
 | 2026-12-22 | WO5 | 1 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO6 | 1 | FAIL | REJECT | confirmed | no | Clamped increment instead of total integral. |
 | 2026-12-22 | WO6 | 2 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
+| 2026-12-22 | WO7 | 1 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
