@@ -34,3 +34,4 @@
 | 2026-12-22 | WO11 | 1 | FAIL | REJECT | confirmed | no | Invented extra transitions including NAV to RTL and RTL to DISARMED. |
 | 2026-12-22 | WO11 | 2 | FAIL | REJECT | confirmed | no | Repeated extra edges including MISSION to NAV despite rejection. |
 | 2026-12-22 | WO11 | 3 | FAIL | REJECT | confirmed | no | Still allowed RTL to DISARMED. Split into table WO11a and lookup WO11b. |
+| 2026-12-22 | WO11a | 1 | PASS | APPROVE | accepted | yes | All 17 edges correct. Exam, Ruff and strict mypy passed. |
