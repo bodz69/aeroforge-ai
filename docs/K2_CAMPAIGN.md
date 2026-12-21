@@ -17,3 +17,14 @@ Within `campaign/`, each case has its own canonical contract, evidence directory
 The recorder samples at 10 Hz plus phase edges. It paces the simulation to the host clock, logs actual monotonic and wall timestamps, and keeps simulated seconds separately. North, east, relative altitude and projected geographic coordinates come from sim6 truth. The recorder translates RTL to RETURN_TO_LAUNCH and records the original mode too. The executive keeps the return window open through LAND and disarm. Ground contact comes from sim6 independently of the executive. After disarm the harness applies zero motor commands for half a second and records coast-down. Only the controller consumes noisy readings. The executive receives its position and velocity estimates.
 
 CI runs two accelerated smoke flights and tests the recorder, admission and case accounting without requiring Docker. These tests do not issue campaign verdicts.
+
+## Campaign 01 · 2026-12-22
+
+**Accepted on the first full campaign.** The [40 case results](K2_CAMPAIGN_01.json) cover the complete matrix declared in `009be25`. The run used checkout `f4008b9` with 20 concurrent cases. No seeds were replaced or rerun. The verifier, policies and UAV contract files were unchanged from `b1d2fd6`.
+
+| Vehicle | Verifier PASS | Largest final distance from home | Longest flight including coast-down |
+| --- | ---: | ---: | ---: |
+| quad_x_2kg | 20/20 | 0.485 m | 45.555 s |
+| hexa_x_8kg | 20/20 | 0.427 m | 45.155 s |
+
+The full evidence archive on wisdom1 is `~/aeroforge-srv/selfbuild/data/k2/k2-f4008b9-01.tar.gz`. Its SHA-256 is `f2fb8f30e5522188005eecd2694e57efd6065239089fbb26bb2a004379c4f7ed`. All 40 verification files agree with the summary. Contract, manifest and artifact hashes were checked for every case.

@@ -143,3 +143,4 @@
 | 2026-12-22 | WO15f2 | 2 | FAIL | REJECT | confirmed | no | Extra initialization code accessed nonexistent Reading.name. |
 | 2026-12-22 | WO15f2 | 3 | PASS | APPROVE | accepted | yes | Correct inertia mapping and five-stage cascade with controller-local memory. Original exam and local lint passed. |
 | 2026-12-22 | S3 exams and K2 harness | — | PASS | — | external | yes | Codex wrote the orders, exams, hover exam adaptation, k2.py, scripts/k2.sh, campaign documentation and tests. AeroForge AI wrote all fc changes. Both hover cases stayed under 0.20 m and 0.13 m/s in the final window. Six harness and smoke tests passed. |
+| 2026-12-22 | K2 campaign 01 | 40 cases | PASS | UAV verifier | accepted | yes | Declared in 009be25, flown at f4008b9. Quad 20/20 and hexa 20/20 in sim6. Every verdict in docs/K2_CAMPAIGN_01.json. Full evidence retained on wisdom1. |
