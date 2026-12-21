@@ -65,3 +65,7 @@
 | 2026-12-22 | WO15b1 | 1 | FAIL | REJECT | confirmed | no | Unused math import (F401). |
 | 2026-12-22 | WO15b1 | 2 | PASS | REJECT | withheld | no | Reviewer relied on stale F401 feedback. Resume as WO15b1r for round 3 after disconnect. |
 | 2026-12-22 | WO16a1 | 1 | PASS | APPROVE | rejected | no | Only HOLD checked mode permissions. WO16a1g tests denial for all six edges. |
+| 2026-12-22 | WO15b1r | 1 | FAIL | REJECT | confirmed | no | Missing Memory import on restart. |
+| 2026-12-22 | WO15e | 1 | FAIL | REJECT | confirmed | no | Annotated vehicle values as object, preventing access to nested motor data. |
+| 2026-12-22 | WO16a1g | 1 | FAIL | REJECT | confirmed | no | No transition module in the candidate. |
+| 2026-12-22 | WO15b1r | 2 | PASS | APPROVE | accepted | yes | Uses updated quaternion and correct gravity sign. Isolated exam, Ruff and strict mypy passed. |
