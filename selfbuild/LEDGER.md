@@ -137,3 +137,5 @@
 | 2026-12-22 | WO15f12i | 2 | FAIL | REJECT | confirmed | no | Accepted an invalid GPS fix. |
 | 2026-12-22 | WO15f12i | 3 | FAIL | REJECT | confirmed | no | Indexed barometer element 2 instead of checking Reading.fix. Split fix filtering WO15f121 from decoding WO15f122. |
 | 2026-12-22 | WO15f121 | 1 | PASS | APPROVE | accepted | yes | Correct fix handling. Extra docstrings and redundant list guard have no effect for typed Reading values. Local exam and lint passed. |
+| 2026-12-22 | WO15f122 | 1 | PASS | REJECT | withheld | no | Reviewer objected to an unrequested docstring despite passing checks. |
+| 2026-12-22 | WO15f122 | 2 | PASS | APPROVE | accepted | yes | Correct fixed IMU vectors, optional GPS and scalar barometer. Original exam and local lint passed. |
