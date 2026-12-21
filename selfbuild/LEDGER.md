@@ -97,3 +97,4 @@
 | 2026-12-22 | WO15c1v | 1 | FAIL | REJECT | confirmed | no | Unmatched closing brace on velocity call. |
 | 2026-12-22 | WO16a22 | 2 | FAIL | REJECT | confirmed | no | Replaced the index with a boolean outside MISSION. |
 | 2026-12-22 | WO15c1v | 2 | FAIL | REJECT | confirmed | no | Computed startup acceleration but dropped the integral. |
+| 2026-12-22 | WO16a22 | 3 | PASS | APPROVE | rejected | no | Suppressed waypoint advancement for landed=True in MISSION. WO16a22m tests that the flag only affects LAND. |

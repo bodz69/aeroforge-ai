@@ -12,6 +12,8 @@ def test_progress() -> None:
 
     h = (0, 0, -8)
     points = [(20, 0, -8), (0, 20, -8)]
+    assert progress("MISSION", 0, points, points[0], h, True) == ("MISSION", 1)
+    assert progress("MISSION", 1, points, points[1], h, True) == ("HOLD", 2)
     m, i = "ARMED", 0
     for pos, expected, index in (
         ((0, 0, 0), "TAKEOFF", 0),
