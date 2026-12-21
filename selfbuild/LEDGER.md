@@ -105,3 +105,5 @@
 | 2026-12-22 | WO15b22 | 2 | FAIL | REJECT | confirmed | no | Added circular packages shadowing the real modules. |
 | 2026-12-22 | WO15c2 | 1 | FAIL | REJECT | confirmed | no | Expanded the acceleration tuple into separate hover_force arguments. |
 | 2026-12-22 | WO15b22 | 3 | FAIL | REJECT | confirmed | no | Invented *_module imports. Split barometer integration from horizontal and inertial calls. |
+| 2026-12-22 | WO15c2 | 2 | FAIL | REJECT | confirmed | no | Passed a variable-length tuple to hover_force. |
+| 2026-12-22 | WO15c2 | 3 | FAIL | REJECT | confirmed | no | Annotated a variable-length tuple without fixing its construction. WO15c2t isolates fixed-size tuple construction. |
