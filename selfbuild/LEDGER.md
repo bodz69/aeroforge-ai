@@ -92,3 +92,4 @@
 | 2026-12-22 | WO15b21p | 2 | FAIL | REJECT | confirmed | no | Reused north GPS pair for both axes. |
 | 2026-12-22 | WO15c1 | 2 | FAIL | REJECT | confirmed | no | Did not persist updated integral. |
 | 2026-12-22 | WO15c1 | 3 | PASS | APPROVE | rejected | no | Returned zero before initialization instead of regulating to zero speed. WO15c1v adds a moving startup exam. |
+| 2026-12-22 | WO15b21p | 3 | PASS | REJECT | withheld | no | Checks passed but reviewer again cited previous feedback. WO15b21x replaces the two-axis exam with one-axis calls and checks axis isolation. |
