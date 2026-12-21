@@ -18,3 +18,4 @@
 | 2026-12-22 | WO1c1 | 2 | PASS | APPROVE | accepted | yes | Strengthened exam and Ruff passed. Accepted strict mypy debt (5 errors from row reused as index). |
 | 2026-12-22 | WO1d | 1 | PASS | APPROVE | accepted | yes | Mixer round trips, bounds, regressions, Ruff and strict mypy passed. Includes extra clip helper. |
 | 2026-12-22 | WO2 | 1 | PASS | APPROVE | accepted | yes | Exam and strict mypy passed. Accepted Ruff F401 and F541 debt. Integral input unit should read N m. |
+| 2026-12-22 | WO3 | 1 | PASS | APPROVE | accepted | yes | Quaternion signs and axes correct. Local exam, Ruff and strict mypy passed. |
