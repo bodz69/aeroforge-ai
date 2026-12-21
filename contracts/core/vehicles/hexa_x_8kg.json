@@ -1,0 +1,47 @@
+{
+  "version": "1",
+  "id": "hexa_x_8kg",
+  "frame": "hexa_x",
+  "mass_kg": 8,
+  "inertia_kgm2": {
+    "xx": 0.52,
+    "yy": 0.52,
+    "zz": 0.936
+  },
+  "arm_length_m": 0.49,
+  "motor": {
+    "kv": 440,
+    "tau_s": 0.08,
+    "max_rpm": 7000
+  },
+  "prop": {
+    "diameter_in": 18,
+    "k_thrust": 4.9e-05,
+    "k_torque": 1.2e-06
+  },
+  "battery": {
+    "chemistry": "lipo",
+    "cells": 6,
+    "capacity_mah": 22000,
+    "r_internal_ohm": 0.009
+  },
+  "sensors": {
+    "imu_hz": 400,
+    "gps_hz": 10,
+    "baro_hz": 50,
+    "mag_hz": 50,
+    "noise": {
+      "accel_mps2": 0.03,
+      "gyro_radps": 0.002,
+      "gps_m": 1.2,
+      "baro_m": 0.3,
+      "mag_ut": 0.2
+    }
+  },
+  "limits": {
+    "max_tilt_deg": 40,
+    "max_hspeed_mps": 12,
+    "max_climb_mps": 5,
+    "max_descent_mps": 3
+  }
+}

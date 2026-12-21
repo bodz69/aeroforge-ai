@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "id",
+    "frame",
+    "mass_kg",
+    "inertia_kgm2",
+    "arm_length_m",
+    "motor",
+    "prop",
+    "battery",
+    "sensors",
+    "limits"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "frame": {
+      "type": "string",
+      "enum": [
+        "quad_x",
+        "hexa_x",
+        "octa_x"
+      ]
+    },
+    "mass_kg": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "inertia_kgm2": {
+      "type": "object",
+      "required": [
+        "xx",
+        "yy",
+        "zz"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "xx": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "yy": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "zz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "arm_length_m": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "motor": {
+      "type": "object",
+      "required": [
+        "kv",
+        "tau_s",
+        "max_rpm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kv": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tau_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_rpm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "prop": {
+      "type": "object",
+      "required": [
+        "diameter_in",
+        "k_thrust",
+        "k_torque"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "diameter_in": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "k_thrust": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "N/(rad/s)^2"
+        },
+        "k_torque": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Nm/(rad/s)^2"
+        }
+      }
+    },
+    "battery": {
+      "type": "object",
+      "required": [
+        "chemistry",
+        "cells",
+        "capacity_mah",
+        "r_internal_ohm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "chemistry": {
+          "type": "string",
+          "enum": [
+            "lipo",
+            "lion"
+          ]
+        },
+        "cells": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "capacity_mah": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "r_internal_ohm": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "sensors": {
+      "type": "object",
+      "required": [
+        "imu_hz",
+        "gps_hz",
+        "baro_hz",
+        "mag_hz",
+        "noise"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "imu_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "gps_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "baro_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "mag_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "noise": {
+          "type": "object",
+          "required": [
+            "accel_mps2",
+            "gyro_radps",
+            "gps_m",
+            "baro_m",
+            "mag_ut"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "accel_mps2": {
+              "type": "number",
+              "minimum": 0
+            },
+            "gyro_radps": {
+              "type": "number",
+              "minimum": 0
+            },
+            "gps_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "baro_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mag_ut": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "required": [
+        "max_tilt_deg",
+        "max_hspeed_mps",
+        "max_climb_mps",
+        "max_descent_mps"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "max_tilt_deg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 90
+        },
+        "max_hspeed_mps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_climb_mps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_descent_mps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  }
+}

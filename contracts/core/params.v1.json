@@ -1,0 +1,1527 @@
+{
+  "version": "1",
+  "chemistry": {
+    "lipo": {
+      "nominal_v": 3.7,
+      "empty_v": 3.5,
+      "full_v": 4.2
+    },
+    "lion": {
+      "nominal_v": 3.6,
+      "empty_v": 3.0,
+      "full_v": 4.2
+    }
+  },
+  "params": [
+    {
+      "name": "BAT_CELLS",
+      "group": "BAT",
+      "type": "int",
+      "unit": "cells",
+      "min": 1,
+      "max": 32,
+      "default": 6,
+      "desc_vi": "Số cell mắc nối tiếp",
+      "desc_en": "Series cell count",
+      "reboot_required": true
+    },
+    {
+      "name": "BAT_FULL_V",
+      "group": "BAT",
+      "type": "float",
+      "unit": "V",
+      "min": 3,
+      "max": 5,
+      "default": 4.2,
+      "desc_vi": "Điện áp mỗi cell khi đầy",
+      "desc_en": "Fully charged cell voltage",
+      "reboot_required": false
+    },
+    {
+      "name": "BAT_EMPTY_V",
+      "group": "BAT",
+      "type": "float",
+      "unit": "V",
+      "min": 2,
+      "max": 4,
+      "default": 3.5,
+      "desc_vi": "Điện áp mỗi cell khi cạn",
+      "desc_en": "Empty cell voltage",
+      "reboot_required": false
+    },
+    {
+      "name": "BAT_EMERGENCY_PCT",
+      "group": "BAT",
+      "type": "float",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "default": 7,
+      "desc_vi": "Ngưỡng pin khẩn cấp",
+      "desc_en": "Emergency battery threshold",
+      "reboot_required": false
+    },
+    {
+      "name": "BAT_CRITICAL_PCT",
+      "group": "BAT",
+      "type": "float",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "default": 15,
+      "desc_vi": "Ngưỡng pin nguy cấp",
+      "desc_en": "Critical battery threshold",
+      "reboot_required": false
+    },
+    {
+      "name": "BAT_LOW_PCT",
+      "group": "BAT",
+      "type": "float",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "default": 25,
+      "desc_vi": "Ngưỡng pin thấp",
+      "desc_en": "Low battery threshold",
+      "reboot_required": false
+    },
+    {
+      "name": "BAT_FILTER_S",
+      "group": "BAT",
+      "type": "float",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "default": 0.5,
+      "desc_vi": "Hằng số thời gian lọc điện áp",
+      "desc_en": "Voltage filter time constant",
+      "reboot_required": false
+    },
+    {
+      "name": "FS_LINK_ACTION",
+      "group": "FS",
+      "type": "enum",
+      "unit": "1",
+      "min": null,
+      "max": null,
+      "default": "RTL",
+      "desc_vi": "Xử lý khi mất liên lạc",
+      "desc_en": "Action on link loss",
+      "reboot_required": false,
+      "values": [
+        {
+          "value": "NONE",
+          "label_vi": "Không xử lý",
+          "label_en": "No action"
+        },
+        {
+          "value": "WARN",
+          "label_vi": "Cảnh báo",
+          "label_en": "Warn"
+        },
+        {
+          "value": "HOLD",
+          "label_vi": "Giữ vị trí",
+          "label_en": "Hold position"
+        },
+        {
+          "value": "RTL",
+          "label_vi": "Quay về",
+          "label_en": "Return home"
+        },
+        {
+          "value": "LAND",
+          "label_vi": "Hạ cánh",
+          "label_en": "Land"
+        }
+      ]
+    },
+    {
+      "name": "FS_BAT_ACTION",
+      "group": "FS",
+      "type": "enum",
+      "unit": "1",
+      "min": null,
+      "max": null,
+      "default": "LAND",
+      "desc_vi": "Xử lý khi pin nguy cấp",
+      "desc_en": "Action on critical battery",
+      "reboot_required": false,
+      "values": [
+        {
+          "value": "NONE",
+          "label_vi": "Không xử lý",
+          "label_en": "No action"
+        },
+        {
+          "value": "WARN",
+          "label_vi": "Cảnh báo",
+          "label_en": "Warn"
+        },
+        {
+          "value": "HOLD",
+          "label_vi": "Giữ vị trí",
+          "label_en": "Hold position"
+        },
+        {
+          "value": "RTL",
+          "label_vi": "Quay về",
+          "label_en": "Return home"
+        },
+        {
+          "value": "LAND",
+          "label_vi": "Hạ cánh",
+          "label_en": "Land"
+        }
+      ]
+    },
+    {
+      "name": "FS_GPS_ACTION",
+      "group": "FS",
+      "type": "enum",
+      "unit": "1",
+      "min": null,
+      "max": null,
+      "default": "HOLD",
+      "desc_vi": "Xử lý khi mất GPS, cho phép tắt",
+      "desc_en": "Action on GPS loss, may be disabled",
+      "reboot_required": false,
+      "values": [
+        {
+          "value": "NONE",
+          "label_vi": "Không xử lý",
+          "label_en": "No action"
+        },
+        {
+          "value": "WARN",
+          "label_vi": "Cảnh báo",
+          "label_en": "Warn"
+        },
+        {
+          "value": "HOLD",
+          "label_vi": "Giữ vị trí",
+          "label_en": "Hold position"
+        },
+        {
+          "value": "RTL",
+          "label_vi": "Quay về",
+          "label_en": "Return home"
+        },
+        {
+          "value": "LAND",
+          "label_vi": "Hạ cánh",
+          "label_en": "Land"
+        }
+      ]
+    },
+    {
+      "name": "FS_NAV_ACTION",
+      "group": "FS",
+      "type": "enum",
+      "unit": "1",
+      "min": null,
+      "max": null,
+      "default": "LAND",
+      "desc_vi": "Xử lý khi mất định vị, cho phép tắt",
+      "desc_en": "Action on position loss, may be disabled",
+      "reboot_required": false,
+      "values": [
+        {
+          "value": "NONE",
+          "label_vi": "Không xử lý",
+          "label_en": "No action"
+        },
+        {
+          "value": "WARN",
+          "label_vi": "Cảnh báo",
+          "label_en": "Warn"
+        },
+        {
+          "value": "HOLD",
+          "label_vi": "Giữ vị trí",
+          "label_en": "Hold position"
+        },
+        {
+          "value": "RTL",
+          "label_vi": "Quay về",
+          "label_en": "Return home"
+        },
+        {
+          "value": "LAND",
+          "label_vi": "Hạ cánh",
+          "label_en": "Land"
+        }
+      ]
+    },
+    {
+      "name": "FS_LINK_DELAY_S",
+      "group": "FS",
+      "type": "float",
+      "unit": "s",
+      "min": 0,
+      "max": 60,
+      "default": 3,
+      "desc_vi": "Thời gian xác nhận mất liên lạc",
+      "desc_en": "Confirmation delay for link loss",
+      "reboot_required": false
+    },
+    {
+      "name": "FS_GPS_DELAY_S",
+      "group": "FS",
+      "type": "float",
+      "unit": "s",
+      "min": 0,
+      "max": 60,
+      "default": 2,
+      "desc_vi": "Thời gian xác nhận mất GPS",
+      "desc_en": "Confirmation delay for GPS loss",
+      "reboot_required": false
+    },
+    {
+      "name": "FS_BAT_DELAY_S",
+      "group": "FS",
+      "type": "float",
+      "unit": "s",
+      "min": 0,
+      "max": 60,
+      "default": 1,
+      "desc_vi": "Thời gian xác nhận pin yếu",
+      "desc_en": "Confirmation delay for low battery",
+      "reboot_required": false
+    },
+    {
+      "name": "GF_ENABLE",
+      "group": "GF",
+      "type": "bool",
+      "unit": "1",
+      "min": false,
+      "max": true,
+      "default": true,
+      "desc_vi": "Bật hàng rào địa lý",
+      "desc_en": "Enable geofencing",
+      "reboot_required": false
+    },
+    {
+      "name": "GF_CEILING_ENABLE",
+      "group": "GF",
+      "type": "bool",
+      "unit": "1",
+      "min": false,
+      "max": true,
+      "default": true,
+      "desc_vi": "Bật giới hạn độ cao khu bay",
+      "desc_en": "Enforce site ceiling",
+      "reboot_required": false
+    },
+    {
+      "name": "GF_ACTION",
+      "group": "GF",
+      "type": "enum",
+      "unit": "1",
+      "min": null,
+      "max": null,
+      "default": "RTL",
+      "desc_vi": "Xử lý vi phạm hàng rào, chỉ cho phép tắt khi không dùng hàng rào",
+      "desc_en": "Breach response, NONE allowed only with fencing disabled",
+      "reboot_required": false,
+      "values": [
+        {
+          "value": "NONE",
+          "label_vi": "Không xử lý",
+          "label_en": "No action"
+        },
+        {
+          "value": "WARN",
+          "label_vi": "Cảnh báo",
+          "label_en": "Warn"
+        },
+        {
+          "value": "HOLD",
+          "label_vi": "Giữ vị trí",
+          "label_en": "Hold position"
+        },
+        {
+          "value": "RTL",
+          "label_vi": "Quay về",
+          "label_en": "Return home"
+        },
+        {
+          "value": "LAND",
+          "label_vi": "Hạ cánh",
+          "label_en": "Land"
+        }
+      ]
+    },
+    {
+      "name": "GF_RADIUS_M",
+      "group": "GF",
+      "type": "float",
+      "unit": "m",
+      "min": 1,
+      "max": 50000,
+      "default": 200,
+      "desc_vi": "Bán kính hàng rào quanh điểm nhà",
+      "desc_en": "Fence radius around home",
+      "reboot_required": false
+    },
+    {
+      "name": "GF_BUFFER_M",
+      "group": "GF",
+      "type": "float",
+      "unit": "m",
+      "min": 0,
+      "max": 100,
+      "default": 5,
+      "desc_vi": "Khoảng cảnh báo trước hàng rào",
+      "desc_en": "Warning distance inside fence",
+      "reboot_required": false
+    },
+    {
+      "name": "RTL_ALT_M",
+      "group": "RTL",
+      "type": "float",
+      "unit": "m",
+      "min": 1,
+      "max": 1000,
+      "default": 50,
+      "desc_vi": "Độ cao quay về",
+      "desc_en": "Return altitude",
+      "reboot_required": false
+    },
+    {
+      "name": "RTL_MARGIN_M",
+      "group": "RTL",
+      "type": "float",
+      "unit": "m",
+      "min": 0,
+      "max": 100,
+      "default": 10,
+      "desc_vi": "Khoảng cách an toàn trên vật cản",
+      "desc_en": "Vertical obstacle clearance",
+      "reboot_required": false
+    },
+    {
+      "name": "RTL_WAIT_S",
+      "group": "RTL",
+      "type": "float",
+      "unit": "s",
+      "min": 0,
+      "max": 300,
+      "default": 3,
+      "desc_vi": "Thời gian chờ trước khi hạ tại nhà",
+      "desc_en": "Wait before landing at home",
+      "reboot_required": false
+    },
+    {
+      "name": "RTL_SPEED_MPS",
+      "group": "RTL",
+      "type": "float",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 40,
+      "default": 6,
+      "desc_vi": "Tốc độ ngang khi quay về",
+      "desc_en": "Horizontal return speed",
+      "reboot_required": false
+    },
+    {
+      "name": "NAV_CRUISE_MPS",
+      "group": "NAV",
+      "type": "float",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 50,
+      "default": 7,
+      "desc_vi": "Tốc độ hành trình",
+      "desc_en": "Cruise speed",
+      "reboot_required": false
+    },
+    {
+      "name": "NAV_MAX_HSPEED_MPS",
+      "group": "NAV",
+      "type": "float",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 50,
+      "default": 10,
+      "desc_vi": "Tốc độ ngang tối đa",
+      "desc_en": "Maximum horizontal speed",
+      "reboot_required": false
+    },
+    {
+      "name": "NAV_CLIMB_MPS",
+      "group": "NAV",
+      "type": "float",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 20,
+      "default": 3,
+      "desc_vi": "Tốc độ leo cao",
+      "desc_en": "Climb speed",
+      "reboot_required": false
+    },
+    {
+      "name": "NAV_DESCENT_MPS",
+      "group": "NAV",
+      "type": "float",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 20,
+      "default": 2,
+      "desc_vi": "Tốc độ hạ độ cao",
+      "desc_en": "Descent speed",
+      "reboot_required": false
+    },
+    {
+      "name": "NAV_TAKEOFF_ALT_M",
+      "group": "NAV",
+      "type": "float",
+      "unit": "m",
+      "min": 0.1,
+      "max": 500,
+      "default": 10,
+      "desc_vi": "Độ cao cất cánh",
+      "desc_en": "Takeoff altitude",
+      "reboot_required": false
+    },
+    {
+      "name": "NAV_ACCEPT_RADIUS_M",
+      "group": "NAV",
+      "type": "float",
+      "unit": "m",
+      "min": 0,
+      "max": 500,
+      "default": 2,
+      "desc_vi": "Bán kính chấp nhận điểm đường",
+      "desc_en": "Waypoint acceptance radius",
+      "reboot_required": false
+    },
+    {
+      "name": "NAV_LAND_MPS",
+      "group": "NAV",
+      "type": "float",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 5,
+      "default": 0.6,
+      "desc_vi": "Tốc độ hạ cánh cuối",
+      "desc_en": "Final landing speed",
+      "reboot_required": false
+    },
+    {
+      "name": "NAV_ACCEL_MPS2",
+      "group": "NAV",
+      "type": "float",
+      "unit": "m/s²",
+      "min": 0.1,
+      "max": 20,
+      "default": 3,
+      "desc_vi": "Gia tốc ngang tối đa",
+      "desc_en": "Maximum horizontal acceleration",
+      "reboot_required": false
+    },
+    {
+      "name": "NAV_TILT_DEG",
+      "group": "NAV",
+      "type": "float",
+      "unit": "deg",
+      "min": 1,
+      "max": 85,
+      "default": 30,
+      "desc_vi": "Góc nghiêng tối đa khi dẫn đường",
+      "desc_en": "Navigation tilt limit",
+      "reboot_required": false
+    },
+    {
+      "name": "NAV_TURN_DPS",
+      "group": "NAV",
+      "type": "float",
+      "unit": "deg/s",
+      "min": 1,
+      "max": 360,
+      "default": 60,
+      "desc_vi": "Tốc độ đổi hướng tối đa",
+      "desc_en": "Maximum heading change rate",
+      "reboot_required": false
+    },
+    {
+      "name": "ARM_REQUIRE_GPS",
+      "group": "ARM",
+      "type": "bool",
+      "unit": "1",
+      "min": false,
+      "max": true,
+      "default": true,
+      "desc_vi": "Trước khi bật động cơ cần GPS hợp lệ",
+      "desc_en": "Before arming require a GPS fix",
+      "reboot_required": false
+    },
+    {
+      "name": "ARM_REQUIRE_HOME",
+      "group": "ARM",
+      "type": "bool",
+      "unit": "1",
+      "min": false,
+      "max": true,
+      "default": true,
+      "desc_vi": "Trước khi bật động cơ cần điểm nhà hợp lệ",
+      "desc_en": "Before arming require a valid home position",
+      "reboot_required": false
+    },
+    {
+      "name": "ARM_REQUIRE_IMU",
+      "group": "ARM",
+      "type": "bool",
+      "unit": "1",
+      "min": false,
+      "max": true,
+      "default": true,
+      "desc_vi": "Trước khi bật động cơ cần IMU ổn định",
+      "desc_en": "Before arming require stable IMU readings",
+      "reboot_required": false
+    },
+    {
+      "name": "ARM_REQUIRE_MAG",
+      "group": "ARM",
+      "type": "bool",
+      "unit": "1",
+      "min": false,
+      "max": true,
+      "default": true,
+      "desc_vi": "Trước khi bật động cơ cần la bàn đã hiệu chuẩn",
+      "desc_en": "Before arming require a calibrated compass",
+      "reboot_required": false
+    },
+    {
+      "name": "ARM_REQUIRE_LINK",
+      "group": "ARM",
+      "type": "bool",
+      "unit": "1",
+      "min": false,
+      "max": true,
+      "default": true,
+      "desc_vi": "Trước khi bật động cơ cần liên lạc ổn định",
+      "desc_en": "Before arming require a healthy link",
+      "reboot_required": false
+    },
+    {
+      "name": "ARM_REQUIRE_BAT",
+      "group": "ARM",
+      "type": "bool",
+      "unit": "1",
+      "min": false,
+      "max": true,
+      "default": true,
+      "desc_vi": "Trước khi bật động cơ cần pin đủ điện",
+      "desc_en": "Before arming require sufficient battery charge",
+      "reboot_required": false
+    },
+    {
+      "name": "ARM_MIN_SATS",
+      "group": "ARM",
+      "type": "int",
+      "unit": "satellites",
+      "min": 4,
+      "max": 40,
+      "default": 8,
+      "desc_vi": "Số vệ tinh tối thiểu trước khi bật động cơ",
+      "desc_en": "Minimum satellites for arming",
+      "reboot_required": false
+    },
+    {
+      "name": "ARM_MIN_PCT",
+      "group": "ARM",
+      "type": "float",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "default": 30,
+      "desc_vi": "Mức pin tối thiểu để bật động cơ",
+      "desc_en": "Minimum charge for arming",
+      "reboot_required": false
+    },
+    {
+      "name": "RATE_ROLL_P",
+      "group": "RATE",
+      "type": "float",
+      "unit": "s/rad",
+      "min": 0,
+      "max": 20,
+      "default": 0.14,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển tốc độ góc trục lăn",
+      "desc_en": "ROLL axis angular rate controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "RATE_ROLL_I",
+      "group": "RATE",
+      "type": "float",
+      "unit": "1/rad",
+      "min": 0,
+      "max": 20,
+      "default": 0.08,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển tốc độ góc trục lăn",
+      "desc_en": "ROLL axis angular rate controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "RATE_ROLL_D",
+      "group": "RATE",
+      "type": "float",
+      "unit": "s²/rad",
+      "min": 0,
+      "max": 20,
+      "default": 0.003,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển tốc độ góc trục lăn",
+      "desc_en": "ROLL axis angular rate controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "RATE_PITCH_P",
+      "group": "RATE",
+      "type": "float",
+      "unit": "s/rad",
+      "min": 0,
+      "max": 20,
+      "default": 0.14,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển tốc độ góc trục chúc ngẩng",
+      "desc_en": "PITCH axis angular rate controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "RATE_PITCH_I",
+      "group": "RATE",
+      "type": "float",
+      "unit": "1/rad",
+      "min": 0,
+      "max": 20,
+      "default": 0.08,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển tốc độ góc trục chúc ngẩng",
+      "desc_en": "PITCH axis angular rate controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "RATE_PITCH_D",
+      "group": "RATE",
+      "type": "float",
+      "unit": "s²/rad",
+      "min": 0,
+      "max": 20,
+      "default": 0.003,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển tốc độ góc trục chúc ngẩng",
+      "desc_en": "PITCH axis angular rate controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "RATE_YAW_P",
+      "group": "RATE",
+      "type": "float",
+      "unit": "s/rad",
+      "min": 0,
+      "max": 20,
+      "default": 0.14,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển tốc độ góc trục hướng",
+      "desc_en": "YAW axis angular rate controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "RATE_YAW_I",
+      "group": "RATE",
+      "type": "float",
+      "unit": "1/rad",
+      "min": 0,
+      "max": 20,
+      "default": 0.08,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển tốc độ góc trục hướng",
+      "desc_en": "YAW axis angular rate controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "RATE_YAW_D",
+      "group": "RATE",
+      "type": "float",
+      "unit": "s²/rad",
+      "min": 0,
+      "max": 20,
+      "default": 0.003,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển tốc độ góc trục hướng",
+      "desc_en": "YAW axis angular rate controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "ATT_ROLL_P",
+      "group": "ATT",
+      "type": "float",
+      "unit": "1/s",
+      "min": 0,
+      "max": 20,
+      "default": 4,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển tư thế trục lăn",
+      "desc_en": "ROLL axis attitude controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "ATT_ROLL_I",
+      "group": "ATT",
+      "type": "float",
+      "unit": "1/s²",
+      "min": 0,
+      "max": 20,
+      "default": 0.1,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển tư thế trục lăn",
+      "desc_en": "ROLL axis attitude controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "ATT_ROLL_D",
+      "group": "ATT",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 20,
+      "default": 0.02,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển tư thế trục lăn",
+      "desc_en": "ROLL axis attitude controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "ATT_PITCH_P",
+      "group": "ATT",
+      "type": "float",
+      "unit": "1/s",
+      "min": 0,
+      "max": 20,
+      "default": 4,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển tư thế trục chúc ngẩng",
+      "desc_en": "PITCH axis attitude controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "ATT_PITCH_I",
+      "group": "ATT",
+      "type": "float",
+      "unit": "1/s²",
+      "min": 0,
+      "max": 20,
+      "default": 0.1,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển tư thế trục chúc ngẩng",
+      "desc_en": "PITCH axis attitude controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "ATT_PITCH_D",
+      "group": "ATT",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 20,
+      "default": 0.02,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển tư thế trục chúc ngẩng",
+      "desc_en": "PITCH axis attitude controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "ATT_YAW_P",
+      "group": "ATT",
+      "type": "float",
+      "unit": "1/s",
+      "min": 0,
+      "max": 20,
+      "default": 4,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển tư thế trục hướng",
+      "desc_en": "YAW axis attitude controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "ATT_YAW_I",
+      "group": "ATT",
+      "type": "float",
+      "unit": "1/s²",
+      "min": 0,
+      "max": 20,
+      "default": 0.1,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển tư thế trục hướng",
+      "desc_en": "YAW axis attitude controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "ATT_YAW_D",
+      "group": "ATT",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 20,
+      "default": 0.02,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển tư thế trục hướng",
+      "desc_en": "YAW axis attitude controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "POS_N_P",
+      "group": "POS",
+      "type": "float",
+      "unit": "1/s",
+      "min": 0,
+      "max": 20,
+      "default": 1,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển vị trí trục bắc",
+      "desc_en": "N axis position controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "POS_N_I",
+      "group": "POS",
+      "type": "float",
+      "unit": "1/s²",
+      "min": 0,
+      "max": 20,
+      "default": 0.05,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển vị trí trục bắc",
+      "desc_en": "N axis position controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "POS_N_D",
+      "group": "POS",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 20,
+      "default": 0.1,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển vị trí trục bắc",
+      "desc_en": "N axis position controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "POS_E_P",
+      "group": "POS",
+      "type": "float",
+      "unit": "1/s",
+      "min": 0,
+      "max": 20,
+      "default": 1,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển vị trí trục đông",
+      "desc_en": "E axis position controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "POS_E_I",
+      "group": "POS",
+      "type": "float",
+      "unit": "1/s²",
+      "min": 0,
+      "max": 20,
+      "default": 0.05,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển vị trí trục đông",
+      "desc_en": "E axis position controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "POS_E_D",
+      "group": "POS",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 20,
+      "default": 0.1,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển vị trí trục đông",
+      "desc_en": "E axis position controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "POS_D_P",
+      "group": "POS",
+      "type": "float",
+      "unit": "1/s",
+      "min": 0,
+      "max": 20,
+      "default": 1,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển vị trí trục xuống",
+      "desc_en": "D axis position controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "POS_D_I",
+      "group": "POS",
+      "type": "float",
+      "unit": "1/s²",
+      "min": 0,
+      "max": 20,
+      "default": 0.05,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển vị trí trục xuống",
+      "desc_en": "D axis position controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "POS_D_D",
+      "group": "POS",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 20,
+      "default": 0.1,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển vị trí trục xuống",
+      "desc_en": "D axis position controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "VEL_N_P",
+      "group": "VEL",
+      "type": "float",
+      "unit": "1/s",
+      "min": 0,
+      "max": 20,
+      "default": 2,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển vận tốc trục bắc",
+      "desc_en": "N axis velocity controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "VEL_N_I",
+      "group": "VEL",
+      "type": "float",
+      "unit": "1/s²",
+      "min": 0,
+      "max": 20,
+      "default": 0.3,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển vận tốc trục bắc",
+      "desc_en": "N axis velocity controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "VEL_N_D",
+      "group": "VEL",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 20,
+      "default": 0.05,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển vận tốc trục bắc",
+      "desc_en": "N axis velocity controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "VEL_E_P",
+      "group": "VEL",
+      "type": "float",
+      "unit": "1/s",
+      "min": 0,
+      "max": 20,
+      "default": 2,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển vận tốc trục đông",
+      "desc_en": "E axis velocity controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "VEL_E_I",
+      "group": "VEL",
+      "type": "float",
+      "unit": "1/s²",
+      "min": 0,
+      "max": 20,
+      "default": 0.3,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển vận tốc trục đông",
+      "desc_en": "E axis velocity controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "VEL_E_D",
+      "group": "VEL",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 20,
+      "default": 0.05,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển vận tốc trục đông",
+      "desc_en": "E axis velocity controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "VEL_D_P",
+      "group": "VEL",
+      "type": "float",
+      "unit": "1/s",
+      "min": 0,
+      "max": 20,
+      "default": 2,
+      "desc_vi": "Hệ số tỉ lệ của bộ điều khiển vận tốc trục xuống",
+      "desc_en": "D axis velocity controller proportional gain",
+      "reboot_required": false
+    },
+    {
+      "name": "VEL_D_I",
+      "group": "VEL",
+      "type": "float",
+      "unit": "1/s²",
+      "min": 0,
+      "max": 20,
+      "default": 0.3,
+      "desc_vi": "Hệ số tích phân của bộ điều khiển vận tốc trục xuống",
+      "desc_en": "D axis velocity controller integral gain",
+      "reboot_required": false
+    },
+    {
+      "name": "VEL_D_D",
+      "group": "VEL",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 20,
+      "default": 0.05,
+      "desc_vi": "Hệ số vi phân của bộ điều khiển vận tốc trục xuống",
+      "desc_en": "D axis velocity controller derivative gain",
+      "reboot_required": false
+    },
+    {
+      "name": "MOT_SPIN_MIN",
+      "group": "MOT",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "default": 0.05,
+      "desc_vi": "Lệnh động cơ chuẩn hóa tối thiểu",
+      "desc_en": "Normalized motor command at minimum",
+      "reboot_required": false
+    },
+    {
+      "name": "MOT_SPIN_ARM",
+      "group": "MOT",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "default": 0.1,
+      "desc_vi": "Lệnh động cơ chuẩn hóa khi vừa bật",
+      "desc_en": "Normalized motor command at armed idle",
+      "reboot_required": false
+    },
+    {
+      "name": "MOT_SPIN_MAX",
+      "group": "MOT",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "desc_vi": "Lệnh động cơ chuẩn hóa tối đa",
+      "desc_en": "Normalized motor command at maximum",
+      "reboot_required": false
+    },
+    {
+      "name": "MOT_RAMP_S",
+      "group": "MOT",
+      "type": "float",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "default": 1,
+      "desc_vi": "Thời gian tăng tốc khi bật động cơ",
+      "desc_en": "Motor spin-up duration",
+      "reboot_required": false
+    },
+    {
+      "name": "EST_GYRO_NOISE",
+      "group": "EST",
+      "type": "float",
+      "unit": "rad/s",
+      "min": 1e-06,
+      "max": 100,
+      "default": 0.002,
+      "desc_vi": "Độ lệch chuẩn nhiễu con quay",
+      "desc_en": "Measurement noise standard deviation for gyroscope",
+      "reboot_required": true
+    },
+    {
+      "name": "EST_ACCEL_NOISE",
+      "group": "EST",
+      "type": "float",
+      "unit": "m/s²",
+      "min": 1e-06,
+      "max": 100,
+      "default": 0.03,
+      "desc_vi": "Độ lệch chuẩn nhiễu gia tốc kế",
+      "desc_en": "Measurement noise standard deviation for accelerometer",
+      "reboot_required": true
+    },
+    {
+      "name": "EST_GPS_NOISE",
+      "group": "EST",
+      "type": "float",
+      "unit": "m",
+      "min": 1e-06,
+      "max": 100,
+      "default": 1.2,
+      "desc_vi": "Độ lệch chuẩn nhiễu vị trí GPS",
+      "desc_en": "Measurement noise standard deviation for GPS position",
+      "reboot_required": true
+    },
+    {
+      "name": "EST_BARO_NOISE",
+      "group": "EST",
+      "type": "float",
+      "unit": "m",
+      "min": 1e-06,
+      "max": 100,
+      "default": 0.3,
+      "desc_vi": "Độ lệch chuẩn nhiễu độ cao khí áp",
+      "desc_en": "Measurement noise standard deviation for barometric altitude",
+      "reboot_required": true
+    },
+    {
+      "name": "EST_MAG_NOISE",
+      "group": "EST",
+      "type": "float",
+      "unit": "µT",
+      "min": 1e-06,
+      "max": 100,
+      "default": 0.2,
+      "desc_vi": "Độ lệch chuẩn nhiễu từ kế",
+      "desc_en": "Measurement noise standard deviation for magnetometer",
+      "reboot_required": true
+    },
+    {
+      "name": "EST_GPS_WEIGHT",
+      "group": "EST",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "desc_vi": "Trọng số hiệu chỉnh từ GPS",
+      "desc_en": "Correction weight for GPS",
+      "reboot_required": false
+    },
+    {
+      "name": "EST_BARO_WEIGHT",
+      "group": "EST",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "desc_vi": "Trọng số hiệu chỉnh từ khí áp kế",
+      "desc_en": "Correction weight for barometer",
+      "reboot_required": false
+    },
+    {
+      "name": "EST_MAG_WEIGHT",
+      "group": "EST",
+      "type": "float",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "desc_vi": "Trọng số hiệu chỉnh từ từ kế",
+      "desc_en": "Correction weight for magnetometer",
+      "reboot_required": false
+    },
+    {
+      "name": "LINK_ATT_HZ",
+      "group": "LINK",
+      "type": "int",
+      "unit": "Hz",
+      "min": 0,
+      "max": 400,
+      "default": 20,
+      "desc_vi": "Tần số truyền dữ liệu tư thế",
+      "desc_en": "Telemetry rate for attitude",
+      "reboot_required": false
+    },
+    {
+      "name": "LINK_POS_HZ",
+      "group": "LINK",
+      "type": "int",
+      "unit": "Hz",
+      "min": 0,
+      "max": 400,
+      "default": 10,
+      "desc_vi": "Tần số truyền dữ liệu vị trí",
+      "desc_en": "Telemetry rate for position",
+      "reboot_required": false
+    },
+    {
+      "name": "LINK_BAT_HZ",
+      "group": "LINK",
+      "type": "int",
+      "unit": "Hz",
+      "min": 0,
+      "max": 400,
+      "default": 2,
+      "desc_vi": "Tần số truyền dữ liệu pin",
+      "desc_en": "Telemetry rate for battery",
+      "reboot_required": false
+    },
+    {
+      "name": "LINK_HEALTH_HZ",
+      "group": "LINK",
+      "type": "int",
+      "unit": "Hz",
+      "min": 0,
+      "max": 400,
+      "default": 1,
+      "desc_vi": "Tần số truyền dữ liệu tình trạng hệ thống",
+      "desc_en": "Telemetry rate for system health",
+      "reboot_required": false
+    },
+    {
+      "name": "LINK_IMU_HZ",
+      "group": "LINK",
+      "type": "int",
+      "unit": "Hz",
+      "min": 0,
+      "max": 400,
+      "default": 50,
+      "desc_vi": "Tần số truyền dữ liệu IMU",
+      "desc_en": "Telemetry rate for IMU",
+      "reboot_required": false
+    },
+    {
+      "name": "LINK_MOT_HZ",
+      "group": "LINK",
+      "type": "int",
+      "unit": "Hz",
+      "min": 0,
+      "max": 400,
+      "default": 10,
+      "desc_vi": "Tần số truyền dữ liệu động cơ",
+      "desc_en": "Telemetry rate for motor state",
+      "reboot_required": false
+    }
+  ],
+  "constraints": [
+    {
+      "id": "BAT_THR_ORDER",
+      "op": "lt_chain",
+      "params": [
+        "BAT_EMERGENCY_PCT",
+        "BAT_CRITICAL_PCT",
+        "BAT_LOW_PCT"
+      ],
+      "severity": "error",
+      "msg_vi": "Ngưỡng pin phải tăng từ khẩn cấp đến nguy cấp rồi thấp.",
+      "msg_en": "Battery thresholds must increase from emergency to critical to low."
+    },
+    {
+      "id": "BAT_CELL_COUNT",
+      "op": "eq_ctx",
+      "params": [
+        "BAT_CELLS"
+      ],
+      "severity": "error",
+      "msg_vi": "Số cell phải khớp với máy bay.",
+      "msg_en": "Cell count must match the vehicle.",
+      "ctx": "vehicle.battery.cells"
+    },
+    {
+      "id": "BAT_FULL_CHEM",
+      "op": "eq_ctx",
+      "params": [
+        "BAT_FULL_V"
+      ],
+      "severity": "error",
+      "msg_vi": "Điện áp cell khi đầy phải phù hợp loại pin.",
+      "msg_en": "Full cell voltage must match battery chemistry.",
+      "ctx": "vehicle.battery.chemistry",
+      "chemistry_field": "full_v"
+    },
+    {
+      "id": "BAT_EMPTY_CHEM",
+      "op": "eq_ctx",
+      "params": [
+        "BAT_EMPTY_V"
+      ],
+      "severity": "error",
+      "msg_vi": "Điện áp cell khi cạn phải phù hợp loại pin.",
+      "msg_en": "Empty cell voltage must match battery chemistry.",
+      "ctx": "vehicle.battery.chemistry",
+      "chemistry_field": "empty_v"
+    },
+    {
+      "id": "RTL_CLEARANCE",
+      "op": "ge_ctx",
+      "params": [
+        "RTL_ALT_M",
+        "RTL_MARGIN_M"
+      ],
+      "severity": "error",
+      "msg_vi": "Độ cao quay về phải vượt vật cản ít nhất bằng khoảng an toàn.",
+      "msg_en": "Return altitude must clear the highest obstacle by the configured margin.",
+      "ctx": "site.max_obstacle_m",
+      "offset": "RTL_MARGIN_M"
+    },
+    {
+      "id": "RTL_CEILING",
+      "op": "le_ctx",
+      "params": [
+        "RTL_ALT_M",
+        "GF_CEILING_ENABLE"
+      ],
+      "severity": "error",
+      "msg_vi": "Độ cao quay về phải thấp hơn trần bay ít nhất 5 m.",
+      "msg_en": "Return altitude must stay at least 5 m below the ceiling.",
+      "ctx": "site.ceiling_m",
+      "offset": -5,
+      "when": "GF_CEILING_ENABLE"
+    },
+    {
+      "id": "GF_SITE_RADIUS",
+      "op": "le_ctx",
+      "params": [
+        "GF_RADIUS_M"
+      ],
+      "severity": "error",
+      "msg_vi": "Hàng rào phải nằm trong khu bay.",
+      "msg_en": "Fence radius must fit within the site.",
+      "ctx": "site.radius_m"
+    },
+    {
+      "id": "NAV_CRUISE_LIMIT",
+      "op": "le",
+      "params": [
+        "NAV_CRUISE_MPS",
+        "NAV_MAX_HSPEED_MPS"
+      ],
+      "severity": "error",
+      "msg_vi": "Tốc độ hành trình vượt giới hạn ngang.",
+      "msg_en": "Cruise speed exceeds the horizontal limit."
+    },
+    {
+      "id": "NAV_HSPEED_LIMIT",
+      "op": "le_ctx",
+      "params": [
+        "NAV_MAX_HSPEED_MPS"
+      ],
+      "severity": "error",
+      "msg_vi": "Tốc độ ngang vượt giới hạn máy bay.",
+      "msg_en": "Horizontal speed exceeds the vehicle limit.",
+      "ctx": "vehicle.limits.max_hspeed_mps"
+    },
+    {
+      "id": "NAV_CLIMB_LIMIT",
+      "op": "le_ctx",
+      "params": [
+        "NAV_CLIMB_MPS"
+      ],
+      "severity": "error",
+      "msg_vi": "Tốc độ leo vượt giới hạn máy bay.",
+      "msg_en": "Climb speed exceeds the vehicle limit.",
+      "ctx": "vehicle.limits.max_climb_mps"
+    },
+    {
+      "id": "NAV_DESCENT_LIMIT",
+      "op": "le_ctx",
+      "params": [
+        "NAV_DESCENT_MPS"
+      ],
+      "severity": "error",
+      "msg_vi": "Tốc độ hạ vượt giới hạn máy bay.",
+      "msg_en": "Descent speed exceeds the vehicle limit.",
+      "ctx": "vehicle.limits.max_descent_mps"
+    },
+    {
+      "id": "NAV_TILT_LIMIT",
+      "op": "le_ctx",
+      "params": [
+        "NAV_TILT_DEG"
+      ],
+      "severity": "error",
+      "msg_vi": "Góc nghiêng vượt giới hạn máy bay.",
+      "msg_en": "Tilt exceeds the vehicle limit.",
+      "ctx": "vehicle.limits.max_tilt_deg"
+    },
+    {
+      "id": "MOT_SPIN_ORDER",
+      "op": "lt_chain",
+      "params": [
+        "MOT_SPIN_MIN",
+        "MOT_SPIN_ARM",
+        "MOT_SPIN_MAX"
+      ],
+      "severity": "error",
+      "msg_vi": "Lệnh khi bật phải nằm giữa mức tối thiểu và tối đa.",
+      "msg_en": "Armed idle must lie strictly between minimum and maximum spin."
+    },
+    {
+      "id": "FS_LINK_REQUIRED",
+      "op": "in_set",
+      "params": [
+        "FS_LINK_ACTION"
+      ],
+      "severity": "error",
+      "msg_vi": "Mất liên lạc phải có hành động bay (giữ vị trí, quay về hoặc hạ cánh), không chỉ cảnh báo",
+      "msg_en": "Link loss requires a flight action (HOLD, RTL or LAND), not just a warning.",
+      "allowed": [
+        "HOLD",
+        "RTL",
+        "LAND"
+      ]
+    },
+    {
+      "id": "FS_BAT_REQUIRED",
+      "op": "in_set",
+      "params": [
+        "FS_BAT_ACTION"
+      ],
+      "severity": "error",
+      "msg_vi": "Pin nguy cấp phải quay về hoặc hạ cánh",
+      "msg_en": "Critical battery requires RTL or LAND.",
+      "allowed": [
+        "RTL",
+        "LAND"
+      ]
+    },
+    {
+      "id": "GF_RESPONSE",
+      "op": "implies",
+      "params": [
+        "GF_ENABLE",
+        "GF_ACTION"
+      ],
+      "severity": "error",
+      "msg_vi": "Khi bật hàng rào phải giữ vị trí, quay về hoặc hạ cánh.",
+      "msg_en": "Enabled fencing requires hold, return or landing.",
+      "equals": true,
+      "allowed": [
+        "HOLD",
+        "RTL",
+        "LAND"
+      ]
+    },
+    {
+      "id": "NAV_TAKEOFF_CEILING",
+      "op": "lt_chain",
+      "params": [
+        "NAV_TAKEOFF_ALT_M"
+      ],
+      "severity": "error",
+      "msg_vi": "Độ cao cất cánh phải dưới trần bay.",
+      "msg_en": "Takeoff altitude must be below the ceiling.",
+      "ctx": "site.ceiling_m",
+      "lower": 0
+    },
+    {
+      "id": "NAV_ACCEPT_RANGE",
+      "op": "lt_chain",
+      "params": [
+        "NAV_ACCEPT_RADIUS_M",
+        "GF_RADIUS_M"
+      ],
+      "severity": "error",
+      "msg_vi": "Bán kính chấp nhận phải dương và nhỏ hơn bán kính hàng rào.",
+      "msg_en": "Acceptance radius must be positive and smaller than the fence radius.",
+      "lower": 0
+    },
+    {
+      "id": "RTL_SPEED_LIMIT",
+      "op": "ge",
+      "params": [
+        "NAV_MAX_HSPEED_MPS",
+        "RTL_SPEED_MPS"
+      ],
+      "severity": "error",
+      "msg_vi": "Tốc độ quay về vượt giới hạn ngang.",
+      "msg_en": "Return speed exceeds the horizontal limit."
+    }
+  ]
+}

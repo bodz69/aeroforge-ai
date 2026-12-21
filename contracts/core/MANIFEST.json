@@ -1,0 +1,20 @@
+{
+  "files": {
+    "AVS.v1.schema.json": {
+      "size": 4935,
+      "sha256": "1c9c0da5fcc42934f920230fcbd28e5e33efe5584aaf223c0ab306e1b1e889b9"
+    },
+    "params.v1.json": {
+      "size": 40845,
+      "sha256": "05535ed98a6d6c3c8d52ca7c104c7bdc2bb794553acd5866c2ecfb5bed64f440"
+    },
+    "vehicles/hexa_x_8kg.json": {
+      "size": 801,
+      "sha256": "d97a2f1af149d350ec2ce654c4d35eace6cadc0d31c868529e503b94f3c6b3a4"
+    },
+    "vehicles/quad_x_2kg.json": {
+      "size": 800,
+      "sha256": "5b044477cec733741653b8220bbc7edde382fea0ce2ed14ce2b8eb573335be53"
+    }
+  }
+}
