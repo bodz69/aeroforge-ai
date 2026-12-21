@@ -23,8 +23,9 @@ def main() -> int:
         ])
 
     # Keep caches out of the candidate worktree.
-    # Bound Ruff worker stacks on many-core hosts under the sandbox address-space cap.
-    env = dict(os.environ, RAYON_NUM_THREADS="1", RUFF_NO_CACHE="true", MYPY_CACHE_DIR=os.devnull)
+    # Bound allocator arenas and Ruff workers on many-core hosts under the sandbox address-space cap.
+    env = dict(os.environ, MALLOC_ARENA_MAX="1", RAYON_NUM_THREADS="1",
+               RUFF_NO_CACHE="true", MYPY_CACHE_DIR=os.devnull)
     failed = False
     for command in commands:
         try:
