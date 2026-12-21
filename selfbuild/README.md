@@ -12,3 +12,27 @@ Rules:
 - The AI's patch is merged only if the acceptance test passes in the sandbox and the lead review finds no defect.
 - Every attempt is recorded in the ledger, failures included. If the AI fails, the work order is split into smaller ones. External agents never write the implementation silently; any code not written by AeroForge's AI is labelled in the ledger.
 - K0 (parameter registry) and K1 (sim6 simulator) were written by codex under lead review, before this rule. They are the exam environment, and are labelled as such.
+
+## Running exams with lint
+
+Use `--lint` with every work order, listing all Python files the AI may edit.
+Pass one or more standalone exam scripts after `--test`. With no lint files, the
+original single-exam command still works. Each exam runs in isolated Python.
+The wrapper runs all exams, Ruff and strict mypy even if an earlier check fails.
+
+On wisdom1, from the server clone with the usual Ollama and bwrap settings:
+
+```bash
+base=$HOME/aeroforge-srv/selfbuild
+py=$HOME/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu
+export AEROFORGE_SANDBOX_RO_PATHS="$py:$base/toolsvenv"
+PYTHONPATH=src "$base/../venv/bin/python" selfbuild/run_wo.py \
+    --wo selfbuild/K2/WO14-lint-debt.md --python "$py/bin/python3.12" --data-dir "$base/data" \
+    --test tests/unit/test_core_fc_invert.py tests/unit/test_core_fc_attitude_p.py \
+    --lint src/aeroforge/core/fc/linalg.py src/aeroforge/core/fc/attitude_p.py
+```
+
+The default tools directory is `toolsvenv/bin` beside the data directory.
+For a different venv, bind it read-only and pass its absolute `--tools-bin` path.
+Create it with the bound Python's `-m venv` and install the Ruff and mypy versions
+pinned in pyproject.toml. The interpreter symlink must resolve inside bwrap.
