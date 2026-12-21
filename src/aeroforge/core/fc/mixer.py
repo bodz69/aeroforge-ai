@@ -1,7 +1,9 @@
 # mixer
 from typing import Any
+import math
 
 import aeroforge.core.fc.geometry as geometry
+from aeroforge.core.fc.linalg import invert
 
 
 def rotor_column(x: float, y: float, sign: int, kt: float, kq: float) -> tuple[float, float, float, float]:
@@ -72,4 +74,60 @@ def allocation_matrix(vehicle: dict[str, Any]) -> list[list[float]]:
         matrix[3][i] = yaw_coeff
         
     return matrix
-  
+
+
+def allocate(vehicle: dict[str, Any], thrust: float, tx: float, ty: float, tz: float) -> list[float]:
+    """
+    Allocate rotor speeds squared to satisfy the requested wrench.
+
+    Args:
+        vehicle: A dictionary describing the vehicle (frame, motor specs, etc.).
+        thrust: The desired total thrust in Newtons.
+        tx: The desired roll moment (torque) in N*m.
+        ty: The desired pitch moment (torque) in N*m.
+        tz: The desired yaw moment (torque) in N*m.
+
+    Returns:
+        A list of n values, where each value is the squared speed of a rotor,
+        clamped to the range [0, s_max] where s_max = (max_rpm * 2pi/60)^2.
+    """
+    # Step 1: Build the allocation matrix M
+    m = allocation_matrix(vehicle)
+    n = len(m[0])  # Number of rotors
+    
+    # The wrench w = [thrust, tx, ty, tz]
+    w = [thrust, tx, ty, tz]
+    
+    # Step 2: Compute G = M * M^T (4x4 matrix)
+    # G[i][j] = sum_k M[i][k] * M[j][k]
+    g_matrix = [[0.0] * 4 for _ in range(4)]
+    for k in range(n):
+        for i in range(4):
+            for j in range(4):
+                g_matrix[i][j] += m[i][k] * m[j][k]
+    
+    # Step 3: Compute y = invert(G) * w
+    # y is a list of 4 numbers.
+    # We need to solve the linear system G * y = w, but using our invert function.
+    g_inverse = invert(g_matrix)
+    y = [sum(g_inverse[i][k] * w[k] for k in range(4)) for i in range(4)]
+    
+    # Step 5: Compute s_i = sum_r M[r][i] * y[r] (this is equivalent to the transpose product)
+    # s_i represents the squared speed for rotor i.
+    s = []
+    for i in range(n):
+        val = sum(m[r][i] * y[r] for r in range(4))
+        s.append(val)
+    
+    # Step 6: Clip every s_i to [0, s_max]
+    s_max = (vehicle['motor']['max_rpm'] * 2 * math.pi / 60) ** 2
+    return [clip(s_val, 0, s_max) for s_val in s]
+
+
+def clip(value: float, min_val: float, max_val: float) -> float:
+    """Clip a value to a given range."""
+    if value < min_val:
+        return min_val
+    if value > max_val:
+        return max_val
+    return value

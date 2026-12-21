@@ -16,3 +16,4 @@
 | 2026-12-22 | WO1c | 1 | PASS | APPROVE | rejected | no | Local exam and mypy passed but zero matrix raised ZeroDivisionError. Ruff F401 twice. Added regression for WO1c1. |
 | 2026-12-22 | WO1c1 | 1 | FAIL | REJECT | confirmed | no | Interleaved zeros before appending identity, returning zero for a 1×1 inverse. |
 | 2026-12-22 | WO1c1 | 2 | PASS | APPROVE | accepted | yes | Strengthened exam and Ruff passed. Accepted strict mypy debt (5 errors from row reused as index). |
+| 2026-12-22 | WO1d | 1 | PASS | APPROVE | accepted | yes | Mixer round trips, bounds, regressions, Ruff and strict mypy passed. Includes extra clip helper. |
