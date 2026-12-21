@@ -137,3 +137,41 @@ finally:
             with self.assertRaises(RuntimeError):
                 execute()
         self.assertEqual((self.tree / "file").read_text(), "updated\n")
+
+
+def test_custom_bwrap_and_extra_ro_paths_are_validated(tmp_path, monkeypatch):
+    import pytest
+
+    from aeroforge.infrastructure.sandbox import bwrap as sandbox
+
+    monkeypatch.setenv("AEROFORGE_BWRAP", "relative/bwrap")
+    with pytest.raises(PermissionError):
+        sandbox._bwrap()
+    monkeypatch.delenv("AEROFORGE_BWRAP")
+    for bad in ("relative/dir", "/", str(tmp_path / "missing"), "/tmp", f"{tmp_path}/../x"):
+        monkeypatch.setenv("AEROFORGE_SANDBOX_RO_PATHS", bad)
+        with pytest.raises(ValueError):
+            sandbox._extra_ro_paths()
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    monkeypatch.setenv("AEROFORGE_SANDBOX_RO_PATHS", f"{runtime}:")
+    assert sandbox._extra_ro_paths() == (str(runtime.resolve()),)
+
+
+def test_extra_ro_path_is_visible_and_read_only(tmp_path, monkeypatch):
+    import pytest
+
+    from aeroforge.infrastructure.sandbox import bwrap as sandbox
+
+    if not sandbox.bwrap_usable():
+        pytest.skip("bubblewrap namespaces unavailable")
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    (runtime / "marker").write_text("ok")
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setenv("AEROFORGE_SANDBOX_RO_PATHS", str(runtime))
+    shown = sandbox.run(["/bin/cat", str(runtime / "marker")], work, 5, 128, 2, 1024)
+    assert shown.returncode == 0 and shown.output.strip() == "ok"
+    written = sandbox.run(["/bin/sh", "-c", f"echo x > {runtime}/marker"], work, 5, 128, 2, 1024)
+    assert written.returncode != 0 and (runtime / "marker").read_text() == "ok"

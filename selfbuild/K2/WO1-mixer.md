@@ -1,4 +1,4 @@
-# WO1 — Motor mixer (allocation) for the AeroForge flight core
+# WO1 — Motor mixer (SUPERSEDED: too large for the 9.7B model, split into WO1a–WO1d; its test is the WO1d exam)
 
 Create the new file `src/aeroforge/core/fc/mixer.py` (and an empty `src/aeroforge/core/fc/__init__.py` if it does not
 exist). Python 3.12, standard library only, full type hints. Do not edit any other file.

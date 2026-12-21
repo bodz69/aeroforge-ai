@@ -11,12 +11,35 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-_BWRAP = "/usr/bin/bwrap"
-_SYSTEMD_RUN = "/usr/bin/systemd-run"
+_DEFAULT_BWRAP = "/usr/bin/bwrap"
 _SYSTEMD_RUN = "/usr/bin/systemd-run"
 _SYSTEM_PATHS = ("/usr", "/lib", "/lib64", "/bin", "/etc/alternatives")
 _NPROC = 128
 _FILE_BYTES = 16 * 1024 * 1024
+
+
+def _bwrap() -> str:
+    """AEROFORGE_BWRAP selects a newer user-built Bubblewrap (hosts whose packaged one predates 0.8)."""
+    path = os.environ.get("AEROFORGE_BWRAP", _DEFAULT_BWRAP)
+    if not os.path.isabs(path) or not os.access(path, os.X_OK):
+        raise PermissionError(f"Bubblewrap is not an absolute executable path: {path}")
+    return path
+
+
+def _extra_ro_paths() -> tuple[str, ...]:
+    """AEROFORGE_SANDBOX_RO_PATHS: colon-separated absolute directories bound read-only at the same path,
+    e.g. a user-installed Python runtime. Never the root, a parent of the worktree mount, or a relative path."""
+    paths = []
+    for raw in os.environ.get("AEROFORGE_SANDBOX_RO_PATHS", "").split(":"):
+        if not raw:
+            continue
+        path = Path(raw)
+        if not path.is_absolute() or ".." in path.parts or path == Path("/") or not path.is_dir():
+            raise ValueError(f"Invalid sandbox read-only path: {raw}")
+        if path.resolve() in (Path("/"), Path("/proc"), Path("/dev"), Path("/tmp")):
+            raise ValueError(f"Forbidden sandbox read-only path: {raw}")
+        paths.append(str(path.resolve()))
+    return tuple(paths)
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,7 +122,7 @@ def run(
     command = [
         _SYSTEMD_RUN, "--user", "--scope", "--quiet", "--collect",
         "-p", f"TasksMax={_NPROC}", "-p", f"MemoryMax={mem_mb}M", "-p", "MemorySwapMax=0", "--",
-        _BWRAP, "--unshare-all", "--unshare-user", "--disable-userns", "--die-with-parent",
+        _bwrap(), "--unshare-all", "--unshare-user", "--disable-userns", "--die-with-parent",
         "--uid", "65534", "--gid", "65534", "--cap-drop", "ALL",
         "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
     ]
@@ -109,9 +132,11 @@ def run(
     command.extend((
         "--ro-bind" if readonly else "--bind", str(worktree), "/work",
         "--size", str(_FILE_BYTES), "--tmpfs", "/tmp",
-        "--proc", "/proc", "--dev", "/dev", "--remount-ro", "/", "--chdir", "/work",
-        "--", *argv,
+        "--proc", "/proc", "--dev", "/dev",
     ))
+    for path in _extra_ro_paths():  # after the /tmp tmpfs so it cannot hide them
+        command.extend(("--ro-bind", path, path))
+    command.extend(("--remount-ro", "/", "--chdir", "/work", "--", *argv))
     with tempfile.TemporaryFile() as input_file:
         input_file.write(stdin)
         input_file.seek(0)
