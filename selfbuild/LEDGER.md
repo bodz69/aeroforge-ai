@@ -119,3 +119,4 @@
 | 2026-12-22 | WO16c2 | 1 | FAIL | REJECT | confirmed | no | Copied the exam into flight.py instead of defining Flight. |
 | 2026-12-22 | WO15f | 2 | FAIL | REJECT | confirmed | no | Missing Reading import and used gyro instead of inertia. |
 | 2026-12-22 | WO16c2 | 2 | FAIL | REJECT | confirmed | no | Imported after executable statements and unpacked a pair into three names. |
+| 2026-12-22 | WO15f | 3 | FAIL | REJECT | confirmed | no | Sensor slices not typed as fixed triples. Split sensor decoding WO15f1 from cascade calls WO15f2. |
