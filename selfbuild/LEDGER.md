@@ -107,3 +107,5 @@
 | 2026-12-22 | WO15b22 | 3 | FAIL | REJECT | confirmed | no | Invented *_module imports. Split barometer integration from horizontal and inertial calls. |
 | 2026-12-22 | WO15c2 | 2 | FAIL | REJECT | confirmed | no | Passed a variable-length tuple to hover_force. |
 | 2026-12-22 | WO15c2 | 3 | FAIL | REJECT | confirmed | no | Annotated a variable-length tuple without fixing its construction. WO15c2t isolates fixed-size tuple construction. |
+| 2026-12-22 | WO16c | 1 | FAIL | REJECT | confirmed | no | Invalid tuple indexing and unused type ignores. |
+| 2026-12-22 | WO15b221 | 1 | PASS | APPROVE | accepted | yes | Initial altitude sign, missed samples and baro corrections verified. Local exam and lint passed. |
