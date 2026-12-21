@@ -130,3 +130,6 @@
 | 2026-12-22 | WO15f1t | 2 | FAIL | REJECT | confirmed | no | Filtered out inertial readings with fix=None and repeated the type errors. |
 | 2026-12-22 | WO15f1t | 3 | FAIL | REJECT | confirmed | no | Invalid syntax and hard-coded fallback readings. Split vector extraction WO15f11 from frame handling WO15f12. |
 | 2026-12-22 | WO15f11 | 1 | PASS | APPROVE | accepted | yes | Fixed-length sensor tuple extraction. Local exam and lint passed. |
+| 2026-12-22 | WO15f12 | 1 | FAIL | REJECT | confirmed | no | Unmatched closing brace. |
+| 2026-12-22 | WO15f12 | 2 | FAIL | REJECT | confirmed | no | Made required gyro and accelerometer optional. |
+| 2026-12-22 | WO15f12 | 3 | FAIL | REJECT | confirmed | no | Assigned variable-length tuples to fixed optional triples. WO15f12i distinguishes mandatory inputs from optional aids. |
