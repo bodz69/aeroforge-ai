@@ -81,3 +81,7 @@
 | 2026-12-22 | WO15d | 2 | FAIL | REJECT | confirmed | no | Exam and Ruff passed but assigned a tuple to list-valued ri. |
 | 2026-12-22 | WO16a2 | 3 | FAIL | REJECT | confirmed | no | Returned mode without waypoint index. Split arrival conditions WO16a21 from progress WO16a22. |
 | 2026-12-22 | WO15d | 3 | PASS | APPROVE | accepted | yes | Existing attitude and rate loops wired on all axes, history and list integrals correct. Local exam and lint passed. |
+| 2026-12-22 | WO15b21 | 1 | FAIL | REJECT | confirmed | no | Skipped both horizontal predictions entirely when GPS was absent. |
+| 2026-12-22 | WO16a21 | 1 | FAIL | REJECT | confirmed | no | Unterminated docstring. |
+| 2026-12-22 | WO15b21 | 2 | PASS | REJECT | withheld | no | Reviewer cited previous GPS outage failure although current tests and lint passed. |
+| 2026-12-22 | WO16a21 | 2 | FAIL | REJECT | confirmed | no | Used east instead of down to test height. |
