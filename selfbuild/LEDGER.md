@@ -9,3 +9,5 @@
 | 2026-12-22 | WO1b | 1 | FAIL | REJECT | confirmed | no | Added vehicle JSON files and omitted mixer.py. |
 | 2026-12-22 | WO1b | 2 | FAIL | REJECT | confirmed | no | Omitted arm length in rotor_positions and built one row per rotor. |
 | 2026-12-22 | WO1b | 3 | FAIL | REJECT | confirmed shape failure | no | Fixed arm length despite stale reviewer finding. Still n×4. Split into WO1b1 and WO1b2. |
+| 2026-12-22 | WO1b1 | 1 | FAIL | REJECT | confirmed | no | Imported nonexistent fc.aircraft.Aircraft. |
+| 2026-12-22 | WO1b1 | 2 | PASS | APPROVE | accepted | yes | Correct coefficients. Exam, Ruff and strict mypy passed. Docstring units and spin description queued for WO1b2. |
