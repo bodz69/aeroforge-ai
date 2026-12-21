@@ -23,7 +23,8 @@ def main() -> int:
         ])
 
     # Keep caches out of the candidate worktree.
-    env = dict(os.environ, RUFF_NO_CACHE="true", MYPY_CACHE_DIR=os.devnull)
+    # Bound Ruff worker stacks on many-core hosts under the sandbox address-space cap.
+    env = dict(os.environ, RAYON_NUM_THREADS="1", RUFF_NO_CACHE="true", MYPY_CACHE_DIR=os.devnull)
     failed = False
     for command in commands:
         try:

@@ -44,3 +44,6 @@
 | 2026-12-22 | WO14-lint-debt | 1 | FAIL | REJECT | confirmed | no | Changed the column loop, left attitude_p untouched and appended invalid punctuation to linalg.py. Both linters reported the syntax error. |
 | 2026-12-22 | WO14-lint-debt | 2 | FAIL | REJECT | confirmed | no | Both exams and Ruff passed. Left all five linalg errors and deleted the attitude demo entry point. Reviewer also cited stale syntax feedback. |
 | 2026-12-22 | WO14-lint-debt | 3 | FAIL | REJECT | confirmed | no | Fixed the ignore and extraction loop but left three pivot-search type errors. Split into WO14a and WO14b. |
+| 2026-12-22 | WO14a-linalg | 1 | FAIL | REJECT | confirmed | no | Indexed a list with a string and left pivot_row undefined. |
+| 2026-12-22 | WO14a-linalg | 2 | FAIL | REJECT | confirmed | no | Only added a final newline. All five mypy errors remained. Reviewer repeated stale runtime findings. |
+| 2026-12-22 | WO14a-linalg | 3 | FAIL | REJECT | withheld | no | Exam and mypy passed. Ruff failed allocating memory. Limited worker threads and narrowed scope to the list loops for WO14a1. |
