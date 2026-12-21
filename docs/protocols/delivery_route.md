@@ -136,6 +136,14 @@ B0 is correct on `single_drop` (8/8) and `two_drops` (8/8). On every task in `he
 - The pooled totals equal the CPU run by coincidence: no output is identical and 16/144 strict verdicts differ, in both
   directions.
 
+### 2026-12-21: Learning window closed; no lesson promoted (H2 not supported)
+
+- The window closed by the deadline at 2026-12-21T13:30:48+07:00 (addendum D2). The early-close condition was not met.
+- `delivery_route` in the window: 39 learning episodes, 6 lesson candidates, 6 rejected by the A/B gate (target gain
+  < 0.20 on dev), 0 validated.
+- The frozen lesson file `research/L20261221-lessons/delivery_route.txt` is empty. As pre-registered, B2 = B1 by
+  definition and no B2 run was made. This is a null learning result, not a missing value.
+
 ## Deviations (append only)
 
 - **D1 (2026-12-15).** During development, the coding agent ran a generator smoke test that printed B0 results on

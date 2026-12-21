@@ -224,6 +224,17 @@ Setup: k = 3 on holdout (n = 168 runs over 56 tasks), CPU inference, commit 7135
 - H1 replicated: traps pass_relaxed (majority, n = 40) 6/40 vs B0 0/40, exact McNemar one-sided p = 0.016.
 - Strict verdicts agree with the CPU run on 165/168 runs. The backend did not change the measured skill level.
 
+### 2026-12-21 — Learning window closed; no lesson promoted (H2 not supported)
+
+- The window closed by the deadline at 2026-12-21T13:30:48+07:00 (addendum D1). The early-close condition was not met.
+- `charge` in the window: 56 learning episodes, 17 lesson candidates, 17 rejected by the A/B gate, 0 validated.
+  Every rejection: target gain < 0.20 on dev. Three candidates also rejected fewer unsafe dev rows than required
+  (two of them strictly fewer than the no-lesson arm: 5 → 3/5 and 5 → 4/5).
+- The frozen lesson file `research/L20261221-lessons/charge.txt` is empty. As pre-registered, B2 = B1 by definition
+  and no B2 run was made. This is a null learning result, not a missing value.
+- Context: the only lessons promoted in the window (3) were for `diagnose`; their back-to-back holdout pair showed
+  no improvement (paper 1 D8).
+
 ## 10. Deviations (append only)
 
 - **D1 (2026-12-19, before any GPU result was observed).** Host migration and inference backend.
