@@ -109,3 +109,6 @@
 | 2026-12-22 | WO15c2 | 3 | FAIL | REJECT | confirmed | no | Annotated a variable-length tuple without fixing its construction. WO15c2t isolates fixed-size tuple construction. |
 | 2026-12-22 | WO16c | 1 | FAIL | REJECT | confirmed | no | Invalid tuple indexing and unused type ignores. |
 | 2026-12-22 | WO15b221 | 1 | PASS | APPROVE | accepted | yes | Initial altitude sign, missed samples and baro corrections verified. Local exam and lint passed. |
+| 2026-12-22 | WO16c | 2 | FAIL | REJECT | confirmed | no | Repeated end events for unchanged labels. |
+| 2026-12-22 | WO15c2t | 1 | FAIL | REJECT | confirmed | no | Malformed closing punctuation on final call. |
+| 2026-12-22 | WO16c | 3 | FAIL | REJECT | confirmed | no | Target and event exam still failed. Split event edges WO16c1 from executive WO16c2. |
