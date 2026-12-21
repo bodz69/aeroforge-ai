@@ -71,3 +71,5 @@
 | 2026-12-22 | WO15b1r | 2 | PASS | APPROVE | accepted | yes | Uses updated quaternion and correct gravity sign. Isolated exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO15e | 2 | FAIL | APPROVE | confirmed | no | Unused typing.List (F401) despite reviewer approval. |
 | 2026-12-22 | WO16a1g | 2 | PASS | APPROVE | accepted | yes | Common permission check for every mode change. Expanded exam and local lint passed. |
+| 2026-12-22 | WO15b2 | 1 | FAIL | REJECT | confirmed | no | Indexed optional GPS, lost east fix and tried to unpack two pairs into eight scalars. |
+| 2026-12-22 | WO15e | 3 | PASS | APPROVE | accepted | yes | Full precision normalization via allocate. Both vehicle exams and local lint passed. |
