@@ -13,6 +13,7 @@ Environment: AEROFORGE_OLLAMA_URL, AEROFORGE_BWRAP, AEROFORGE_SANDBOX_RO_PATHS a
 import argparse
 import datetime as dt
 import json
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -41,7 +42,9 @@ def _with_feedback(markdown: str, feedback: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--wo", required=True, type=Path)
-    parser.add_argument("--test", required=True, type=Path)
+    parser.add_argument("--test", required=True, nargs="+")
+    parser.add_argument("--lint", nargs="+", metavar="FILE")
+    parser.add_argument("--tools-bin", type=Path, help="Defaults to toolsvenv/bin beside the data directory")
     parser.add_argument("--python", required=True)
     parser.add_argument("--data-dir", required=True, type=Path)
     parser.add_argument("--rounds", type=int, default=3)
@@ -52,7 +55,14 @@ def main() -> int:
     data = args.data_dir.resolve()
     data.mkdir(parents=True, exist_ok=True)
     original = (repo / args.wo).read_text()
-    test_cmd = f"{args.python} -I {args.test}"
+    command = [args.python, "-I"]
+    if args.lint or len(args.test) > 1:
+        command.append("selfbuild/exam.py")
+    command.extend(args.test)
+    if args.lint:
+        tools = args.tools_bin or data.parent / "toolsvenv" / "bin"
+        command.extend(["--tools-bin", str(tools.resolve()), "--lint", *args.lint])
+    test_cmd = shlex.join(command)
     feedback = ""
     for round_no in range(1, args.rounds + 1):
         requirement = data / f"{args.wo.stem}.round{round_no}.md"
