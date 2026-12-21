@@ -58,3 +58,9 @@
 | 2026-12-22 | WO16a | 3 | FAIL | REJECT | confirmed | no | Unmatched closing brace prevented import. Split into WO16a1 for the checked mode decision and WO16a2 for waypoint and sensor conditions. |
 | 2026-12-22 | WO15c | 1 | FAIL | REJECT | confirmed | no | Invented position_p keywords and tuple return. Sent requested speed to hover_force and nested the thrust_setpoint pair. |
 | 2026-12-22 | WO16b | 1 | FAIL | REJECT | confirmed | no | Correct phase labels but imported nonexistent Vec, Quat and Sensors. |
+| 2026-12-22 | WO15c | 2 | not run | — | no patch | no | coder_primary timeout. |
+| 2026-12-22 | WO16b | 2 | FAIL | REJECT | confirmed | no | Indexed past the last point in HOLD. |
+| 2026-12-22 | WO15c | 3 | not run | — | no patch | no | coder_primary timeout. Split into WO15c1 and WO15c2. |
+| 2026-12-22 | WO16b | 3 | PASS | APPROVE | accepted | yes | Correct labels and last target. Recovered from hash-checked CAS after disconnect. Isolated exam and lint passed. |
+| 2026-12-22 | WO15b1 | 1 | FAIL | REJECT | confirmed | no | Unused math import (F401). |
+| 2026-12-22 | WO15b1 | 2 | PASS | REJECT | withheld | no | Reviewer relied on stale F401 feedback. Resume as WO15b1r for round 3 after disconnect. |
