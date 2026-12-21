@@ -85,8 +85,8 @@ def test_per_skill_curriculum_cold_weakest_and_explore(tmp_path):
 
     with closing(connect(tmp_path / "state.sqlite3")) as db:
         migrate(db)
-        for skill in names:
-            for i in range(5):
+        for i in range(5):
+            for skill in names:
                 ep_id = f"{skill}-{i}"
                 passed = skill != "diagnose"
                 store.insert_episode(
