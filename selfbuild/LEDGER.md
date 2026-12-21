@@ -28,3 +28,4 @@
 | 2026-12-22 | WO8 | 2 | FAIL | REJECT | confirmed | no | Syntax fixed. Missing half factor in quaternion update, wrong z signs and normalized cross product. |
 | 2026-12-22 | WO8 | 3 | FAIL | REJECT | confirmed | no | Still doubled gyro step and reversed z cross terms. Split into WO8a and WO8b. |
 | 2026-12-22 | WO8a | 1 | PASS | APPROVE | accepted | yes | Correct tilt correction. Exam, Ruff and strict mypy passed. |
+| 2026-12-22 | WO8b | 1 | PASS | APPROVE | accepted | yes | Passed original convergence and propagation exam, Ruff and strict mypy. |
