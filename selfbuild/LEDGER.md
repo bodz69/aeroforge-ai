@@ -30,3 +30,4 @@
 | 2026-12-22 | WO8a | 1 | PASS | APPROVE | accepted | yes | Correct tilt correction. Exam, Ruff and strict mypy passed. |
 | 2026-12-22 | WO8b | 1 | PASS | APPROVE | accepted | yes | Passed original convergence and propagation exam, Ruff and strict mypy. |
 | 2026-12-22 | WO9 | 1 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. |
+| 2026-12-22 | WO10 | 1 | PASS | APPROVE | accepted | yes | Exam and strict mypy passed. Accepted unused math import (F401) and redundant sanity check. |
