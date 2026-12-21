@@ -1,0 +1,153 @@
+Accel Bias (%d-%d): [%.6f, %.6f, %.6f] var: [%.1e, %.1e, %.1e]
+Accel %u clipping, not safe to fly!
+Arming denied: calibrating
+Arming denied: Resolve system health failures first
+Arming denied: throttle not in safe position
+Battery %i disconnected
+Battery %i missing
+Battery unhealthy
+Compass %d rotation unverified, check CAL_MAG%d_ROT
+Compass needs calibration - Land now!
+Compass %u rotation unverified, check CAL_MAG%u_ROT
+Critical battery
+Emergency battery level
+ESC failure: Not all ESCs are armed. Land now!
+ESC telemetry missing
+Failsafe activated
+Failsafe activated: entering Hold for %i seconds
+Failsafe: blind descent
+Failsafe: blind land
+Failsafe: stop and wait
+Frame type %i not supported
+Geofence: alt min: %.4f, alt_max: %.4f
+Geofence: approaching or outside geofence
+Geofence data invalid (code %d), RTL will fly directly
+Geofence: exceeding maximum altitude above Home
+Geofence: exceeding maximum distance to Home
+Geofence imported
+Geofence: import error
+Geofence invalid, doesn't contain current vehicle position
+Geofence invalid, doesn't contain Home position
+Geofence: point: %d, lat %.5lf: lon: %.5lf
+Geofence: polygons: %i inclusion, %i exclusion, %i vertices; circles: %i inclusion, %i exclusion
+Geofence requires valid home position
+Geofence RTL requires valid home
+Geofence update failed! state: %u
+Geofence violation: approaching or outside geofence
+Geofence violation: exceeding maximum altitude above Home
+Geofence violation: exceeding maximum distance to Home
+Geofence violation for waypoint %zu
+GPS fix too low
+GPS Horizontal Position Drift too high
+GPS Horizontal Position Error too high
+GPS Horizontal Speed Drift too high
+GPS jamming detected
+GPS PDOP too high
+GPS signal jammed
+GPS signal spoofed
+GPS Speed Accuracy too low
+GPS Vertical Position Drift too high
+GPS Vertical Position Error too high
+GPS Vertical Speed Drift too high
+Gyro Bias (%d-%d): [%.6f, %.6f, %.6f] var: [%.1e, %.1e, %.1e]
+Gyro %u clipping, not safe to fly!
+High ESC temperature. Reduce throttle!
+Home position not set
+Home position required
+Low battery
+Manual control lost: switching to Hold
+Mission cannot be completed
+Mission rejected: Add Landing item or remove Takeoff.
+Mission rejected: Add Takeoff item or remove Landing.
+Mission rejected: dataman read failed at item %zu (dm_id=%u)
+Mission rejected: invalid land start.
+Mission rejected: item %i: unsupported cmd: %d
+Mission rejected: Landing waypoint/pattern required.
+Mission rejected: land start item before RTL item not possible.
+Mission rejected: Mission contains VTOL items but vehicle is not a VTOL
+Mission rejected: more than one land start.
+Mission rejected: No home pos, WP %d uses rel alt
+Mission rejected: starts with landing
+Mission rejected: starts with land waypoint.
+Mission rejected: Takeoff altitude below home altitude!
+Mission rejected: takeoff not first waypoint item
+Mission rejected: Takeoff or Landing item missing.
+Mission rejected: Takeoff waypoint required.
+Mission rejected: the approach waypoint must be above the landing point.
+Mission rejected: the landing glide slope is steeper than the vehicle setting of %d.%d degrees.
+Mission rejected: the landing point must be outside the orbit radius.
+Mission rejected: unsupported landing approach entrance waypoint type. Only ORBIT_TO_ALT or WAYPOINT allowed.
+Mission start denied! No valid mission
+No manual control input
+Preflight Fail: Accel Sensor %u missing
+Preflight Fail: Accel %u inconsistent - check cal
+Preflight Fail: Accel %u uncalibrated
+Preflight Fail: Airspeed invalid
+Preflight Fail: Airspeed selector module down
+Preflight Fail: Airspeed too high
+Preflight Fail: Altitude failure
+Preflight Fail: Attitude failure (pitch)
+Preflight Fail: Attitude failure (roll)
+Preflight Fail: Avionics Power high: %6.2f Volt
+Preflight Fail: Avionics Power low: %6.2f Volt
+Preflight Fail: barometer %u missing
+Preflight Fail: Battery unhealthy
+Preflight Fail: Compasses %d
+Preflight Fail: Compass Sensor %u missing
+Preflight Fail: Compass %u fault
+Preflight Fail: Compass %u uncalibrated
+Preflight Fail: CPU load too high: %3.1f%%
+Preflight Fail: Distance Sensor %u missing
+Preflight Fail: ekf2 missing data
+Preflight Fail: ESC telemetry missing
+Preflight Fail: Flight termination active
+Preflight Fail: Flying with USB is not safe
+Preflight Fail: Found %i compass (required: %d)
+Preflight Fail: Geofence RTL requires valid home
+Preflight Fail: Global position estimate required
+Preflight Fail: Gyro Sensor %u missing
+Preflight Fail: Gyro %u inconsistent - check cal
+Preflight Fail: Gyro %u uncalibrated
+Preflight Fail: heading estimate invalid
+Preflight Fail: height estimate not stable
+Preflight Fail: High Accelerometer Bias
+Preflight Fail: High Gyro Bias
+Preflight Fail: Home position required
+Preflight Fail: horizontal position unstable
+Preflight Fail: horizontal velocity unstable
+Preflight Fail: Imbalanced propeller detected
+Preflight Fail: Kill switch engaged
+Preflight Fail: Landing gear switch set in UP position
+Preflight Fail: Missing FMU SD Card
+Preflight Fail: no barometer enabled
+Preflight Fail: No connection to the GCS
+Preflight Fail: No CPU and RAM load information
+Preflight Fail: no heading reference
+Preflight Fail: no valid barometer data
+Preflight Fail: No valid data from Accel %u
+Preflight Fail: No valid data from Baro %u
+Preflight Fail: No valid data from Compass %u
+Preflight Fail: No valid data from Gyro %u
+Preflight Fail: No valid distance sensor %u data
+Preflight Fail: Open Drone ID system missing
+Preflight Fail: Open Drone ID system not ready
+Preflight Fail: Parachute system missing
+Preflight Fail: Parachute system not ready
+Preflight Fail: Power module not connected
+Preflight Fail: Power redundancy not met: %d of %d
+Preflight Fail: Press safety button first
+Preflight Fail: RAM usage too high: %3.1f%%
+Preflight Fail: RC ERROR: RC%d_MAX > %u
+Preflight Fail: RC ERROR: RC%d_MIN < %u
+Preflight Fail: RC ERROR: RC%d_TRIM > MAX (%d/%d)
+Preflight Fail: RC ERROR: RC%d_TRIM < MIN (%d/%d)
+Preflight Fail: RTL switch engaged
+Preflight Fail: system power unavailable
+Preflight Fail: Traffic avoidance system missing
+Preflight Fail: triggered by external system
+Preflight Fail: UAVCAN firmware update in progress
+Preflight Fail: Vehicle is in safety configuration
+Preflight Fail: Vehicle is in transition state
+Preflight Fail: Vehicle is not in multicopter mode
+Preflight Fail: vertical velocity unstable
+Preflight Fail: VTOL fixed-wing system failure detected
