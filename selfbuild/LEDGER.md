@@ -86,3 +86,4 @@
 | 2026-12-22 | WO15b21 | 2 | PASS | REJECT | withheld | no | Reviewer cited previous GPS outage failure although current tests and lint passed. |
 | 2026-12-22 | WO16a21 | 2 | FAIL | REJECT | confirmed | no | Used east instead of down to test height. |
 | 2026-12-22 | WO15b21 | 3 | FAIL | REJECT | confirmed | no | Again gated prediction on a fix. WO15b21p focuses on the missing prediction in this single function. |
+| 2026-12-22 | WO16a21 | 3 | PASS | APPROVE | accepted | yes | Correct down coordinate and full 3D distance, including boundaries. Local exam and lint passed. |
