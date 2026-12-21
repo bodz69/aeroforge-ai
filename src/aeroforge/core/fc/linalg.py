@@ -24,14 +24,14 @@ def invert(matrix: list[list[float]]) -> list[list[float]]:
         raise ValueError("singular matrix")
     
     # Check for all-zero matrix or empty rows
-    min_len = min(len(row) for row in matrix)
+    min_len = min(len(mat_row) for mat_row in matrix)
     if min_len != n:
         raise ValueError("non-square matrix")
     
     # Calculate scale (max absolute value)
     scale = 0.0
-    for row in matrix:
-        for val in row:
+    for mat_row in matrix:
+        for val in mat_row:
             abs_val = abs(val)
             if abs_val > scale:
                 scale = abs_val
@@ -42,8 +42,8 @@ def invert(matrix: list[list[float]]) -> list[list[float]]:
     
     # Create augmented matrix [A | I]
     aug: list[list[float]] = []
-    for i, row in enumerate(matrix):
-        new_row = row.copy()  # Don't modify original
+    for i, mat_row in enumerate(matrix):
+        new_row = mat_row.copy()  # Don't modify original
         # Add identity part (avoid modifying input list)
         id_part = [1.0 if i == j else 0.0 for j in range(n)]
         augmented_row = new_row + id_part
