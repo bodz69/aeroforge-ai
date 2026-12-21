@@ -10,5 +10,9 @@ It returns clipped squared rotor speeds in (rad/s)², in rotor order.
 3. Return every square root divided by this cap, in order, with full precision.
 Example 2500 squared speed and cap 100 rad/s gives 0.5.
 
+Keep the module short. No demo, comments, docstrings or explanations in the file.
+Existing fully qualified symbols (import each directly from its module):
+- aeroforge.core.fc.mixer.allocate
+
 ## Acceptance
 - tests/selfbuild/test_wo15e.py, Ruff and strict mypy pass.

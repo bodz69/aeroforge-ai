@@ -13,5 +13,7 @@ Return a pair of NED target and active verifier step name. home is (0,0,-altitud
 - Otherwise target (0,0,0) with no label.
 Example MISSION at index 1 uses the second waypoint and label waypoint_2. Do not mutate inputs.
 
+Keep the module short. No demo, comments, docstrings or explanations in the file.
+
 ## Acceptance
 - tests/selfbuild/test_wo16b.py, Ruff and strict mypy pass.

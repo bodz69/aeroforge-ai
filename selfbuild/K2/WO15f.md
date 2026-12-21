@@ -17,5 +17,13 @@ Call estimate with self.state, gyro, accel, GPS, baro, dt to obtain NED accelera
 5. Return motors with vehicle, thrust and torques. Keep the same state across calls.
 Example level at rest before first baro gives equal hover commands, even for a nonzero target.
 
+Keep the module short. No demo, comments, docstrings or explanations in the file.
+Existing fully qualified symbols (import each directly from its module):
+- aeroforge.core.fc.memory.Memory
+- aeroforge.core.fc.estimate.estimate
+- aeroforge.core.fc.outer.outer
+- aeroforge.core.fc.inner.inner
+- aeroforge.core.fc.motors.motors
+
 ## Acceptance
 - tests/selfbuild/test_wo15f.py, Ruff and strict mypy pass.

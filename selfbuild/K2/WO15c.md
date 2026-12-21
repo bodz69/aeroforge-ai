@@ -14,5 +14,13 @@ kp 1.3, ki 0.25, kd 0.03, limit 1.2. Save second output back in s.vi[i]. Collect
 and GRAVITY from aeroforge.core.vehicle. Return thrust_setpoint from thrust applied to this force.
 Example initialized at rest, target 20 m north gives speed 3, integral 0.075 at dt=0.1 and demand 3.975 north.
 
+Keep the module short. No demo, comments, docstrings or explanations in the file.
+Existing fully qualified symbols (import each directly from its module):
+- aeroforge.core.fc.memory.Memory
+- aeroforge.core.fc.position.position_p
+- aeroforge.core.fc.velocity.velocity_pid
+- aeroforge.core.fc.hover.hover_force
+- aeroforge.core.fc.thrust.thrust_setpoint
+
 ## Acceptance
 - tests/selfbuild/test_wo15c.py, Ruff and strict mypy pass.

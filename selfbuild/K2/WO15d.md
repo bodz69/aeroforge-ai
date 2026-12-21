@@ -13,5 +13,12 @@ save second results into s.ri[i]. After all three axes set s.previous to gyro.
 4. Return the three torques in a fixed length tuple. Example zero attitude error and gyro with
 nonzero initial integrals within bounds returns these integrals as torques.
 
+Keep the module short. No demo, comments, docstrings or explanations in the file.
+Existing fully qualified symbols (import each directly from its module):
+- aeroforge.core.fc.memory.Memory
+- aeroforge.core.fc.attitude.attitude_error
+- aeroforge.core.fc.attitude_p.attitude_p
+- aeroforge.core.fc.rate.rate_pid
+
 ## Acceptance
 - tests/selfbuild/test_wo15d.py, Ruff and strict mypy pass.

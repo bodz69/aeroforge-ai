@@ -17,5 +17,11 @@ Reset timer to zero otherwise. Landed means timer >= 0.5 seconds.
 was not None, then (new label, "start") if new label is not None. No repeats.
 Example entering MISSION from TAKEOFF emits [("takeoff","end"),("waypoint_1","start")].
 
+Keep the module short. No demo, comments, docstrings or explanations in the file.
+Existing fully qualified symbols (import each directly from its module):
+- aeroforge.core.fc.modes.can_transition
+- aeroforge.core.fc.phase.phase
+- aeroforge.core.fc.progress.progress
+
 ## Acceptance
 - tests/selfbuild/test_wo16c.py, Ruff and strict mypy pass.

@@ -49,3 +49,5 @@
 | 2026-12-22 | WO14a-linalg | 3 | FAIL | REJECT | withheld | no | Exam and mypy passed. Ruff failed allocating memory. Limited worker threads and narrowed scope to the list loops for WO14a1. |
 | 2026-12-22 | WO14a1-rows | 1 | PASS | APPROVE | accepted | yes | Local exam, Ruff and strict mypy passed. Rename only, including the equivalent comprehension variable at line 27 outside the requested range. |
 | 2026-12-22 | WO14b-attitude | 1 | PASS | APPROVE | accepted | yes | Only removed the unused ignore. Demo output byte-identical. Local exam, Ruff and strict mypy passed. |
+| 2026-12-22 | WO15a | 1 | PASS | APPROVE | accepted | yes | Independent mutable vectors and per-controller state. Local isolated exam, Ruff and strict mypy passed. |
+| 2026-12-22 | WO15b | 1 | not run | — | no patch | no | First output hit 4096 tokens and failed structured validation. Repair timed out. |
