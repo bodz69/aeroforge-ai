@@ -115,3 +115,7 @@
 | 2026-12-22 | WO15c2t | 2 | PASS | APPROVE | accepted | yes | Correct axes and single fixed tuple for hover_force. Original exam and local lint passed. |
 | 2026-12-22 | WO15b222 | 1 | PASS | APPROVE | accepted | yes | Correct inertial, GPS and baro integration. Original estimator exam and local lint passed. |
 | 2026-12-22 | WO16c1 | 1 | PASS | APPROVE | accepted | yes | End before start with no repeated edges. Isolated exam and lint passed. |
+| 2026-12-22 | WO15f | 1 | FAIL | REJECT | confirmed | no | Annotated vehicle values and sensors as object. |
+| 2026-12-22 | WO16c2 | 1 | FAIL | REJECT | confirmed | no | Copied the exam into flight.py instead of defining Flight. |
+| 2026-12-22 | WO15f | 2 | FAIL | REJECT | confirmed | no | Missing Reading import and used gyro instead of inertia. |
+| 2026-12-22 | WO16c2 | 2 | FAIL | REJECT | confirmed | no | Imported after executable statements and unpacked a pair into three names. |
