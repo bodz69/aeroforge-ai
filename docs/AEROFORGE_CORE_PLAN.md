@@ -1,6 +1,6 @@
 # Kế hoạch lõi riêng AeroForge Core (không phụ thuộc PX4)
 
-Ngày 2026-12-22. Trạng thái: bản kế hoạch chờ chủ dự án chốt các câu hỏi ở mục 8.
+Ngày 2026-12-22. Trạng thái: **đã chốt** (mục 8).
 
 ## 1. Mục tiêu
 
@@ -15,13 +15,15 @@ AeroForge có lõi bay riêng. Lõi gồm năm phần:
 Tất cả đều do AeroForge định nghĩa và sở hữu. AI học trên chính lõi này, và căn cứ chấm điểm là đặc tả của AeroForge chứ
 không phải của hãng khác.
 
-PX4 không bị bỏ. Nó lùi xuống làm hai việc:
+**Quyết định của chủ dự án (2026-12-22): bỏ hẳn PX4** cho lõi mới. Không có adapter xuất ra PX4/ArduPilot và
+không đối chứng với PX4. Lõi phải tự đứng được.
 
-1. **Bộ chuyển đổi (adapter) tùy chọn:** xuất cấu hình AeroForge ra tham số PX4/ArduPilot cho ai cần.
-2. **Thước đo đối chứng:** cùng một nhiệm vụ chạy trên lõi riêng và trên PX4 SITL, so kết quả để chứng minh lõi riêng
-   đúng. Đây cũng là đóng góp nghiên cứu cho bài báo 3.
-
-Lõi phải chạy được khi không có PX4. PX4 chỉ còn là một lựa chọn.
+- Runner PX4 cũ chỉ còn vì bằng chứng của bài báo 1 và 2 được tạo bằng nó. Không xóa nó. Nó được cho nghỉ hưu
+  (RETIRED) khi lõi riêng thay thế được nhiệm vụ Takeoff → Navigate → RTL → Land (mốc K4).
+- Độ tin cậy của mô phỏng riêng được chứng minh bằng ba cách thay cho PX4:
+  1. Nghiệm giải tích (hover, rơi tự do, cân bằng lực đẩy, chu kỳ dao động).
+  2. Định luật bảo toàn (năng lượng pin ↔ công cơ học).
+  3. Đối chiếu với twin đã hiệu chuẩn sẵn có. Twin này là dữ liệu lịch sử của AeroForge, không phải phụ thuộc chạy.
 
 ## 2. Hiện trạng: cái gì đã là của riêng, cái gì còn mượn
 
@@ -52,8 +54,7 @@ Vậy phần cần xây là: lõi bay, bộ tham số riêng và mô phỏng v�
      │                   ▲
      └── HAL (lớp phần cứng trừu tượng) ──┘   ← sim6 hôm nay; phần cứng thật chỉ khi chủ dự án quyết định
      │
-     ├── Giao thức AeroLink (riêng, có phiên bản) ── tùy chọn cầu nối MAVLink
-     └── Adapter xuất ra PX4 / ArduPilot (tùy chọn), PX4 SITL làm đối chứng
+     └── Giao thức AeroLink (riêng, có phiên bản) ── cầu nối MAVLink tùy chọn
 ```
 
 ### 3.1 Đặc tả máy bay (AVS) và bộ tham số riêng (AFP)
@@ -128,7 +129,7 @@ Mọi kỹ năng chấm điểm theo AFP/AVS và theo hành vi thật của `cor
 
 | Kỹ năng | Căn cứ chấm | Ghi chú |
 |---|---|---|
-| `fc_params` → `af_params` | quy tắc ràng buộc AFP; sau đó bay thử trong `sim6` với failsafe kích hoạt | phiên bản PX4 chuyển thành bài tập adapter |
+| `fc_params` → `af_params` | quy tắc ràng buộc AFP; sau đó bay thử trong `sim6` với failsafe kích hoạt | bản PX4 đã lưu trữ, không dùng |
 | `param_audit` | bộ kiểm tra ràng buộc AFP | |
 | `prearm` | danh mục thông báo riêng của core | |
 | `pid_tune` (mới) | đáp ứng bước trong `sim6`: độ vọt lố, thời gian xác lập, dao động | lần đầu AI học thứ có vật lý thật |
@@ -139,38 +140,38 @@ Mọi kỹ năng chấm điểm theo AFP/AVS và theo hành vi thật của `cor
 
 | Mốc | Nội dung | Nghiệm thu (bắt buộc có bằng chứng) |
 |---|---|---|
-| **K0** | AVS + AFP v1 (khoảng 80–120 tham số cốt lõi), bộ kiểm tra ràng buộc, adapter xuất ra PX4 | schema + test; mọi tham số có mô tả song ngữ; ánh xạ PX4 được kiểm tra trên metadata PX4 đã khóa |
+| **K0** | AVS + AFP v1 (khoảng 80–120 tham số cốt lõi), bộ kiểm tra ràng buộc | schema + test; mọi tham số có mô tả song ngữ, đơn vị, khoảng hợp lệ; ràng buộc giữa tham số kiểm tra được bằng máy |
 | **K1** | `sim6` + mô hình pin sụt áp + cảm biến + tiêm lỗi | hover ổn định với lực đẩy cân bằng giải tích; năng lượng khớp twin hiện tại trong ±10% ở chặng thẳng; tất định theo seed |
 | **K2** | `core` v1: estimator, điều khiển, mixer, cất cánh/bay/hạ cánh | nhiệm vụ Takeoff→Navigate→RTL→Land đạt PASS của **verifier độc lập hiện có** trong `sim6`, 20/20 seed, có gió |
 | **K3** | Failsafe + kiểm tra trước khi cất cánh + danh mục thông báo riêng | mỗi failsafe có kịch bản tiêm lỗi; verifier xác nhận hành động đúng; test tính chất (property test) cho bảng chuyển trạng thái |
-| **K4** | Đối chứng với PX4 SITL | cùng 30 nhiệm vụ: so quỹ đạo, thời gian, năng lượng, hành vi failsafe; công bố cả chỗ lệch |
+| **K4** | AeroLink v1 + cầu MAVLink tùy chọn; runner riêng thay runner PX4 trong pipeline (đề xuất → kiểm duyệt → bay mô phỏng → verifier) | pipeline end-to-end chạy hoàn toàn không có PX4; verifier độc lập cho PASS đúng như hợp đồng; runner PX4 chuyển RETIRED |
 | **K5** | Chuyển các kỹ năng U8 sang AFP/core; thêm `pid_tune`, `log_diag`, `failsafe_design` | mỗi kỹ năng qua cổng kiểm định 7 điểm, khóa bộ đề, có mức xuất phát GPU |
 | **K6** | Configurator riêng trên web (mô phỏng) | chủ dự án thao tác được: xem, sửa, áp dụng tham số có duyệt, thử failsafe |
 | **K7** (tùy chọn) | Lõi trên phần cứng thật: chạy chung vòng phần cứng–mô phỏng (HIL) trước, rồi mới bay | **chỉ khi chủ dự án quyết định**; cần quy trình an toàn bay thật riêng |
 
-Ưu tiên: K0 → K1 → K2 là xương sống. K3–K5 mở rộng. K4 và K5 cho ra bài báo 3: "lõi bay mở do AeroForge sở hữu, có
-AI học cấu hình và chẩn đoán, đối chứng với PX4".
+Ưu tiên: K0 → K1 → K2 là xương sống. K3–K5 mở rộng. K5 cho ra bài báo 3: "lõi bay do AeroForge sở hữu, có AI học cấu hình, tinh chỉnh và chẩn đoán, chấm
+điểm bằng mô phỏng vật lý riêng".
 
 ## 6. Ảnh hưởng tới việc đang làm (U8)
 
-- K1 (sửa cách chia lượt luyện tập) độc lập với PX4, nên giữ nguyên.
-- `fc_params`, `param_audit` và `prearm` bản PX4 (U8) được giữ làm **lớp adapter PX4** và đối chứng. Khi K0 xong,
-  chúng được chuyển sang AFP như ở mục 4.
-- Dữ liệu `contracts/px4/` vẫn có ích: kiểm tra ánh xạ AFP → PX4 và làm đối chứng ở K4.
+- Phần sửa cách chia lượt luyện tập (K1 của U8) độc lập với PX4, nên đã giữ, kiểm thử và commit (6a6b32b).
+- Hai kỹ năng PX4 đã làm dở là `fc_params` và `param_audit`. Chúng đã được lưu trữ ở
+  `~/aeroforge-ops/archive/u8-px4-skills-2026-12-22.tar.gz` và gỡ khỏi repo.
+- Dữ liệu `contracts/px4/` đã gỡ. Lịch sử của nó vẫn còn trong git, commit 2bb2a7e.
+- Ý tưởng của ba kỹ năng được làm lại trên AFP và core ở mốc K5.
 
 ## 7. Rủi ro
 
 - **Lõi bay là phần mềm an toàn cao.** Bản Python chỉ dùng trong mô phỏng. Không có đường đi ra phần cứng nếu chưa có
   quyết định K7.
-- **Độ tin cậy của `sim6` phải được kiểm chứng:** đối chứng với PX4/Gazebo ở K4 và với twin đã hiệu chuẩn ở K1. Nếu
-  không, AI sẽ học trên một thế giới sai.
+- **Độ tin cậy của `sim6` phải được kiểm chứng** bằng nghiệm giải tích, định luật bảo toàn và twin đã hiệu chuẩn (ở K1),
+  vì không còn đối chứng PX4. Nếu không, AI sẽ học trên một thế giới sai.
 - **Khối lượng lớn**, nên chia nhỏ theo mốc. Mỗi mốc có test và nghiệm thu riêng. Codex viết, Claude kiểm.
 - **Tốc độ Python:** mô phỏng 400 Hz bằng Python thuần đủ cho nhiệm vụ vài phút. Nếu chậm thì tối ưu hoặc viết phần lõi
   bằng C/Rust sau.
 
-## 8. Câu hỏi cần chủ dự án chốt
+## 8. Quyết định đã chốt (2026-12-22)
 
-1. **Đích cuối cùng:** chỉ lõi trong mô phỏng cộng AI (K0–K6), hay có ý định đưa lên bo mạch thật (K7, ví dụ dòng
-   STM32H7)?
-2. **Có giữ khả năng xuất sang PX4/ArduPilot** (adapter) để người dùng PX4 vẫn dùng được không?
-3. **Giao thức:** AeroLink riêng kèm cầu MAVLink tùy chọn, hay bỏ hẳn MAVLink?
+1. Đích cuối: làm lõi trong mô phỏng cùng AI trước (K0–K6). Phần cứng (K7) chỉ làm khi có quyết định riêng.
+2. Bỏ hẳn PX4: không adapter, không đối chứng PX4.
+3. Giao thức: AeroLink riêng kèm cầu MAVLink tùy chọn.

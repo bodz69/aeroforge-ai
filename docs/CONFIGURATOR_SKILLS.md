@@ -1,6 +1,6 @@
 # Configurator skills: flight-controller setup, audit and pre-arm troubleshooting (phase U8)
 
-Status: design contract, 2026-12-22. It extends `docs/OPEN_SKILLS_AND_DELIVERY_TWIN.md` (open registry, §2–§4).
+Status: **SUPERSEDED 2026-12-22** by docs/AEROFORGE_CORE_PLAN.md (owner decision: no PX4 dependency; skills are rebuilt on the AeroForge parameter registry at milestone K5). Kept as design history. It extends `docs/OPEN_SKILLS_AND_DELIVERY_TWIN.md` (open registry, §2–§4).
 
 ## 1. Goal
 
