@@ -93,3 +93,7 @@
 | 2026-12-22 | WO15c1 | 2 | FAIL | REJECT | confirmed | no | Did not persist updated integral. |
 | 2026-12-22 | WO15c1 | 3 | PASS | APPROVE | rejected | no | Returned zero before initialization instead of regulating to zero speed. WO15c1v adds a moving startup exam. |
 | 2026-12-22 | WO15b21p | 3 | PASS | REJECT | withheld | no | Checks passed but reviewer again cited previous feedback. WO15b21x replaces the two-axis exam with one-axis calls and checks axis isolation. |
+| 2026-12-22 | WO16a22 | 1 | FAIL | REJECT | confirmed | no | Imported advance_waypoint but never called it. |
+| 2026-12-22 | WO15c1v | 1 | FAIL | REJECT | confirmed | no | Unmatched closing brace on velocity call. |
+| 2026-12-22 | WO16a22 | 2 | FAIL | REJECT | confirmed | no | Replaced the index with a boolean outside MISSION. |
+| 2026-12-22 | WO15c1v | 2 | FAIL | REJECT | confirmed | no | Computed startup acceleration but dropped the integral. |
