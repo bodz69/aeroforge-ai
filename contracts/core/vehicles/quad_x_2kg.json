@@ -12,7 +12,8 @@
   "motor": {
     "kv": 650,
     "tau_s": 0.045,
-    "max_rpm": 11000
+    "max_rpm": 11000,
+    "efficiency": 0.8
   },
   "prop": {
     "diameter_in": 12,
@@ -43,5 +44,9 @@
     "max_hspeed_mps": 16,
     "max_climb_mps": 5,
     "max_descent_mps": 3
+  },
+  "aero": {
+    "cd_lin": 0.15,
+    "cd_quad": 0.03
   }
 }

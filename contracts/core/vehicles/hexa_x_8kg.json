@@ -12,7 +12,8 @@
   "motor": {
     "kv": 440,
     "tau_s": 0.08,
-    "max_rpm": 7000
+    "max_rpm": 7000,
+    "efficiency": 0.8
   },
   "prop": {
     "diameter_in": 18,
@@ -43,5 +44,9 @@
     "max_hspeed_mps": 12,
     "max_climb_mps": 5,
     "max_descent_mps": 3
+  },
+  "aero": {
+    "cd_lin": 0.4,
+    "cd_quad": 0.1
   }
 }

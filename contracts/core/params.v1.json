@@ -4,12 +4,60 @@
     "lipo": {
       "nominal_v": 3.7,
       "empty_v": 3.5,
-      "full_v": 4.2
+      "full_v": 4.2,
+      "ocv_soc_v": [
+        [
+          0,
+          3.5
+        ],
+        [
+          0.1,
+          3.65
+        ],
+        [
+          0.5,
+          3.8
+        ],
+        [
+          0.9,
+          4.05
+        ],
+        [
+          1,
+          4.2
+        ]
+      ],
+      "note_en": "Modelling assumption only. Linear interpolation between [SoC fraction, open-circuit volts per cell] points.",
+      "note_vi": "Giả định mô hình. Nội suy tuyến tính giữa các điểm [tỷ lệ điện tích còn lại, điện áp hở mạch mỗi cell tính bằng V]."
     },
     "lion": {
       "nominal_v": 3.6,
       "empty_v": 3.0,
-      "full_v": 4.2
+      "full_v": 4.2,
+      "ocv_soc_v": [
+        [
+          0,
+          3
+        ],
+        [
+          0.1,
+          3.3
+        ],
+        [
+          0.5,
+          3.65
+        ],
+        [
+          0.9,
+          4
+        ],
+        [
+          1,
+          4.2
+        ]
+      ],
+      "note_en": "Modelling assumption only. Linear interpolation between [SoC fraction, open-circuit volts per cell] points.",
+      "note_vi": "Giả định mô hình. Nội suy tuyến tính giữa các điểm [tỷ lệ điện tích còn lại, điện áp hở mạch mỗi cell tính bằng V]."
     }
   },
   "params": [

@@ -85,6 +85,12 @@
         "max_rpm": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "efficiency": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "default": 0.8
         }
       }
     },
@@ -232,6 +238,26 @@
         "max_descent_mps": {
           "type": "number",
           "exclusiveMinimum": 0
+        }
+      }
+    },
+    "aero": {
+      "type": "object",
+      "required": [
+        "cd_lin",
+        "cd_quad"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cd_lin": {
+          "type": "number",
+          "minimum": 0,
+          "description": "N/(m/s) per body axis"
+        },
+        "cd_quad": {
+          "type": "number",
+          "minimum": 0,
+          "description": "N/(m/s)^2 per body axis"
         }
       }
     }

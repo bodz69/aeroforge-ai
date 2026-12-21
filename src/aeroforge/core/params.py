@@ -47,7 +47,12 @@ def _index() -> dict[str, Row]:
 
 
 def cell_voltages(chemistry: str) -> dict[str, float]:
-    return dict(_registry()["chemistry"][chemistry])
+    row = _registry()["chemistry"][chemistry]
+    return {k: row[k] for k in ("nominal_v", "empty_v", "full_v")}
+
+
+def ocv_curve(chemistry: str) -> tuple[tuple[float, float], ...]:
+    return tuple((s, v) for s, v in _registry()["chemistry"][chemistry]["ocv_soc_v"])
 
 
 def meta(name: str) -> Row:
