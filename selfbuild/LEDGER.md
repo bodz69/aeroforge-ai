@@ -123,3 +123,5 @@
 | 2026-12-22 | WO16c2 | 3 | FAIL | REJECT | confirmed | no | Ruff E402 from test setup ahead of imports. Split state and touchdown WO16c21 from the step WO16c22. |
 | 2026-12-22 | WO15f1 | 1 | FAIL | REJECT | confirmed | no | Inferred nested and variable length tuples for gyro and accel. |
 | 2026-12-22 | WO16c21 | 1 | PASS | APPROVE | accepted | yes | Checked arming and consecutive low-speed contact estimates. Isolated exam and lint passed. |
+| 2026-12-22 | WO15f1 | 2 | FAIL | REJECT | confirmed | no | Variable-length IMU tuples and returned a tuple instead of scalar baro. |
+| 2026-12-22 | WO16c22 | 1 | PASS | APPROVE | accepted | yes | Original executive exam including denied arming and landing resets passed. Local lint passed. |
