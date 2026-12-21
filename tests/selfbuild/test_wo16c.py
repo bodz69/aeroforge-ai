@@ -6,6 +6,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 
 def test_flight() -> None:
+    from unittest.mock import patch
+
     from aeroforge.core.fc.flight import Flight
 
     z = (0, 0, 0)
@@ -13,6 +15,13 @@ def test_flight() -> None:
     a, b = (25, 0, -8), (25, 25, -8)
     f = Flight([a, b], 8)
     assert f.mode == "DISARMED"
+    with patch.dict("aeroforge.core.fc.mode_table.TRANSITIONS", {"DISARMED": ()}):
+        try:
+            f.arm()
+        except ValueError:
+            assert f.mode == "DISARMED"
+        else:
+            raise AssertionError("arm denial ignored")
     f.arm()
     assert f.mode == "ARMED"
     try:
