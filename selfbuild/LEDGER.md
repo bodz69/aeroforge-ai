@@ -13,3 +13,4 @@
 | 2026-12-22 | WO1b1 | 2 | PASS | APPROVE | accepted | yes | Correct coefficients. Exam, Ruff and strict mypy passed. Docstring units and spin description queued for WO1b2. |
 | 2026-12-22 | WO1b2 | 1 | FAIL | REJECT | confirmed | no | Undefined N, deleted rotor_column, returned an empty list. |
 | 2026-12-22 | WO1b2 | 2 | PASS | APPROVE | accepted | yes | Correct 4×n matrix. Local exams, Ruff and strict mypy passed. Earlier docstring debt remains. |
+| 2026-12-22 | WO1c | 1 | PASS | APPROVE | rejected | no | Local exam and mypy passed but zero matrix raised ZeroDivisionError. Ruff F401 twice. Added regression for WO1c1. |

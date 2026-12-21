@@ -34,12 +34,14 @@ def test_inverse_and_singular() -> None:
     for i in range(4):
         for j in range(4):
             assert abs(prod[i][j] - (1.0 if i == j else 0.0)) < 1e-9, "relative pivot threshold required"
-    try:
-        invert([[1.0, 2.0], [2.0, 4.0]])
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("singular matrix must raise ValueError")
+    for singular in ([[0.0]], [[0.0, 0.0], [0.0, 0.0]], [[1.0, 2.0], [2.0, 4.0]], [[1e-13, 0.0], [0.0, 1e-26]]):
+        try:
+            invert(singular)
+        except ValueError as exc:
+            assert str(exc) == "singular matrix"
+        else:
+            raise AssertionError(f"singular matrix must raise ValueError: {singular}")
+    assert invert([[1.0, 0.0], [0.0, 1e-12]]) == [[1.0, 0.0], [0.0, 1e12]]
 
 
 if __name__ == "__main__":
