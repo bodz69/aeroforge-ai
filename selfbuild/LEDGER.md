@@ -121,3 +121,5 @@
 | 2026-12-22 | WO16c2 | 2 | FAIL | REJECT | confirmed | no | Imported after executable statements and unpacked a pair into three names. |
 | 2026-12-22 | WO15f | 3 | FAIL | REJECT | confirmed | no | Sensor slices not typed as fixed triples. Split sensor decoding WO15f1 from cascade calls WO15f2. |
 | 2026-12-22 | WO16c2 | 3 | FAIL | REJECT | confirmed | no | Ruff E402 from test setup ahead of imports. Split state and touchdown WO16c21 from the step WO16c22. |
+| 2026-12-22 | WO15f1 | 1 | FAIL | REJECT | confirmed | no | Inferred nested and variable length tuples for gyro and accel. |
+| 2026-12-22 | WO16c21 | 1 | PASS | APPROVE | accepted | yes | Checked arming and consecutive low-speed contact estimates. Isolated exam and lint passed. |
