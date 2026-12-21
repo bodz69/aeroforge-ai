@@ -20,5 +20,11 @@ Existing fully qualified symbols (import each directly from its module):
 - aeroforge.core.fc.attitude_p.attitude_p
 - aeroforge.core.fc.rate.rate_pid
 
+Use positional arguments only. Existing API types in argument order:
+attitude_error(Quat, Quat) -> Vec
+attitude_p(Vec, Vec) -> Vec
+rate_pid(float, float, float, float, float, float, float, float, float) -> tuple[float,float]
+Use explicit element indices for a fixed length return triple.
+
 ## Acceptance
 - tests/selfbuild/test_wo15d.py, Ruff and strict mypy pass.

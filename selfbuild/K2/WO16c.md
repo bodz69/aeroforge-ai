@@ -23,5 +23,10 @@ Existing fully qualified symbols (import each directly from its module):
 - aeroforge.core.fc.phase.phase
 - aeroforge.core.fc.progress.progress
 
+Use positional arguments only. Existing API types in argument order:
+phase(str, int, list[Vec], Vec) -> tuple[Vec, str | None]
+progress(str, int, list[Vec], Vec, Vec, bool) -> tuple[str, int]
+can_transition(str, str) -> bool
+
 ## Acceptance
 - tests/selfbuild/test_wo16c.py, Ruff and strict mypy pass.

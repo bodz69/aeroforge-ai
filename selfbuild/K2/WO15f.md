@@ -25,5 +25,11 @@ Existing fully qualified symbols (import each directly from its module):
 - aeroforge.core.fc.inner.inner
 - aeroforge.core.fc.motors.motors
 
+Use positional arguments only. Existing API types in argument order:
+estimate(Memory, Vec, Vec, tuple[float, ...] | None, float | None, float) -> Vec
+outer(Memory, Vec, Vec, float, float) -> tuple[Quat, float]
+inner(Memory, Quat, Vec, Vec, float) -> Vec
+motors(dict[str, Any], float, Vec) -> list[float]
+
 ## Acceptance
 - tests/selfbuild/test_wo15f.py, Ruff and strict mypy pass.

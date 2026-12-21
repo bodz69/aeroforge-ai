@@ -56,3 +56,4 @@
 | 2026-12-22 | WO16a | 2 | not run | — | no patch | no | Invalid structured output at token limit, then a repair timeout. |
 | 2026-12-22 | WO15b | 3 | FAIL | REJECT | confirmed | no | Still replaced complementary with a non-unit quaternion update and ignored GPS/baro corrections. Four F841 findings. Split into WO15b1 and WO15b2. |
 | 2026-12-22 | WO16a | 3 | FAIL | REJECT | confirmed | no | Unmatched closing brace prevented import. Split into WO16a1 for the checked mode decision and WO16a2 for waypoint and sensor conditions. |
+| 2026-12-22 | WO15c | 1 | FAIL | REJECT | confirmed | no | Invented position_p keywords and tuple return. Sent requested speed to hover_force and nested the thrust_setpoint pair. |

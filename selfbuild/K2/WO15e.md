@@ -14,5 +14,8 @@ Keep the module short. No demo, comments, docstrings or explanations in the file
 Existing fully qualified symbols (import each directly from its module):
 - aeroforge.core.fc.mixer.allocate
 
+Use positional arguments only. Existing API types in argument order:
+allocate(dict[str, Any], float, float, float, float) -> list[float]
+
 ## Acceptance
 - tests/selfbuild/test_wo15e.py, Ruff and strict mypy pass.
