@@ -126,3 +126,6 @@
 | 2026-12-22 | WO15f1 | 2 | FAIL | REJECT | confirmed | no | Variable-length IMU tuples and returned a tuple instead of scalar baro. |
 | 2026-12-22 | WO16c22 | 1 | PASS | APPROVE | accepted | yes | Original executive exam including denied arming and landing resets passed. Local lint passed. |
 | 2026-12-22 | WO15f1 | 3 | FAIL | REJECT | confirmed | no | Baro fixed but IMU tuples still variable-length. WO15f1t focuses on fixed element selection. |
+| 2026-12-22 | WO15f1t | 1 | FAIL | REJECT | confirmed | no | Annotated raw sensor values without extracting the scalar and triples. |
+| 2026-12-22 | WO15f1t | 2 | FAIL | REJECT | confirmed | no | Filtered out inertial readings with fix=None and repeated the type errors. |
+| 2026-12-22 | WO15f1t | 3 | FAIL | REJECT | confirmed | no | Invalid syntax and hard-coded fallback readings. Split vector extraction WO15f11 from frame handling WO15f12. |
