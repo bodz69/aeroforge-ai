@@ -15,12 +15,13 @@ def test_transition() -> None:
     for a, b, c, d in product([False, True], repeat=4):
         for i, advance in enumerate([True, a, b, True, c, d, False]):
             assert transition(modes[i], a, b, c, d) == modes[i + int(advance)]
-    with patch.dict("aeroforge.core.fc.mode_table.TRANSITIONS", {"HOLD": ()}):
-        try:
-            transition("HOLD", False, False, False, False)
-        except ValueError:
-            return
-        raise AssertionError("transition denial ignored")
+    for source in modes[:-1]:
+        with patch.dict("aeroforge.core.fc.mode_table.TRANSITIONS", {source: ()}):
+            try:
+                transition(source, True, True, True, True)
+            except ValueError:
+                continue
+            raise AssertionError(f"transition denial ignored for {source}")
 
 
 if __name__ == "__main__":

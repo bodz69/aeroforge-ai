@@ -64,3 +64,4 @@
 | 2026-12-22 | WO16b | 3 | PASS | APPROVE | accepted | yes | Correct labels and last target. Recovered from hash-checked CAS after disconnect. Isolated exam and lint passed. |
 | 2026-12-22 | WO15b1 | 1 | FAIL | REJECT | confirmed | no | Unused math import (F401). |
 | 2026-12-22 | WO15b1 | 2 | PASS | REJECT | withheld | no | Reviewer relied on stale F401 feedback. Resume as WO15b1r for round 3 after disconnect. |
+| 2026-12-22 | WO16a1 | 1 | PASS | APPROVE | rejected | no | Only HOLD checked mode permissions. WO16a1g tests denial for all six edges. |
