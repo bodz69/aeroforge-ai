@@ -73,3 +73,6 @@
 | 2026-12-22 | WO16a1g | 2 | PASS | APPROVE | accepted | yes | Common permission check for every mode change. Expanded exam and local lint passed. |
 | 2026-12-22 | WO15b2 | 1 | FAIL | REJECT | confirmed | no | Indexed optional GPS, lost east fix and tried to unpack two pairs into eight scalars. |
 | 2026-12-22 | WO15e | 3 | PASS | APPROVE | accepted | yes | Full precision normalization via allocate. Both vehicle exams and local lint passed. |
+| 2026-12-22 | WO15b2 | 2 | FAIL | REJECT | confirmed | no | Horizontal filter outputs still unused and optional fix typed as a pair. |
+| 2026-12-22 | WO16a2 | 1 | FAIL | REJECT | confirmed | no | Edited mission.py instead of creating progress.py. |
+| 2026-12-22 | WO15d | 1 | FAIL | REJECT | confirmed | no | Treated Memory as a tuple and shadowed attitude_error. |
