@@ -56,7 +56,7 @@ def attitude_p(
 
 def main() -> None:
     """Entry point for manual testing."""
-    if __name__ == "__main__":  # type: ignore[no-untyped-call]
+    if __name__ == "__main__":
         test_cases = [
             ((0.1, -0.2, 0.3), (4, 5, 2), (0.4, -1.0, 0.6)),
             ((-1, 0, 1), (0, 4, 0), (0.0, 0.0, 0.0)),
