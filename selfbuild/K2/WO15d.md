@@ -26,5 +26,7 @@ attitude_p(Vec, Vec) -> Vec
 rate_pid(float, float, float, float, float, float, float, float, float) -> tuple[float,float]
 Use explicit element indices for a fixed length return triple.
 
+Vec and Quat are shorthand in this specification only. Spell out tuple types in annotations or define local aliases. Never import Vec or Quat.
+
 ## Acceptance
 - tests/selfbuild/test_wo15d.py, Ruff and strict mypy pass.

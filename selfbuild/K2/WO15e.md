@@ -17,5 +17,7 @@ Existing fully qualified symbols (import each directly from its module):
 Use positional arguments only. Existing API types in argument order:
 allocate(dict[str, Any], float, float, float, float) -> list[float]
 
+Vec and Quat are shorthand in this specification only. Spell out tuple types in annotations or define local aliases. Never import Vec or Quat.
+
 ## Acceptance
 - tests/selfbuild/test_wo15e.py, Ruff and strict mypy pass.

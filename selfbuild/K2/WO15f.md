@@ -31,5 +31,7 @@ outer(Memory, Vec, Vec, float, float) -> tuple[Quat, float]
 inner(Memory, Quat, Vec, Vec, float) -> Vec
 motors(dict[str, Any], float, Vec) -> list[float]
 
+Vec and Quat are shorthand in this specification only. Spell out tuple types in annotations or define local aliases. Never import Vec or Quat.
+
 ## Acceptance
 - tests/selfbuild/test_wo15f.py, Ruff and strict mypy pass.

@@ -28,5 +28,7 @@ phase(str, int, list[Vec], Vec) -> tuple[Vec, str | None]
 progress(str, int, list[Vec], Vec, Vec, bool) -> tuple[str, int]
 can_transition(str, str) -> bool
 
+Vec and Quat are shorthand in this specification only. Spell out tuple types in annotations or define local aliases. Never import Vec or Quat.
+
 ## Acceptance
 - tests/selfbuild/test_wo16c.py, Ruff and strict mypy pass.
