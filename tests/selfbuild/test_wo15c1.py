@@ -13,6 +13,10 @@ def test_demand() -> None:
 
     s = Memory()
     assert demand(s, 0, 20, 0, 0.1) == 0
+    s.v[1] = 0.4
+    assert math.isclose(demand(s, 1, 20, 2, 0.1), -0.59)
+    assert math.isclose(s.vi[1], -0.01)
+    s = Memory()
     s.initialized = True
     for axis, target, speed in [
         (0, 20, 3),
