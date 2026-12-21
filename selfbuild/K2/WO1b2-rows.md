@@ -1,6 +1,6 @@
 # WO1b2 — Assemble the four rows
 
-Edit only `src/aeroforge/core/fc/mixer.py`. Preserve rotor_column. Add only
+Edit only `src/aeroforge/core/fc/mixer.py`. Preserve rotor_column logic. Correct its docstring to describe x,y from body origin in metres, sign as yaw spin sign, kt as thrust and kq as torque per squared angular speed. Add only
 `allocation_matrix(vehicle: dict[str, Any]) -> list[list[float]]` (Any from typing).
 1. Map vehicle["frame"] quad_x, hexa_x, octa_x to n of 4, 6, 8 respectively.
 2. From aeroforge.core.fc.geometry use rotor_positions(n, vehicle["arm_length_m"]) and spin_signs(n).
