@@ -185,3 +185,6 @@
 | 2026-12-22 | WO22a | 1 | FAIL | REJECT | withheld | no | Missing indented block. |
 | 2026-12-22 | WO22a | 2 | FAIL | REJECT | withheld | no | Wrong module paths, omitted fc. |
 | 2026-12-22 | WO22a | 3 | FAIL | REJECT | withheld | no | Failed first GPS activation message assertion. Split escalation from edge handling. |
+| 2026-12-22 | WO22a1 | 1 | FAIL | REJECT | withheld | no | Undefined p in comprehension. |
+| 2026-12-22 | WO22a1 | 2 | PASS | REJECT | withheld | no | Checks passed, reviewer still cited undefined p. |
+| 2026-12-22 | WO22a1 | 3 | PASS | APPROVE | accepted | yes | Highest configured action captured only on escalation. Local exam and lint pass. |
