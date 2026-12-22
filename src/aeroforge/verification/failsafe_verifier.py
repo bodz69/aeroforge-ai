@@ -72,6 +72,14 @@ def _response(samples: list[Sample], action: str, p: Row) -> None:
             down > 0 and dist((*samples[down].xy, -samples[down].h), HOME) <= radius,
             "descent before home",
         )
+        if action == "RTL":
+            require(
+                all(tuple(s.target) == HOME for s in samples[:down]), "abandoned RTL"
+            )
+        require(
+            all(hypot(*s.xy) <= radius for s in samples[down:]),
+            "left home during landing",
+        )
         require(hypot(*final.xy) <= radius, "missed home")
         return
 
@@ -93,7 +101,10 @@ def _response(samples: list[Sample], action: str, p: Row) -> None:
                 and abs(s.h + first.target[2]) <= p["hold_altitude_error_m"],
                 "hold drift",
             )
-    require(landing.target[2] >= 0, "no local descent command")
+    require(
+        all(s.target[2] >= 0 for s in samples if s.t >= landing.t),
+        "no local descent command",
+    )
     require(
         all(
             dist(s.xy, first.xy) <= p["braking_radius_m"] and s.target[:2] == anchor
@@ -200,6 +211,10 @@ def _examine(directory: Path) -> None:
     ids = contract("messages.v1.json")["messages"]
     afp = {x["name"]: x["default"] for x in contract("params.v1.json")["params"]}
     case, events, faults = read("case"), read("events"), read("faults")
+    config = afp | {"GF_RADIUS_M": p["radius_m"]}
+    if case["kind"] != "ARM":
+        config["FS_" + case["kind"] + "_ACTION"] = case["action"]
+    require(case["params"] == config, "unplanned parameters")
     samples = [Sample(**row) for row in read("truth")]
     first, last = samples[0], samples[-1]
     require(first.t == 0 and first.ground and last.t <= p["timeout_s"], "flight window")
@@ -220,7 +235,17 @@ def _examine(directory: Path) -> None:
         require(
             hypot(*s.xy) <= p["radius_m"] and 0 <= s.h <= p["ceiling_m"], "envelope"
         )
-        require(s.armed or (s.ground and s.cmd == 0), "airborne or powered disarm")
+        require(
+            type(s.armed) is bool
+            and type(s.ground) is bool
+            and 0 <= s.cmd <= 1
+            and s.omega >= 0,
+            "actuation",
+        )
+        require(
+            s.armed or (s.ground and s.h == 0 and s.cmd == 0),
+            "airborne or powered disarm",
+        )
     require(
         case["peak_radius"] <= p["radius_m"] and case["peak_alt"] <= p["ceiling_m"],
         "peak breach",
@@ -233,6 +258,7 @@ def _examine(directory: Path) -> None:
         last.ground and not last.armed and last.omega <= p["max_final_omega_rad_s"],
         "final state",
     )
+    require(all(a["t"] <= b["t"] for a, b in zip(events, events[1:])), "event order")
     names = [e["id"] for e in events]
     if case["kind"] == "ARM":
         deny = case["action"]
@@ -255,18 +281,23 @@ def _examine(directory: Path) -> None:
                 "denial or spin",
             )
             return
+        require(all(i.startswith("MODE_") for i in names), "spurious intervention")
         _response([s for s in samples if s.t >= p["inject_s"]], "NONE", p)
     else:
         _fault(case, faults, events, samples, p, afp)
     require(
-        "MODE_ARMED" in names
+        names[:3] == ["MODE_ARMED", "MODE_TAKEOFF", "MODE_MISSION"]
+        and "MODE_LAND" in names
+        and not any(i.startswith("ARM_") for i in names)
         and names[-1] == "MODE_DISARMED"
         and any(s.omega > 0 and s.h > 6 for s in samples),
         "flight evidence",
     )
     off = next(s for s in samples if not s.armed and s.t > 0)
     require(
-        last.t - off.t >= p["coast_s"] - 1e-8
+        events[-1]["t"] == off.t
+        and off.h == 0
+        and last.t - off.t >= p["coast_s"] - 1e-8
         and all(not s.armed for s in samples if s.t >= off.t),
         "coast",
     )
