@@ -12,7 +12,8 @@ from random import Random
 from aeroforge.application.uav_admission import UavPolicy
 from aeroforge.core import k2, vehicle
 from aeroforge.core.fc.controller import Controller
-from aeroforge.core.fc.pilot import Pilot
+from aeroforge.core.fc.gate import Gate
+from aeroforge.core.fc.pilot import fly_step
 from aeroforge.core.params import Row, default_params, meta
 from aeroforge.core.sim6 import Fault, Sim, Wind, gps_glitch, gps_loss
 from aeroforge.verification import failsafe_verifier as examiner
@@ -74,7 +75,7 @@ def record(out: Path, case: Case) -> None:
     sim = Sim(spec, seed=seed, wind=wind(seed), faults=failures)
     control = Controller(spec)
     alt = k2.MISSION.takeoff_alt_m
-    pilot = Pilot(
+    pilot = Gate(
         [(w.north_m, w.east_m, -alt) for w in k2.MISSION.waypoints], alt, params
     )
     readings: list[Row] = []
@@ -146,7 +147,8 @@ def record(out: Path, case: Case) -> None:
         previous = target
         messages: list[str] = []
         if not off:
-            target, messages = pilot.step(
+            target, messages = fly_step(
+                pilot,
                 t,
                 pos,
                 (v[0], v[1], v[2]),

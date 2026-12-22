@@ -4,7 +4,8 @@ from random import Random
 
 from aeroforge.core.fc.mode_table import TRANSITIONS
 from aeroforge.core.fc.override import EMERGENCY
-from aeroforge.core.fc.pilot import Pilot
+from aeroforge.core.fc.gate import Gate
+from aeroforge.core.fc.pilot import fly_step
 from aeroforge.core.params import default_params, verified_json
 
 RANK = ("NONE", "WARN", "HOLD", "RTL", "LAND")
@@ -27,7 +28,7 @@ def test_pilot_sequences() -> None:
             config[f"FS_{k}_ACTION"] = rules[k]
             if k != "NAV":
                 config[f"FS_{k}_DELAY_S"] = delays[k]
-        g = Pilot([(20.0, 0.0, -8.0)], 8.0, config)
+        g = Gate([(20.0, 0.0, -8.0)], 8.0, config)
         f = g.flight
         health = OK.copy()
         allowed = run % 5 != 0
@@ -59,7 +60,8 @@ def test_pilot_sequences() -> None:
                     streak[k] = streak[k] + 1 if failed else 0
                     if (streak[k] - 1) * 0.25 >= delays[k]:
                         highest = max(highest, RANK.index(rules[k]))
-            _, messages = g.step(
+            _, messages = fly_step(
+                g,
                 i * 0.25,
                 p,
                 (0.0, 0.0, 0.0),
@@ -98,13 +100,13 @@ def test_every_airborne_phase_can_be_preempted() -> None:
             "RTL": (0.0, 0.0, -8.0),
             "LAND": (13.0, 5.0, 1.0),
         }.items():
-            g = Pilot(
+            g = Gate(
                 [(20.0, 0.0, -8.0)], 8.0, default_params() | {"FS_NAV_ACTION": action}
             )
             assert g.arm(OK) == ["MODE_ARMED"]
             g.flight.mode = phase
-            command, events = g.step(
-                1.0, pos, (0.0, 0.0, 0.0), 0.01, True, 100.0, True, (30.0, 5.0)
+            command, events = fly_step(
+                g, 1.0, pos, (0.0, 0.0, 0.0), 0.01, True, 100.0, True, (30.0, 5.0)
             )
             assert g.flight.mode == action and command == target
             assert events[:2] == ["FS_NAV", "ACTION_" + action]
