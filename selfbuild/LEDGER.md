@@ -205,3 +205,4 @@
 | 2026-12-22 | WO23b | 2 | FAIL | REJECT | withheld | no | Unrequested constructor broke arming. Extra nesting in output. |
 | 2026-12-22 | WO23b | 3 | FAIL | REJECT | withheld | no | Constructor and target nesting still wrong. Use Gate directly and examine a free function. |
 | 2026-12-22 | WO23b1 | 1 | PASS | APPROVE | accepted | yes | Correct arming guard, monitor, guidance and catalogue edges. Extra explanatory comments and docstring harmless. Local checks pass. |
+| 2026-12-22 | S4 exams and properties | 10,000 × 24 | PASS | — | external | yes | Codex wrote the work orders, private-reference-checked exams, random pilot and arbitration properties, all-phase checks and smoke tests. |
