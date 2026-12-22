@@ -167,3 +167,4 @@
 | 2026-12-22 | WO20b | 2 | FAIL | REJECT | withheld | no | Did not emit immediate NAV edge correctly. |
 | 2026-12-22 | WO20b | 3 | FAIL | REJECT | withheld | no | Extra untyped test code failed strict mypy. Split timing from iteration. |
 | 2026-12-22 | WO21b | 1 | PASS | APPROVE | accepted | yes | All six airborne phases covered. No ground override. Local checks passed. |
+| 2026-12-22 | S4 K3 fault rig | — | pending | — | external | yes | Codex wrote the sim6 harness, recorder, pinned launcher and matrix accounting. Requires the WO23 pilot before use. |
