@@ -162,3 +162,4 @@
 | 2026-12-22 | WO18a | 1 | FAIL | REJECT | withheld | no | Two unused mypy ignores. |
 | 2026-12-22 | WO18a | 2 | PASS | APPROVE | accepted | yes | All eight checks, disable switches, missing inputs and boundaries pass. |
 | 2026-12-22 | WO17d | 1 | PASS | APPROVE | accepted | yes | Single import change. FC fully detached from simulator. |
+| 2026-12-22 | S4 decoupling regression | 54 tests | PASS | — | external | yes | FC and K2 smoke green at 8c29b28. Codex added CI import rules isolating FC from sim6 and the verifier from core. |

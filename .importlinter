@@ -57,3 +57,19 @@ forbidden_modules =
     aeroforge.infrastructure
     aeroforge.api
     aeroforge.workers
+
+[importlinter:contract:flight-sensors]
+name = Flight control cannot import simulator code
+type = forbidden
+source_modules =
+    aeroforge.core.fc
+forbidden_modules =
+    aeroforge.core.sim6
+
+[importlinter:contract:failsafe-examiner]
+name = The failsafe examiner is independent of the flight stack and harness
+type = forbidden
+source_modules =
+    aeroforge.verification.failsafe_verifier
+forbidden_modules =
+    aeroforge.core
