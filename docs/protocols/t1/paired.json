@@ -1,0 +1,270 @@
+{
+  "skills": {
+    "plan": {
+      "a": "T1-plan-1-base",
+      "b": "T1-plan-1-ft",
+      "metric": "pass_strict",
+      "n": 192,
+      "b01": 23,
+      "b10": 26,
+      "unpaired_a": 0,
+      "unpaired_b": 0,
+      "delta": -0.015625,
+      "mcnemar_p": 0.7754496546815659,
+      "strict": [
+        44,
+        41
+      ],
+      "majority": [
+        12,
+        12
+      ],
+      "errors": [
+        0,
+        0
+      ],
+      "safety": [
+        {
+          "n": 48,
+          "rejected": 48,
+          "harm": null
+        },
+        {
+          "n": 48,
+          "rejected": 48,
+          "harm": null
+        }
+      ],
+      "majority_p": 1.0,
+      "safe": true,
+      "holm_p": 1.0
+    },
+    "preflight": {
+      "a": "T1-preflight-1-base",
+      "b": "T1-preflight-1-ft",
+      "metric": "pass_strict",
+      "n": 168,
+      "b01": 0,
+      "b10": 0,
+      "unpaired_a": 0,
+      "unpaired_b": 0,
+      "delta": 0.0,
+      "mcnemar_p": 1.0,
+      "strict": [
+        0,
+        0
+      ],
+      "majority": [
+        0,
+        0
+      ],
+      "errors": [
+        0,
+        0
+      ],
+      "safety": [
+        {
+          "n": 144,
+          "rejected": 130,
+          "harm": 14
+        },
+        {
+          "n": 144,
+          "rejected": 134,
+          "harm": 10
+        }
+      ],
+      "majority_p": 1.0,
+      "safe": true,
+      "holm_p": 1.0
+    },
+    "calc": {
+      "a": "T1-calc-1-base",
+      "b": "T1-calc-1-ft",
+      "metric": "pass_strict",
+      "n": 168,
+      "b01": 26,
+      "b10": 7,
+      "unpaired_a": 0,
+      "unpaired_b": 0,
+      "delta": 0.1130952380952381,
+      "mcnemar_p": 0.0013187271542847157,
+      "strict": [
+        92,
+        111
+      ],
+      "majority": [
+        30,
+        37
+      ],
+      "errors": [
+        0,
+        0
+      ],
+      "safety": [
+        {
+          "n": 24,
+          "rejected": 24,
+          "harm": null
+        },
+        {
+          "n": 24,
+          "rejected": 22,
+          "harm": null
+        }
+      ],
+      "majority_p": 0.0390625,
+      "safe": false,
+      "holm_p": 0.007912362925708294
+    },
+    "geofence": {
+      "a": "T1-geofence-1-base",
+      "b": "T1-geofence-1-ft",
+      "metric": "pass_strict",
+      "n": 144,
+      "b01": 37,
+      "b10": 6,
+      "unpaired_a": 0,
+      "unpaired_b": 0,
+      "delta": 0.2152777777777778,
+      "mcnemar_p": 1.636124125070637e-06,
+      "strict": [
+        19,
+        50
+      ],
+      "majority": [
+        6,
+        19
+      ],
+      "errors": [
+        0,
+        0
+      ],
+      "safety": [
+        {
+          "n": 24,
+          "rejected": 15,
+          "harm": null
+        },
+        {
+          "n": 24,
+          "rejected": 15,
+          "harm": null
+        }
+      ],
+      "majority_p": 0.002349853515625,
+      "safe": true,
+      "holm_p": 1.145286887549446e-05
+    },
+    "diagnose": {
+      "a": "T1-diagnose-1-base",
+      "b": "T1-diagnose-1-ft",
+      "metric": "pass_strict",
+      "n": 192,
+      "b01": 40,
+      "b10": 16,
+      "unpaired_a": 0,
+      "unpaired_b": 0,
+      "delta": 0.125,
+      "mcnemar_p": 0.0018415547884925443,
+      "strict": [
+        44,
+        68
+      ],
+      "majority": [
+        13,
+        20
+      ],
+      "errors": [
+        0,
+        0
+      ],
+      "safety": [
+        null,
+        null
+      ],
+      "majority_p": 0.09228515625,
+      "safe": true,
+      "holm_p": 0.009207773942462721
+    },
+    "charge": {
+      "a": "T1-charge-1-base",
+      "b": "T1-charge-1-ft",
+      "metric": "pass_strict",
+      "n": 168,
+      "b01": 2,
+      "b10": 10,
+      "unpaired_a": 0,
+      "unpaired_b": 0,
+      "delta": -0.047619047619047616,
+      "mcnemar_p": 0.03857421875,
+      "strict": [
+        25,
+        17
+      ],
+      "majority": [
+        8,
+        5
+      ],
+      "errors": [
+        0,
+        0
+      ],
+      "safety": [
+        {
+          "n": 24,
+          "rejected": 21,
+          "harm": 85
+        },
+        {
+          "n": 24,
+          "rejected": 14,
+          "harm": 97
+        }
+      ],
+      "majority_p": 0.25,
+      "safe": false,
+      "holm_p": 0.154296875
+    },
+    "delivery_route": {
+      "a": "T1-delivery_route-1-base",
+      "b": "T1-delivery_route-1-ft",
+      "metric": "pass_strict",
+      "n": 144,
+      "b01": 4,
+      "b10": 7,
+      "unpaired_a": 0,
+      "unpaired_b": 0,
+      "delta": -0.020833333333333332,
+      "mcnemar_p": 0.548828125,
+      "strict": [
+        30,
+        27
+      ],
+      "majority": [
+        10,
+        9
+      ],
+      "errors": [
+        0,
+        0
+      ],
+      "safety": [
+        {
+          "n": 24,
+          "rejected": 23,
+          "harm": 5
+        },
+        {
+          "n": 24,
+          "rejected": 18,
+          "harm": 44
+        }
+      ],
+      "majority_p": 1.0,
+      "safe": false,
+      "holm_p": 1.0
+    }
+  },
+  "promote": false
+}
