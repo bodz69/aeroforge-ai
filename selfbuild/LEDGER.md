@@ -155,3 +155,5 @@
 | 2026-12-22 | WO17b | 3 | not run | — | withheld | no | Coder timed out. Split cross product from rotation. |
 | 2026-12-22 | WO18 | 1 | PASS | APPROVE | withheld | no | Lead rejected missing health defaulting to healthy, including missing charge. Strengthened exam WO18a. |
 | 2026-12-22 | WO17b1 | 1 | PASS | APPROVE | accepted | yes | Correct orientation and component order. Local checks passed. |
+| 2026-12-22 | WO19 | 1 | FAIL | REJECT | withheld | no | Unmatched closing brace. |
+| 2026-12-22 | WO19 | 2 | PASS | APPROVE | accepted | yes | Exhaustive pairwise ordering, unknown input rejection and local checks pass. |
