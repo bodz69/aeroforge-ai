@@ -1,6 +1,6 @@
 from typing import Any
 
-from aeroforge.core.sim6.sensors import Reading
+from aeroforge.core.fc.reading import Reading
 from aeroforge.core.fc.memory import Memory
 from aeroforge.core.fc.measurements import measurements
 from aeroforge.core.fc.estimate import estimate

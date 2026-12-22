@@ -4,7 +4,7 @@ Frame sensor readings into a dictionary keyed by kind.
 Only includes readings whose fix attribute is not False.
 """
 
-from aeroforge.core.sim6.sensors import Reading
+from aeroforge.core.fc.reading import Reading
 
 
 def frame(sensors: list[Reading]) -> dict[str, tuple[float, ...]]:
@@ -38,4 +38,3 @@ def frame(sensors: list[Reading]) -> dict[str, tuple[float, ...]]:
                 reading_values = reading.values
             result[str(reading.kind)] = reading_values
     return result
-        

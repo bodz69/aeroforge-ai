@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-from aeroforge.core.sim6.sensors import Reading
+from aeroforge.core.fc.reading import Reading
 from aeroforge.core.fc.frame import frame
 from aeroforge.core.fc.triple import triple
 

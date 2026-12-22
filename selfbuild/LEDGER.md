@@ -148,3 +148,4 @@
 | 2026-12-22 | WO17a | 2 | PASS | APPROVE | accepted | yes | Frozen record, default metadata and local checks passed. |
 | 2026-12-22 | S4 catalogue | — | — | — | external | yes | Codex examiner specified stable bilingual IDs, severities and integrity entry. No FC implementation. |
 | 2026-12-22 | S4 declaration | — | — | — | external | yes | Codex examiner fixed 320 fault cases, 18 pre-arm cases and response tolerances before flight. |
+| 2026-12-22 | WO17c | 1 | PASS | APPROVE | accepted | yes | Three imports repointed. Removed trailing whitespace in frame. Local checks pass. |
