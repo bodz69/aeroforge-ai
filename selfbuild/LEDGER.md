@@ -204,3 +204,4 @@
 | 2026-12-22 | WO23b | 1 | FAIL | REJECT | withheld | no | Missing Pilot class. |
 | 2026-12-22 | WO23b | 2 | FAIL | REJECT | withheld | no | Unrequested constructor broke arming. Extra nesting in output. |
 | 2026-12-22 | WO23b | 3 | FAIL | REJECT | withheld | no | Constructor and target nesting still wrong. Use Gate directly and examine a free function. |
+| 2026-12-22 | WO23b1 | 1 | PASS | APPROVE | accepted | yes | Correct arming guard, monitor, guidance and catalogue edges. Extra explanatory comments and docstring harmless. Local checks pass. |
