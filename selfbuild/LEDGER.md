@@ -200,3 +200,4 @@
 | 2026-12-22 | WO23a | 1 | FAIL | REJECT | withheld | no | Malformed trailing punctuation. |
 | 2026-12-22 | WO23a | 2 | PASS | REJECT | withheld | no | Reviewer cited earlier syntax error despite passing checks. |
 | 2026-12-22 | WO23a | 3 | PASS | REJECT | withheld | no | Reviewer again cited stale syntax finding. Delegate eligibility to existing table in WO23a1. |
+| 2026-12-22 | WO23a1 | 1 | PASS | APPROVE | accepted | yes | Table eligibility, low battery, clear and immediate innovation checks pass. |
