@@ -1,6 +1,6 @@
 from aeroforge.core.fc.complementary import complementary
 from aeroforge.core.fc.memory import Memory
-from aeroforge.core.sim6.model import rotate
+from aeroforge.core.fc.rotation import rotate
 from aeroforge.core.vehicle import GRAVITY
 
 
