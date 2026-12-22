@@ -166,3 +166,4 @@
 | 2026-12-22 | WO20b | 1 | FAIL | REJECT | withheld | no | Malformed triple quotes inside docstring. |
 | 2026-12-22 | WO20b | 2 | FAIL | REJECT | withheld | no | Did not emit immediate NAV edge correctly. |
 | 2026-12-22 | WO20b | 3 | FAIL | REJECT | withheld | no | Extra untyped test code failed strict mypy. Split timing from iteration. |
+| 2026-12-22 | WO21b | 1 | PASS | APPROVE | accepted | yes | All six airborne phases covered. No ground override. Local checks passed. |
