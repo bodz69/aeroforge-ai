@@ -175,3 +175,5 @@
 | 2026-12-22 | WO20b1 | 1 | FAIL | REJECT | withheld | no | Repeated trigger on second bad sample. |
 | 2026-12-22 | WO20b1 | 2 | FAIL | REJECT | withheld | no | Invalid deletion of a function call. |
 | 2026-12-22 | WO20b1 | 3 | PASS | APPROVE | accepted | yes | Correct one-shot trigger, interruption reset and clear. Local checks pass. |
+| 2026-12-22 | WO22b | 1 | FAIL | REJECT | withheld | no | RTL target or mode wrong away from home. |
+| 2026-12-22 | WO22b | 2 | PASS | APPROVE | accepted | yes | Six-second hold, local descent, touchdown and normal RTL verified. |
