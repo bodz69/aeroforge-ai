@@ -188,3 +188,6 @@
 | 2026-12-22 | WO22a1 | 1 | FAIL | REJECT | withheld | no | Undefined p in comprehension. |
 | 2026-12-22 | WO22a1 | 2 | PASS | REJECT | withheld | no | Checks passed, reviewer still cited undefined p. |
 | 2026-12-22 | WO22a1 | 3 | PASS | APPROVE | accepted | yes | Highest configured action captured only on escalation. Local exam and lint pass. |
+| 2026-12-22 | WO22a2 | 1 | FAIL | REJECT | withheld | no | Dropped clear outside MISSION. |
+| 2026-12-22 | WO22a2 | 2 | FAIL | REJECT | withheld | no | Broke loop after one fault, dropped second trigger. |
+| 2026-12-22 | WO22a2 | 3 | FAIL | REJECT | withheld | no | Simultaneous trigger exam still failed. Split batch predicate. |
