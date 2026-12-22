@@ -191,3 +191,4 @@
 | 2026-12-22 | WO22a2 | 1 | FAIL | REJECT | withheld | no | Dropped clear outside MISSION. |
 | 2026-12-22 | WO22a2 | 2 | FAIL | REJECT | withheld | no | Broke loop after one fault, dropped second trigger. |
 | 2026-12-22 | WO22a2 | 3 | FAIL | REJECT | withheld | no | Simultaneous trigger exam still failed. Split batch predicate. |
+| 2026-12-22 | WO22a21 | 1 | PASS | APPROVE | accepted | yes | Prefix detection correct for mixed batches. Local checks pass. |
