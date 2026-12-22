@@ -182,3 +182,6 @@
 | 2026-12-22 | WO20b2 | 3 | FAIL | REJECT | withheld | no | Wrong timer set after recovery. Split delay lookup from direct iteration. |
 | 2026-12-22 | WO20b21 | 1 | PASS | APPROVE | accepted | yes | Correct AFP lookup with immediate fallback. Local checks pass. |
 | 2026-12-22 | WO20b22 | 1 | PASS | APPROVE | accepted | yes | Original multi-fault exam and local checks pass, including simultaneous edges and interrupted delays. |
+| 2026-12-22 | WO22a | 1 | FAIL | REJECT | withheld | no | Missing indented block. |
+| 2026-12-22 | WO22a | 2 | FAIL | REJECT | withheld | no | Wrong module paths, omitted fc. |
+| 2026-12-22 | WO22a | 3 | FAIL | REJECT | withheld | no | Failed first GPS activation message assertion. Split escalation from edge handling. |
