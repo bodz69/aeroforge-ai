@@ -146,3 +146,4 @@
 | 2026-12-22 | K2 campaign 01 | 40 cases | PASS | UAV verifier | accepted | yes | Declared in 009be25, flown at f4008b9. Quad 20/20 and hexa 20/20 in sim6. Every verdict in docs/K2_CAMPAIGN_01.json. Full evidence retained on wisdom1. |
 | 2026-12-22 | WO17a | 1 | FAIL | REJECT | withheld | no | Unused sys and field. |
 | 2026-12-22 | WO17a | 2 | PASS | APPROVE | accepted | yes | Frozen record, default metadata and local checks passed. |
+| 2026-12-22 | S4 catalogue | — | — | — | external | yes | Codex examiner specified stable bilingual IDs, severities and integrity entry. No FC implementation. |

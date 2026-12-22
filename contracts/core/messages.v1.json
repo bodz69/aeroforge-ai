@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "messages": {
+    "ARM_GPS": {
+      "severity": "ERROR",
+      "en": "Arming denied, GPS fix unavailable.",
+      "vi": "Từ chối kích hoạt động cơ vì chưa có định vị GPS."
+    },
+    "ARM_HOME": {
+      "severity": "ERROR",
+      "en": "Arming denied, home position invalid.",
+      "vi": "Từ chối kích hoạt động cơ vì vị trí nhà không hợp lệ."
+    },
+    "ARM_IMU": {
+      "severity": "ERROR",
+      "en": "Arming denied, IMU unstable.",
+      "vi": "Từ chối kích hoạt động cơ vì IMU chưa ổn định."
+    },
+    "ARM_MAG": {
+      "severity": "ERROR",
+      "en": "Arming denied, compass uncalibrated.",
+      "vi": "Từ chối kích hoạt động cơ vì la bàn chưa hiệu chuẩn."
+    },
+    "ARM_LINK": {
+      "severity": "ERROR",
+      "en": "Arming denied, link unavailable.",
+      "vi": "Từ chối kích hoạt động cơ vì mất liên lạc."
+    },
+    "ARM_BAT": {
+      "severity": "ERROR",
+      "en": "Arming denied, battery unhealthy.",
+      "vi": "Từ chối kích hoạt động cơ vì pin không đạt yêu cầu."
+    },
+    "ARM_MIN_SATS": {
+      "severity": "ERROR",
+      "en": "Arming denied, too few satellites.",
+      "vi": "Từ chối kích hoạt động cơ vì không đủ vệ tinh."
+    },
+    "ARM_MIN_PCT": {
+      "severity": "ERROR",
+      "en": "Arming denied, insufficient charge.",
+      "vi": "Từ chối kích hoạt động cơ vì dung lượng pin quá thấp."
+    },
+    "FS_LINK": {
+      "severity": "WARNING",
+      "en": "Link lost.",
+      "vi": "Mất liên lạc."
+    },
+    "CLEAR_LINK": {
+      "severity": "INFO",
+      "en": "Link restored.",
+      "vi": "Đã khôi phục liên lạc."
+    },
+    "FS_BAT": {
+      "severity": "WARNING",
+      "en": "Battery low.",
+      "vi": "Pin yếu."
+    },
+    "CLEAR_BAT": {
+      "severity": "INFO",
+      "en": "Battery level recovered.",
+      "vi": "Mức pin đã phục hồi."
+    },
+    "FS_GPS": {
+      "severity": "WARNING",
+      "en": "GPS fix lost.",
+      "vi": "Mất định vị GPS."
+    },
+    "CLEAR_GPS": {
+      "severity": "INFO",
+      "en": "GPS fix restored.",
+      "vi": "Đã khôi phục định vị GPS."
+    },
+    "FS_NAV": {
+      "severity": "WARNING",
+      "en": "Position estimate inconsistent with GPS.",
+      "vi": "Vị trí ước tính không khớp với GPS."
+    },
+    "CLEAR_NAV": {
+      "severity": "INFO",
+      "en": "Position estimate consistent again.",
+      "vi": "Vị trí ước tính đã khớp lại với GPS."
+    },
+    "ACTION_NONE": {
+      "severity": "INFO",
+      "en": "No intervention.",
+      "vi": "Không can thiệp."
+    },
+    "ACTION_WARN": {
+      "severity": "WARNING",
+      "en": "Continue mission with warning.",
+      "vi": "Cảnh báo và tiếp tục nhiệm vụ."
+    },
+    "ACTION_HOLD": {
+      "severity": "WARNING",
+      "en": "Hold position.",
+      "vi": "Giữ vị trí."
+    },
+    "ACTION_RTL": {
+      "severity": "WARNING",
+      "en": "Return to launch.",
+      "vi": "Quay về điểm cất cánh."
+    },
+    "ACTION_LAND": {
+      "severity": "WARNING",
+      "en": "Land here.",
+      "vi": "Hạ cánh tại chỗ."
+    },
+    "MODE_DISARMED": {
+      "severity": "INFO",
+      "en": "Motors disarmed.",
+      "vi": "Đã ngắt động cơ."
+    },
+    "MODE_ARMED": {
+      "severity": "INFO",
+      "en": "Motors armed.",
+      "vi": "Đã kích hoạt động cơ."
+    },
+    "MODE_TAKEOFF": {
+      "severity": "INFO",
+      "en": "Taking off.",
+      "vi": "Đang cất cánh."
+    },
+    "MODE_MISSION": {
+      "severity": "INFO",
+      "en": "Flying mission.",
+      "vi": "Đang thực hiện nhiệm vụ."
+    },
+    "MODE_NAV": {
+      "severity": "INFO",
+      "en": "Navigating.",
+      "vi": "Đang dẫn đường."
+    },
+    "MODE_HOLD": {
+      "severity": "INFO",
+      "en": "Holding position.",
+      "vi": "Đang giữ vị trí."
+    },
+    "MODE_RTL": {
+      "severity": "INFO",
+      "en": "Returning to launch.",
+      "vi": "Đang về điểm cất cánh."
+    },
+    "MODE_LAND": {
+      "severity": "INFO",
+      "en": "Landing.",
+      "vi": "Đang hạ cánh."
+    }
+  }
+}

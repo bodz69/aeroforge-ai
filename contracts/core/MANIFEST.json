@@ -15,6 +15,10 @@
     "vehicles/quad_x_2kg.json": {
       "size": 880,
       "sha256": "2336a28145e6a36a9bfb4776d86a1f4109785adbad7ae433364ad7a9b11ae038"
+    },
+    "messages.v1.json": {
+      "size": 4223,
+      "sha256": "289f80f8f610e394e6f475024b54b0e2150bba7a2cb9bd05deb312d6828eaf06"
     }
   }
 }

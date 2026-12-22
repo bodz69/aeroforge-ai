@@ -170,6 +170,7 @@ def test_manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert set(files) == {
         "params.v1.json",
         "AVS.v1.schema.json",
+        "messages.v1.json",
         "vehicles/quad_x_2kg.json",
         "vehicles/hexa_x_8kg.json",
     }
