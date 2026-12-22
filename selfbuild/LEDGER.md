@@ -150,3 +150,6 @@
 | 2026-12-22 | S4 declaration | — | — | — | external | yes | Codex examiner fixed 320 fault cases, 18 pre-arm cases and response tolerances before flight. |
 | 2026-12-22 | WO17c | 1 | PASS | APPROVE | accepted | yes | Three imports repointed. Removed trailing whitespace in frame. Local checks pass. |
 | 2026-12-22 | S4 verifier and adapter | — | — | — | external | yes | Codex examiner wrote the offline failsafe verifier and adapted sim6 records in the harness and hover exam. |
+| 2026-12-22 | WO17b | 1 | FAIL | REJECT | withheld | no | Tuple repetition produced six values. |
+| 2026-12-22 | WO17b | 2 | FAIL | REJECT | withheld | no | Incorrect vector rotation. |
+| 2026-12-22 | WO17b | 3 | not run | — | withheld | no | Coder timed out. Split cross product from rotation. |
