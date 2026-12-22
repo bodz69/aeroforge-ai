@@ -13,6 +13,7 @@ def test_hover() -> None:
     from aeroforge.core.fc.controller import Controller
     from aeroforge.core.fc.hover import hover_force
     from aeroforge.core.sim6 import Sim
+    from aeroforge.core.k2 import adapt
     from aeroforge.core.vehicle import GRAVITY
 
     assert hover_force((1, -2, 3), 2, 10) == (2, -4, -14)
@@ -31,7 +32,7 @@ def test_hover() -> None:
         controller = Controller(vehicle)
         for tick in range(4800):
             truth = sim.step(cmd)
-            cmd = controller.step(sim.sensors(), (0, 0, -10), sim.dt)
+            cmd = controller.step(adapt(sim.sensors()), (0, 0, -10), sim.dt)
             assert all(0 <= c <= 1 for c in cmd)
             error = math.dist(truth.position, (0, 0, -10))
             assert error < 4, (path, tick, error)

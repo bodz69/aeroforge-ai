@@ -16,8 +16,10 @@ from aeroforge.application.uav_admission import UavPolicy, admit
 from aeroforge.core import vehicle
 from aeroforge.core.fc.controller import Controller
 from aeroforge.core.fc.flight import Flight
+from aeroforge.core.fc.reading import Reading
 from aeroforge.core.params import Row
 from aeroforge.core.sim6 import Sim, Truth, Wind
+from aeroforge.core.sim6 import Reading as SimReading
 from aeroforge.domain.uav import (
     ContentRef,
     ExperimentContract,
@@ -36,6 +38,10 @@ MISSION = MissionInputs(8, (Waypoint(20, 0), Waypoint(20, 20), Waypoint(0, 20)),
 SEEDS = range(20)
 TIMEOUT = 180
 type Site = tuple[float, float]
+
+
+def adapt(readings: list[SimReading]) -> list[Reading]:
+    return [Reading(r.t, r.kind, r.values, r.sats, r.fix) for r in readings]
 
 
 def wind(seed: int) -> Wind:
@@ -142,7 +148,7 @@ def fly(name: str, seed: int, origin: Site, *, realtime: bool = False) -> Trace:
     for _ in range(round(TIMEOUT / sim.dt)):
         sim.step(cmd)
         sim.log.clear()
-        readings = sim.sensors()
+        readings = adapt(sim.sensors())
         p, v = state.p, state.v
         target, changes = flight.step((p[0], p[1], p[2]), (v[0], v[1], v[2]), sim.dt)
         done = flight.mode == "DISARMED"
