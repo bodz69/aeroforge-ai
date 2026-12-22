@@ -180,3 +180,4 @@
 | 2026-12-22 | WO20b2 | 1 | FAIL | REJECT | withheld | no | Unused sys import. |
 | 2026-12-22 | WO20b2 | 2 | FAIL | REJECT | withheld | no | Missing Any import. |
 | 2026-12-22 | WO20b2 | 3 | FAIL | REJECT | withheld | no | Wrong timer set after recovery. Split delay lookup from direct iteration. |
+| 2026-12-22 | WO20b21 | 1 | PASS | APPROVE | accepted | yes | Correct AFP lookup with immediate fallback. Local checks pass. |
