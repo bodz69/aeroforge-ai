@@ -1,0 +1,729 @@
+{
+  "passes": {
+    "quad_x_2kg": 20,
+    "hexa_x_8kg": 20
+  },
+  "accepted": true,
+  "runs": [
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "run_id": "k2-quad_x_2kg-00",
+      "mean_wind": [
+        1.6772256341832812,
+        -2.4873508341282475,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 45.0675,
+      "home_m": 0.20212808317176797,
+      "failed": [],
+      "contract_sha256": "bb1652674a0f5142a59e8c8ac7e047879ca61c68bfdd258ae0acdd5cb31dd93e",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "af620834b5dbd400b35b9d76e8ef94e8ccf630c78f3e985a21ac65917f09cb66"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "run_id": "k2-quad_x_2kg-01",
+      "mean_wind": [
+        1.9929088617905872,
+        2.242390302466666,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.605000000000004,
+      "home_m": 0.19140386587157193,
+      "failed": [],
+      "contract_sha256": "8b3887384ec256af7e45423535dac669e4e8cd60c0103e844e2dbd3f56bd8508",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "cb8052044b3891725e2e4731f7c7ca539bf4668c551d4d11cd492734e2ae2061"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "run_id": "k2-quad_x_2kg-02",
+      "mean_wind": [
+        2.8862592774938975,
+        -0.8182343081785333,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 45.155,
+      "home_m": 0.38849074371441944,
+      "failed": [],
+      "contract_sha256": "c6cf517ddf6b6998716bfb71b73fc2661be7e673c6db19952a8300e9e1222d12",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "0fc2339aca889d2e01ba94432572c7c7f732079d6e72fdecb3d0714ddbee301c"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "run_id": "k2-quad_x_2kg-03",
+      "mean_wind": [
+        0.22664528026452252,
+        2.991426401724404,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.665,
+      "home_m": 0.2521241998265966,
+      "failed": [],
+      "contract_sha256": "a53a7801d96336d57b62d72a661ca2f9dc4ba13c2017ae25a92691457f928070",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "738db27f01d5388906bbb58740f6dd10e46d9adcd5c3db5f19d4b5c228d2eab1"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "run_id": "k2-quad_x_2kg-04",
+      "mean_wind": [
+        0.26265061220797087,
+        2.988480325501036,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.2825,
+      "home_m": 0.08932145910049077,
+      "failed": [],
+      "contract_sha256": "51fd1e0e630de98c4e0cf253917c2b5882ae17ebe11f6b3c23a7246b4e90384b",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "e48aa5fce5c85387e744c42374422ebc266333e4a871bbdeb3bf8f419750273a"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "run_id": "k2-quad_x_2kg-05",
+      "mean_wind": [
+        -2.1491027451512656,
+        -2.093169221726541,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 45.2725,
+      "home_m": 0.3203775569765586,
+      "failed": [],
+      "contract_sha256": "921ff3cca2ff0addf6ccd0319997daf45da475e95c1c3fff036e34a85f5c5c02",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "c3dfcfb313e001e031a9dcf59eab4691289b0e772bada69e33e1b3c894c92e12"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "run_id": "k2-quad_x_2kg-06",
+      "mean_wind": [
+        0.8068820164064836,
+        -2.8894534797431515,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.31,
+      "home_m": 0.339684057495809,
+      "failed": [],
+      "contract_sha256": "954b319998183623491844864ae2ca740e1539b7c67f53c4c4152f9a9486bfd9",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "251625265dbe8be1b5fa78dd671b0a81fab8a88d1921b905f41db562fddb1bcd"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "run_id": "k2-quad_x_2kg-07",
+      "mean_wind": [
+        -1.3423312421529938,
+        2.6829362341173897,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.4225,
+      "home_m": 0.21537817419288863,
+      "failed": [],
+      "contract_sha256": "a083d58d5a1c3f0fa9f7247c5ba2f7bca97e5f210d1a9cb1ed63c39d321ddca0",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "7fa5e3729fafd626d637f750a9869320eccbdfe6930a7bf20733ba632c611785"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "run_id": "k2-quad_x_2kg-08",
+      "mean_wind": [
+        0.43751823237284576,
+        2.967924829968128,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.44,
+      "home_m": 0.06276754940642301,
+      "failed": [],
+      "contract_sha256": "41f9006ff092253a6c382ccf3ccf5866976022568113ba5e12db2849473f688c",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "e560c62494835dc2986e8bfd2518d2a8eacccdc1358b0fc5c015029879322b18"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "run_id": "k2-quad_x_2kg-09",
+      "mean_wind": [
+        -2.919327482892421,
+        0.6910333187546032,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.7575,
+      "home_m": 0.16513043741048142,
+      "failed": [],
+      "contract_sha256": "6a8af3c3278fd898196604f9de7788508584f24bfb239f55f4ff45e4b2bf8f4c",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "0e99e1d813e1b54f2013ea2c79f268bc74c5447615832c0ccfd49addf47d9c78"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 10,
+      "run_id": "k2-quad_x_2kg-10",
+      "mean_wind": [
+        -2.703119018871681,
+        -1.301210040621498,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.8725,
+      "home_m": 0.4851324655057516,
+      "failed": [],
+      "contract_sha256": "084b2bc67f46a0e1eed616c0df598733e3cc1d7775d812711044f3d2b4a17265",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "8ec55738b181d069d83921c6dafd26e3959dd45b28a0ec15d017a306739e4453"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 11,
+      "run_id": "k2-quad_x_2kg-11",
+      "mean_wind": [
+        -2.8667106451138755,
+        0.884290719837535,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.28,
+      "home_m": 0.24223538785763726,
+      "failed": [],
+      "contract_sha256": "24f42c3d6a27d295e357f10633916c6e14619df46f814b868225935848e65b0a",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "6267c2e7be5453397ee777a58f4bed16cd1462d1f034896ae15d22c3e1e8944f"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 12,
+      "run_id": "k2-quad_x_2kg-12",
+      "mean_wind": [
+        -2.961788294481841,
+        0.477294561743948,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 45.0725,
+      "home_m": 0.1940456950901895,
+      "failed": [],
+      "contract_sha256": "5d73505f37fe47601e4fa7c7b398395a34356ae2c5be3b2c999166a528d128f8",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "5e9df774db290358c625794bc89924f4658e8be77e9a57064efb5366d277a854"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 13,
+      "run_id": "k2-quad_x_2kg-13",
+      "mean_wind": [
+        -0.1697154124143575,
+        2.9951955994206827,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.8225,
+      "home_m": 0.25081463292811107,
+      "failed": [],
+      "contract_sha256": "458165433250b593cdc9dd9a9448895da3eddef7de3438156346d008ed59d033",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "d73cdab16e8bd4b8aeb097adebb4b7531c2756fb29d261e4384e644805e65f80"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 14,
+      "run_id": "k2-quad_x_2kg-14",
+      "mean_wind": [
+        2.3491839119769002,
+        1.8658335798534949,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.3425,
+      "home_m": 0.24129120419474762,
+      "failed": [],
+      "contract_sha256": "ca4f65a7fb0588e59572ea4e3059a35d04218ab22b7358c6383d148a43698129",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "c58945ca33ef01ff80cc5574560400c6eeb21f5a0f8a5d0ea52020da7b44c8a2"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 15,
+      "run_id": "k2-quad_x_2kg-15",
+      "mean_wind": [
+        2.9287425596020773,
+        -0.6499746299475657,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.69,
+      "home_m": 0.077907169330037,
+      "failed": [],
+      "contract_sha256": "5b245c9f1d41bd33a0dd636897ba6fabcd950c67ac3881dd774d1d3ce2fe0765",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "b45f3a09fa1d38c1ce8a1093716072f8cf4099c4ca94fe5a2e94c20d81656723"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 16,
+      "run_id": "k2-quad_x_2kg-16",
+      "mean_wind": [
+        -1.934300631427976,
+        2.29313782125221,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.6,
+      "home_m": 0.06564963930947025,
+      "failed": [],
+      "contract_sha256": "6652a6b1e718570d6fb763c510f63872ae7b322386958d57f78077a2b508edbc",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "2c12000e01781e1b3125346de36cddcd252d28f36c5eb29a141d81e4e2cf3895"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 17,
+      "run_id": "k2-quad_x_2kg-17",
+      "mean_wind": [
+        -2.971426052979928,
+        -0.41307046816750886,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 45.555,
+      "home_m": 0.2525699878331694,
+      "failed": [],
+      "contract_sha256": "e1dfe9f1694189faed14f44010d3b9ea06b1df57c2e2ca0bcb2328513c568ca1",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "31d2405ea1d90764210f708beefd022a1770f3be70397d27e4b588e60c75c587"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 18,
+      "run_id": "k2-quad_x_2kg-18",
+      "mean_wind": [
+        1.2557247751775082,
+        2.724546804333777,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.0575,
+      "home_m": 0.37148573974501964,
+      "failed": [],
+      "contract_sha256": "bf09984e366e38eeae2860e8ab92d9c2a9a472628b4549aa2be43131f1a9421b",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "6f3e127072e2f76823231999abef526b8245de249c2af2f5eceb6e05633183a2"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 19,
+      "run_id": "k2-quad_x_2kg-19",
+      "mean_wind": [
+        -1.3261476435696866,
+        -2.6909723944058896,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 45.19,
+      "home_m": 0.15314147418524454,
+      "failed": [],
+      "contract_sha256": "e5009c2ef951f8b24efd84623c5775ce5b5e1e8e35343ad9bc518e53fbc05b05",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "d8071b542515ca049c7b1f4bb9e9d27b75e6cabc17e24c4372e34046d25e36b9"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "run_id": "k2-hexa_x_8kg-00",
+      "mean_wind": [
+        1.6772256341832812,
+        -2.4873508341282475,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.972500000000004,
+      "home_m": 0.13843139874940372,
+      "failed": [],
+      "contract_sha256": "fc9bea4d76d9bf282c519e6aef4b40037708ec1cce91ed24858e7ec52b9a2721",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "f48d0a90d085a3e151dd14168b8bdd0088aab25196a9bc03a1fdf2f35fad96bf"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "run_id": "k2-hexa_x_8kg-01",
+      "mean_wind": [
+        1.9929088617905872,
+        2.242390302466666,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.7525,
+      "home_m": 0.3805227210738611,
+      "failed": [],
+      "contract_sha256": "195959e073dc6968bfb5d48f432b3fee9f814d56f8ce73f843eb7c136e6da786",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "fbbda565b97617dfb5abb545fb7d69349c6c53cbebd18067ed91297286050dca"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "run_id": "k2-hexa_x_8kg-02",
+      "mean_wind": [
+        2.8862592774938975,
+        -0.8182343081785333,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.905,
+      "home_m": 0.3903886318931491,
+      "failed": [],
+      "contract_sha256": "3fe3ab3efdfcfbb259b271b7b26b108c3fb6e2a84d87409d313b33706bf2d10e",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "c234e5ce1ff2a830e5a28b7302311852d4a06718dfd9b922fc0267d110bffcfe"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "run_id": "k2-hexa_x_8kg-03",
+      "mean_wind": [
+        0.22664528026452252,
+        2.991426401724404,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.1375,
+      "home_m": 0.33131243413494077,
+      "failed": [],
+      "contract_sha256": "f6352bee564572af64f22857b31c5e877859f779c70620d363ee8b18c5e92272",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "3fb96b6e447225a27ae6419c4916a3c70cd94e055560b8bba6f1766b16fcd530"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "run_id": "k2-hexa_x_8kg-04",
+      "mean_wind": [
+        0.26265061220797087,
+        2.988480325501036,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.5525,
+      "home_m": 0.10546836631305939,
+      "failed": [],
+      "contract_sha256": "7f81ac6f1190d41fbb99d088283b1367bcc37ed9e888643cdde9d8a700232687",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "d054b35fe14529fc976215c3321e0d4533a72a829b574d44e4e1ccb3278ef5c3"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "run_id": "k2-hexa_x_8kg-05",
+      "mean_wind": [
+        -2.1491027451512656,
+        -2.093169221726541,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.52,
+      "home_m": 0.31933835020263285,
+      "failed": [],
+      "contract_sha256": "88cd99bbcfaddce733e5ee621cb770b069b3a1486994e9ca77178251dae3e139",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "57f20402823b2dafb29739bc5590fc075f264b9672d2cd87dd1686b430132320"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "run_id": "k2-hexa_x_8kg-06",
+      "mean_wind": [
+        0.8068820164064836,
+        -2.8894534797431515,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.800000000000004,
+      "home_m": 0.34065767159815563,
+      "failed": [],
+      "contract_sha256": "70363dc3141dc872158ef5faa8459bbb859d6d34a9bdc5c9c7751b90a3cf7761",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "598e2d792ad5f00e9961408e4b4c80c5459442d1734a013bd37bd0dda2bfd80f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "run_id": "k2-hexa_x_8kg-07",
+      "mean_wind": [
+        -1.3423312421529938,
+        2.6829362341173897,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.025,
+      "home_m": 0.21436810813752677,
+      "failed": [],
+      "contract_sha256": "fab57fc6ded8507f06ad7e9ea4f336a14b76b0da8d646c62282c051adcf5899b",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "626429dbac8c8b8a17416a853441d0fdd7ae7076e9a3c0f228e2292250992fca"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "run_id": "k2-hexa_x_8kg-08",
+      "mean_wind": [
+        0.43751823237284576,
+        2.967924829968128,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.325,
+      "home_m": 0.11043453720511842,
+      "failed": [],
+      "contract_sha256": "5e27c8ceb9e702e6a22029efdf46da31625dca3dbf419f9861c54db0e8d6b15a",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "0f85db6368cbdd3e710c8afd07a825da342208b97932354bf57166db260bdbda"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "run_id": "k2-hexa_x_8kg-09",
+      "mean_wind": [
+        -2.919327482892421,
+        0.6910333187546032,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.945,
+      "home_m": 0.07220039642996931,
+      "failed": [],
+      "contract_sha256": "1c3e911934776d23eae5678ec05332f2bf3832ac7e0252f36ff467fabc4446e1",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "6ee0acdf09599bc17c154fdac2bb1361b3ecce661c7bd54d2270422b3c73d446"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 10,
+      "run_id": "k2-hexa_x_8kg-10",
+      "mean_wind": [
+        -2.703119018871681,
+        -1.301210040621498,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.0275,
+      "home_m": 0.4270870957848409,
+      "failed": [],
+      "contract_sha256": "1d56feb33dad2ea838569476d256d8b7e25ab48338adf9cd815f11716da3c0cd",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "b1a0d8220a1996bcca0370fab688ee79541b2101e52d4441809d3546e21f11a4"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 11,
+      "run_id": "k2-hexa_x_8kg-11",
+      "mean_wind": [
+        -2.8667106451138755,
+        0.884290719837535,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.347500000000004,
+      "home_m": 0.054390910514754975,
+      "failed": [],
+      "contract_sha256": "d4982718fe5349263b171cef7df977c2250d7ed5770efb7e9d0169b65ef43de0",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "d3b0c1a9962867145b578ad8ec1fb444b3614b36a6dec3b175f1864db1f176ed"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 12,
+      "run_id": "k2-hexa_x_8kg-12",
+      "mean_wind": [
+        -2.961788294481841,
+        0.477294561743948,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.1625,
+      "home_m": 0.3837698157330072,
+      "failed": [],
+      "contract_sha256": "d2e17fda773b9f5011f46cbf3a8674415e8da5bf421923aad242ee8474e1cb7c",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "999f86ab51af8597223ebdbc10e9aa9ce2ff45f482996b065114bc0b20e75f07"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 13,
+      "run_id": "k2-hexa_x_8kg-13",
+      "mean_wind": [
+        -0.1697154124143575,
+        2.9951955994206827,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.535000000000004,
+      "home_m": 0.28593762177439436,
+      "failed": [],
+      "contract_sha256": "23c14b51eabac8eb6f3ee05a9b5bfc713038fac7dfbadd7860cb6d37fd7cd242",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "1514f1e5e36d870fbf7997b2162654e53ff6ee4c847454f8357c1061f650e2a1"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 14,
+      "run_id": "k2-hexa_x_8kg-14",
+      "mean_wind": [
+        2.3491839119769002,
+        1.8658335798534949,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.815,
+      "home_m": 0.33342504340224527,
+      "failed": [],
+      "contract_sha256": "7768d010ee47aa7e2b790eb4b8f79b9c10c3da9e2fb3c0d6be12223593a8d5a9",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "c0e5e5b80a0854d38ace8907c31af5d4631175cffa64ee774e0ddd2279c5d818"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 15,
+      "run_id": "k2-hexa_x_8kg-15",
+      "mean_wind": [
+        2.9287425596020773,
+        -0.6499746299475657,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.295,
+      "home_m": 0.06973730018279829,
+      "failed": [],
+      "contract_sha256": "c73a92c04fb1bdd5e4f15ced40c8d4ba9cf4de75fdc69a12357b34a2f4dbe25e",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "318a06a3b2ec03cf1247ef2636dd5e7bece0b5f34ec29ed96143db3849e054ad"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 16,
+      "run_id": "k2-hexa_x_8kg-16",
+      "mean_wind": [
+        -1.934300631427976,
+        2.29313782125221,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.875,
+      "home_m": 0.04076880632644376,
+      "failed": [],
+      "contract_sha256": "63e4426d9310a92ebf29247c72a839908c8644e89a78eab7eaffb5389af8fa67",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "36686425d0fe1a4205a7c39b71d0a91001b5a7b1c94c7fcc1a9477915630beda"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 17,
+      "run_id": "k2-hexa_x_8kg-17",
+      "mean_wind": [
+        -2.971426052979928,
+        -0.41307046816750886,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 45.155,
+      "home_m": 0.3001534836421019,
+      "failed": [],
+      "contract_sha256": "aad33b386e2f85d270b6a544717b6920f0bd6f284f7c0f2e91f026bdbd5028e2",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "003b32b4a6a2650cf6ce914da2f532620e638665a0c4851ea190d7a6049b007f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 18,
+      "run_id": "k2-hexa_x_8kg-18",
+      "mean_wind": [
+        1.2557247751775082,
+        2.724546804333777,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 43.34,
+      "home_m": 0.3972636710068487,
+      "failed": [],
+      "contract_sha256": "21602b9bd0ed11d62d9c6961c0dbda2819c3eb3a9f2beceaec3e35ac8597e61a",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "b61f83fb6f4567458646a89184d716f2b1fca42c458e33c2fb83d40668bfdb90"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 19,
+      "run_id": "k2-hexa_x_8kg-19",
+      "mean_wind": [
+        -1.3261476435696866,
+        -2.6909723944058896,
+        0.0
+      ],
+      "verdict": "PASS",
+      "sim_s": 44.34,
+      "home_m": 0.04418311039081975,
+      "failed": [],
+      "contract_sha256": "0fa286de9adb8b52c71bf41b59f3b8e67694577f57a32e30dfc0d0dfc2a3fe20",
+      "runner_sha256": "feb2eb137b367275263eef1cc0b488a1d12f1895b65bc0e45745ec5cf7a20fcc",
+      "verifier_sha256": "0517b9612130206325e6723666b2dfc0a9fc1bae1a0abdff0fcd16b5cf1ca5a2",
+      "manifest_sha256": "f17e7efa0cd50c57cb7abd64b75da94091fdcc406f6fe709fa07131e5a2ccbfc"
+    }
+  ]
+}

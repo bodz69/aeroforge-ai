@@ -21,3 +21,7 @@ At 12.0 simulated seconds on the outbound leg, require airborne navigation and a
 ## Reproduction
 
 Run `scripts/k3.sh /tmp/k3-01 12` with a fresh output directory and the K2 Docker image installed. The checkout is mounted read-only. The summary and all 338 case directories are under `campaign/`. Each case records inputs and peak values in `case.json`, simulation seconds and NED-derived telemetry in `truth.json` (height positive up, target down positive, omega in rad/s), messages in `events.json`, the injection in `faults.json`, and the result alongside a manifest of evidence SHA-256 values. Replay with `aeroforge.verification.failsafe_verifier.verify(case_directory)` on a Path. Observe one second of unpowered coast after shutdown to cover both motor time constants and the minimum half-second window.
+
+## K2 regression
+
+The [K2 regression](K3_K2_REGRESSION.json) at `a2b08f2` passed 20/20 quad and 20/20 hexa in the pinned image with 20 workers. The K2 controller uses the standalone sensor and rotation modules. The K3 supervisory modules are outside the K2 execution path. Archive on wisdom1 under `~/aeroforge-srv/selfbuild/data/k3/s4-k2-a2b08f2.tar.gz`. SHA-256 `36fa71cf293723ea3dcbe117f971ca80549139b7e11eb2681448fdc3bea53d5b`.

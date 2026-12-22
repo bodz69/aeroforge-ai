@@ -171,3 +171,4 @@
 | 2026-12-22 | WO21a | 1 | FAIL | REJECT | withheld | no | Unused default_params import. |
 | 2026-12-22 | WO21a | 2 | PASS | REJECT | withheld | no | Reviewer cited earlier unused import despite passing checks. |
 | 2026-12-22 | WO21a | 3 | PASS | APPROVE | accepted | yes | Denials leave flight disarmed, independent state and local checks pass. |
+| 2026-12-22 | K2 regression | 40 cases | PASS | UAV verifier | accepted | yes | a2b08f2, 20/20 per vehicle. Archive hash verified on wisdom1. |
