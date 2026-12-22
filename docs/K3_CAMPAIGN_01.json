@@ -1,0 +1,2720 @@
+{
+  "accepted": true,
+  "passes": {
+    "LINK": 80,
+    "BAT": 80,
+    "GPS": 80,
+    "NAV": 80,
+    "ARM": 18
+  },
+  "runner_sha256": "a5fc7033b8e67fdadf97435aa3b8161b151fdec8f1ee7e21eb40b77457e963a7",
+  "verifier_sha256": "7fd4502f25f9a1a5b0dba4a77d30f194ccc7066f08d1441843233404a77b0a20",
+  "policy_sha256": "f90c428c14c827323eb2aaf0362a2648db028eb6d78fd5fbec763931c8cd8265",
+  "image_digest": "sha256:29a5a1b5af77e5d39b67bc6664d36acead63f9dfb829475216522b1feec8036e",
+  "runs": [
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "96fecf87870289769f86d2898ffe80a6f799673d96a2a92475f6c1a1a7281f10"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "965cf9a6babf2f4432ca6525e826973d048f1a5d7bb393ea41f9e805dd19079d"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "bac2335707003c4812a4bdac1b3e1e59109eef0b899564f21ad786da3d46b893"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "8e4b3ebb75b0df8e5a22ad786bb91dccd37bf6ea5a952a7d02c46bc55e2c2d1b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "96532a1e76fe6bd2a5afbdf559268d339ff61749ccec70769b96802df0406fa7"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "24a9cdd0a30630183080cbdaaf03400b925e880d4c5bd2326c3c0cae97f93a05"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "459e440545a4964f7270fdeae38be66a9f8d29aba3de671c5e6606b54ff4a64e"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "5c7ab00003f269f66792199840249c90b7ca8566417efe20c61cf4f989845486"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "36d75670fb542a1f7586c3f741fda891c2c84173a5511400931816160fca90bc"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "0e5f54ccc55f8574d71c18262c4d7a40152600fba7431348262973cea6b507d0"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "8ada83f1a482a3bc81fe154ab420471eabc7507d13482a5b6cd6182aa3554676"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "b67e465f16592d9214309aef01caf786f82767d238f3f7471bdb1226b66d29f1"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "07152889d6df6c6729022a4bf9e433d130217bf783a300733d7c6cfa95443bf3"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "a79088786963a132df40fc32b07118710014b87ec954440bbd8aeb550578536e"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "2cdf512cf67f5feeb3e254e819dfc24a13cdde62e4cb153761724fbf525a850b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "c7b313a0c6fc9899dd6e8f4cf62248f07dc701521ab2249b5b2c1c565ac62666"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "fb1902332e2523f0e1b45da0941bf324b15a47573f4df588dce9ac180e17fe1b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "8b5f9d87ebaa27d56204cfc1a66b2bc215c0b7dc723d589627ea5e1259e843bb"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "5eec2d4834ad7f15b150f704a63e09cc9cbcd9766766c642acb543f7d200073a"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "cab71e4d77baf3cedbcfba4dc541a672eafb671e3a62511fea74d85ec9886d36"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "83c8c4077eebc6d702f1c4fe6f15a3435f1c7f632d020e191c2304c4552e3404"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "486750058e5e41c59d883c680b480f8124da78d9a695e0dcc91be1ed1d6ab881"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "39afae1112da8d63dbfbe772f9a0c4d15d47f802925b14f9da3fccab3df30502"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "d0ed61e6ff6237a810b10f9d032b184e26b9f4a85ff836c7a4bde58ee2d5d12c"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "784dc0cbe9012b25b43fd8c483a3ba2c27251e0e48e2098a236c0c23625384f9"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "c2f1a6cca7cfe251464e9bd5fad74e70372578bb7da39eaf09767ac4340739cb"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "95fe7b467969fa5b3a4326eb6b07e7fcdf7fa028505e7a7d324f22e6d77dce9c"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "ae4827df5fc216e6d74e3b1cfc975d901ba0ebec3182342d08a53a7586c00def"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "843b60d8c30f3ba890b1da941962d715e361d064c00c2b5b539f179818e72fcb"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "b9fde93f1ec5931cb4cf465c1d967de5ded89d1495ee0a9784470459f9393a51"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "16becf3e5fc8f478749ae58b6558ed1d92e64d116c8f02670f19faf7fb422b08"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 1,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "02e180a5d201e38ce93bab6892bee684abeae994951b0d841cce27cd1bfdbca1"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "77c08d87553a1a28007fd05ce2a41425faba30612f9e98cbe91d51a9cf0178b7"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "e924e39e484d32df3fefa2f987908a2a70fd2f26998200565dc340a9ae984320"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "82f31079d98b9885e12db9902f978389b2b1c8b1fae977aaeb8e0ee841117841"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "ea058c5568358642202518ff7e29234091501fa6753c69ed7050619d15aa8101"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "3ac072b193e7c25f454443be8bfa329ee9d7e88b0619896337fc7d2819ad71db"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "70dedba8c0d37661b21cf4fedff004a7a084d36ca2851d33b885bf7bedfa51bd"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "9a95cd87097c97240ef0271b83efa860b8d9bee0ad6557067da66d99abe24250"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "5fafe975768daa2f7c0265c5d21a87a9603206e9016949a6fe405c4d63fc7b66"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "456bb25a4edebd1b5e63dfec6583b11eba4f07da94539611894edfd0248609a9"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "7f59a0e4e3c234abf32bc5e95105c1045c079aeac3b0d72e78830102d411fca9"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "bb2f6658ecddffc5ece701712946cfddcf7582e45f1ad195674611acd494c6f4"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "6847dce18570ecad071a983b429ea76d2854c2d034a0ca83f45fd9ccc96a9181"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "bbb0d82ccf53e4f56d3589a7789859ecba5a852d42e4c5df4cc707a48df07c01"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "d1357878a915a0a1b8ca85031a6718fd40e022997d92684dd75f42f7db85b45a"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "81ec96e5f076fc9c938fee605dafb3c77b9fdf258f51182e09bb427b54caa7ce"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 2,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "c9e0d7d222ce7bfcaf6012cc3511a8c5707982c5b0fc21006f9b46f66ce472da"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "5d19370e6bca7b913e46705ce8361f02998c3b476a22adf43573a4b09a11baf1"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "2ddfe8d00f4e7225f9e83b20002225c8bcc1872cd8abc99d09943d80d3641dce"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "cac79aa9747632a4658e2bfbf38176a88c971ef4a140eb52d650739bbf6931ba"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "21d4ffb90b5016ffa82f48765b6b5e8f886d65f74268b683b74ba94f4b20ca04"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "cbcde81fe4815225e5ed0b4724b3a061ee3378057f23cac08c51895befc87b6a"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "62c36dc8c2651509a63bf588da27ed8cd0de03db63e7c3be7b69e1a42e188189"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "1c0b05e655a8d88ba2d2053acb75f719d30bb94922d57069afe313cc620c6826"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "a5100e0bf8c6ec6dc98a31c384fb9517adf0b3cdfa7be1f20d6ee7e1d27a37b1"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "1827d81d1b3fe72ae858a0bc7923b2262500c420e612559f5ab7616de3c6db9b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "6897a193f0064cdf7ba39232ef4e95819e8f1e33f3e579961c3fd96736fdc446"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "637d2d5120b405145021c05237ffab1f849f702a5611f25ddbeacb1b50c07c52"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "5ccbce444ae89a54ddc56abdcf42e33fe11cac8882141287bc52cdf8bc474fdc"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "2f397bc6a86055fd64b46dc8deda5439bde67a5525e1bb47e6b20883945f427b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "38086e77ce1a950f0ef75b76f8b10cd706e6f3447fcea850e26f7bff2e0ab8c8"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "1b41a18c94b564e8b1e53efc931e2488b9b3cd5bf8c7635df263f2b75f1374e6"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 3,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "f720c7095b717c1bebe1c6822fc23c180df4d007a3ed19118861edcb6f127d67"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "e202c852f3012a618fc7a0678c34e77d64d1c15315da2e0e2bcc327618d93a13"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "b9b6fdbcc4f8f35b10ac0f850a8f41cb2d1b2ca66b14149caac2fbb4bda498c1"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "e974aaf85c3dfeb9e8e2bcaf0d87fa2f9581d20c0dcbab25c10399b7d3586ef1"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "fd31e6fbfcf48782da409687df9ca974d4d6f12319614d459a31ede15904386e"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "9196db8d5ffb139bf740fd21e6bc8e607118bbd50717494f4545b2ee418e862b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "297b2c0abb940a0154808a86b7cef27c4253031b9f84e0b9ac20e384b53ec02e"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "7fea69f6a00ecdff118a5c5e68e5f75054289eacef99b7992b7a7ad6c72052b6"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "0cf955a1589705aef182bd06c90942cd7181942575998b591fd74daf0a656f4e"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "6134d43c742f19c2e180b717441e2a67ecf6ae9b91d0825ba3e930759e8ae9e6"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "e5ce3614bc36b35fc038f229a56f5230e3182d8da99aabf315ade9d6369ae6f2"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "58bf3e6796251f017c7f90dd3e8d5e25b6a259a5365c05e81eeb1c83ac4ead8b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "0e461bcd74dd97d1e21dc6edec6f99161fbec767e10061f2a84410ad5fe8d1ec"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "ea994d2c889c243d52b05d5ac7c98263f6affcd9af8b38f53e85ed5b851a025b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "7f54bc5dbb70fe0c0d24c74973612c77039e22f55e03ad38083247c419d1abe8"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "e04c6a89fdad81d21655a1553841177d285c4ac0b89f4cc9925a13925fc6be11"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 4,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "c35e194d484af3b1d8f8aba0f3be971dc47cdcb09453c4deea03c3883ee81f7f"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "2aacbd2471b1a46c8a6fcac508d848b9e346ea540db5ccdd96e6ae332dc6639b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "41732f8f957be13ba1c5df4dafc8e9a54790701859d5819a32b08966219c5971"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "333785f588df73281cecb4772beb3cc64340c6277b3d0d2f54f5a4819d28afaf"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "9e834d9e4e1e2a77d3961fb6975f74e5913dfa8296db3f830c521c922480d05c"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "02b35c190a06f969cb15b69d8c9aa2cabee21f5613482b1bd05b09b02297a973"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "e4ca8a1ad70fbc7de9679e1df2c5a60d0eab4fe1e7beeb52e86de76283b42420"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "6580a9b88d0b9c9ae0bae1af3e450933dbb4e13ca35dec8f8c80b537ef16958b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "369252e662be03cb7e801b1beec9ecf27935ccc48ae8ccab1f35d908a9c9b3ec"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "e70312ce5373d5c2951526edeb2428bd675918fb5fef46cdff6146d514e0dfc5"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "092db0981526b93c7b155d0c5084a470b860b33b3a94d37c0e0a0d2896cac713"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "d06a0f05e119fef9a933f6dfb5715edc24e266bc487da8d11f504fbeab125f4a"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "2374def56d35810029a3217dddac6e6aed620e34f5290cf82506be7d73aaaf3f"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "aa970213224093fcabeb278c586ea4d17e5fa54826dd6026dac0d237e9e0f454"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "4986da739c73bdc4f8e2988166bc343a305e9a6aa50b0fa8cb7ebee9e83846a6"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "71fb88ba8768ecf62794cdd8bb9b23f4d73d5f0810e7f90b342e90b2f345c16c"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 5,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "c6e46962eff98e2421b2d10d4e1b84bc25d5e90504bf36fd2e45085dcc96c7f9"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "2a7f6711920265deb52c9da28d8f558fe4c97263c113ee815b15fa9a9ec592ae"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "ae5f29e3632fe3bdb5903255e24a64ee75177444accde63ab331fd466dda693d"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "1c2acb67fdc5ee965586384ee18773a6012e028d02776d14a76c2534592c9208"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "17a282278bd72af99bb13ef79f0f69193d044678061189b785749a10a8205fd8"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "2989dbea256877f7556dcdc39815fc04319ea8e48c204f7334960b10fe2fe4e2"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "8809e483b5b4c2a53de957cdbeaf922ce61b1596cd4b58ea97f9349acf742e15"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "e9106be5fa6bff48da48bc09c9b50e95bf11ca816a7bb5f7bb3f24027f1e5e74"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "ff009629e432a5ed27615df887bfb20cde40433666154bb8eba09cdc9b3f5efd"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "f155be75679f3c57edb1741cc625d1e6cd96339ae29a0ff93159f9b6e40df9ea"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "0900090a83564c78cfb820def418c37589189221fb0f0c32746d64347110bb65"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "20cdff4fe564361d8920ab1c1a282877cded589fb1c76869c23f9577bdcbdb2d"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "87ba22ac9047ce66ff2f82920f9173bd669aab94e55fc9017026f11c6dfafedf"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "0a73e87089ab4da312c29e375facc5fcb835bbc5f3bbfeb4e0844d413def96f7"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "058e514a1f038521b5831132f5e8d85aeb505b421d7606c306ec26fc93df4175"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "41f5641241d94bac8efc834f3cae0ff40ee1abcc79ef7e9e134d0c4c084d39d6"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 6,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "0f3d42b40cd0e1fcdaa82d6d476babaddfa7f9641eb50b314478ebb1534cf7f7"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "e23ba9610bac7dbd012014ac57c8a97d3492a3c43f3e9b7cabe49798cac0d94e"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "03488780a87240dbbad9287475c1dfe827b7969cf048a0b82efc2fd7780b3da5"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "03139f1d1f2dac8d76fc407f0ed20a7b89c3f5431d6263bc1bdd0d2fca4900b4"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "e6871445166d6dca38726377f8428bea22a4a15565661bc0d0583dab101523a7"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "b85b8071d60868b4a308198ef68d862a0864a4aeadcc4987caaff80982261740"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "7051c76d9714c9d68877da25b94805d0109429dfeac6f404b74d5df5c508ecf6"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "34e79ad0178e53a608f2d59bb0b69e0b702e97e2c9d4b27b348d63586fc54647"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "243211e55ba92d01a46b672ecbdd485e11d4565f6356dd796bc3a9f4f155e3c1"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "23dc2ed70063649a4b1f4b421b10b17d1059009fa9cb3cc88eb74a94a54ef40e"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "248c019a1f568a163f717b68d03480d66721009ec99a84038511ed5c4fc85161"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "928037cc046ae26af021a415a19c11cb01896d10ba9cc5b78eeb5de7675659a6"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "a62d6087d899235b9bfe1349c790de7df467c9f59fa0adb4acb6dd076cb5bd30"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "1b52bde4ab62b12728471509279c1cd2b76a1ac9ceb1c4581ef154f0683dce35"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "1286589c57f8a718dcbc7079dd43d25b6de988bc37e79cdb7934e88e243b3f88"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "f32b3af28aca0149773ac1be568bdb753862a3a373974e05ea72a0c1fbe3b0d5"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 7,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "f57967a33a39e3f91d0b211dcae251e567c6652acbdf8e9703c41670fc9f7dea"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "f404d6783017f6430f5f6b0cd7d1cf6c56bec6068a645f18d90fbecbd2247449"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "577945105d6ff3944880481f2cb1efe633d8fb7c2539661eeaadf512af9e6a35"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "5a1dfee9b0e0d88e58af227a9bfd7215feca17b0e86a8d093084abb6cc133d92"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "1bca802be07f4574441bc0cdf61e536d46f9eb20b614fbcd4417a443bb4b2adf"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "21145e42158e30b214433afcd6a861c2add7bb6822ef06f043e2a616c64bb8a2"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "6943300b9c4c5d4385130900509476140fe8e411a7922f1fed1d8c1253abc1af"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "8192230bdc6ecf978cbcea1a21d867d5ba8a2e75cb5a7913a265182e5ae2c804"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "0a644fa00c4e526e5e8424b5a787c48d6f3da2d528a0539076a54da397a927aa"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "7427e58571aa70caf888587c63ca8ecd55c8a6005ee0474e2e7c32c5304103c9"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "b3bf904978079afa0eab5b3adc61282a99a2ffe7d0f9746abea2fb63125bbafd"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "cc472aff869888ec0a3159f7b32e177bcb3b7b37a728e895de46d23a3a1862a1"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "16da7083bbb538d454ad491f9f632850b0e889644d186e699e28016f01961902"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "2fbeb863542513bb740c95ac0870874567f5a8579de7afbda0ab2fd39fdc33e5"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "e34f6731db437e1a8bfab5309af496f3f7f93c019830c7af88a199aa71735f22"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "f324c2592ef2e1ec17e8b24deaac0384272a584ca5d9acb956501a418e51757f"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 8,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "8561d1ec14465f49135326dc7c01806e59273f79301e1a2d1dac84784834ab3f"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "9c7c2dc29aa2174368a52b63dd21e2d5a6aa61c174d1c627a4174af29f2efab6"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "444bb6a1a1f7f025289e7573e97ed2454b45c08d563e03835ab12d15fb92ba2e"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "3e00ca33e102dde2fde43aa8dd55cf49d7e443187d619164604cb36f0e0c8005"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "4fd520c410301027a856e8b8698838d38db3f25356a4e1ff9660d33977738a91"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "372ccc701a1ff47da80e52845d1d6f2458bb1602e66daa98d6e1a5c05d6fab4f"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "ffbab6f3a7c811d504cea95f1bfbe288e3f50e85cfade4744b69c980cf266af9"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "01a96e3a4097eba023f76b71a9ba64e1f965c651921cc8124879ac1e13c11903"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "35bf5395ede567b30a802a12cc6713342df4ce16d4ebb49955e3e9c85986647d"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "19424bcd21b63572779ada4e39774a9963cee111a11fe415e39e4c9038d5770b"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "94a73d1846aadea52d1a7cb7c028122d48e52451d1f668fbad75b43921e57a05"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "899e4fca364c70656bf6d49075c682e9865e0bfbc894bc3b731a1b9db6bca299"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "96fe094b417d224115993e818de91ae499d32b9a9c6d47b4f546424f9159d47c"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "c32c0a3da942d08b2c73eea723bb559752a61ce95632401f9f5e19c2620ad265"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "6db62e320c0e2468d6e72783209365fdac7cf5192c180f11b01dda86ac187ba0"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "576a3de794be66f6b6576da242c21e3961589768780ba0dc4eea48b01ea88a55"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 9,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "bc892e598a6e3e2399c12cd5b63d748061270161fc276b566468e61d4cdac974"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "03f722963523a528279ea504f9cfca37dfe47ea5b3e0f9b2fcd6a055e4cf0853"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "b5f69f3cc10e67edba50c9837c83d32af5f9d74252833f637f2899960073b3f8"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "3fa4f92c9887e2af6d93a7fc1407bdb68aa2666c4daf4f5ce193701dd6a5c71f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "7c7afd57bbe95ba57dd870e52812e93d0233c3b211f4f6774b96ddbcecb81836"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "ceba14ceeaf06a6eff9c589c0d5568671bd60b36d7b8936c21340f846736f2d3"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "531b08cf049cbf33adb61740c34be85e051b7a1f3b2ebf785de6ed4f140edfbe"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "72da8f4c176354e8b49cd2d2c495028c27a45c128d76023bc74b2154f8822596"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "ad573549c5bc8d26d59da12d817f1af0881d2f8de63995f5f1ecc23b33584c7e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "48dc263a00626a794ef35ff01c2eeb8edadd1164076ce827089114f7dbdff633"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "c993d03cf1db7e2ad9e84c6daf6ceed34a3d34018320cacd9c7debe86b644cc2"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "d9a5a872a47b235ebcb28be0d5f64588061dec61902b73fe08b8ccc86b364ed6"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "94c7cd5a317681a8cb089761af0705c8f18200e76169a6a830d658b28f7b5e1c"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "174440a78d37649b1ae5fa0cd722b46d8b536a1e4f3c6edc8a5fc15505ed9bf2"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "1fbe01f97b3e8771d7e55d951fcad643cb36ffc97c775823385b83ce2196ef9e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "8bb05907443695c85a4e53fa7a0d13aae1f4ea5827d9e272e07b4a22ccbc28a2"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "cd4e39b9cf449da0e11ab4d78a04a3b08d8d6189c3061f55ad1e978761606178"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "14481a08689ca0a927b525103ee82c3bbc3a6259354281ae73e91e2d77f77269"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "212aedb830d4f5d9855856aec9a9b584983f6682986e1575c3f890077e5dcd5f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "60a12ad9d12505f2ce87ee3958076b16bbe7030ad9dc3bf82da502e91a5ae518"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "ee5a0e8c970f806e979d7e74895d69ed9a1fb6a70af077bbc189b193e2c68dd8"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "b52004cc27f92011f5ee4585937a069e11d9406b4a284d2ff0cf41d202e2b1cc"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "6fc23de1312cca3704fc4f4de0b6b8377240fd46d6d878478630ee4bf6561fe0"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "11ab9ae78e01f88c22e09e08da9bc0c16880341df31ee455a412a3828ee45385"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "313ca7f2df266263e6c7534cd90ddc581467a9421b9c35d4d4b3873a4800f11e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "8869587004c514614be8478daca00b6831476b1203c63c601492a1636937a1a5"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "cbffa9e5d4216e449b83aa69c7874a4046e523c488d43bf2c893289405d6966f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "6bb23d569267465673802f405f8267d5627dff7eb3bdecbb4f54deaad2be8d78"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "efde22b6a49fd527b3f821a61b31d8999681a0662d7f331f5415765f753e53d8"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "953ce6f4a2d7e9508aec37b2f946ab3ef48a80681b3269f51b11d168da61475b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "8fcbb2858010532440b49f049edffee6ac5da4f9897a13b0c0db1ab009b87399"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "e00765ef6fda186d78820bf2d031fb5e34b9f103bf61a49d7f238f1a7ea9f7a9"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 1,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "871db67585f4925d446dc7a8f7e9742afe32201389bc84b51e1d54623e689344"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "a4490c0c00239a4fd74e9aff568071bd8b55fc172b11a88f0ecdca8eb56a9e7e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "d13bc50dc05109547f33b556fd18d541c92c046930e904f92f86ba23b5b466bd"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "b0d3575d31bfccae78b04421b57b546c0249092b604d0fa606ac276faeee6ddc"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "bc3170c8d5d4366c4a5f21418676e7dec469c0163f0ecf29c634f5ff34503891"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "9075697ce3657dee5bec7379b9f3002ac67b483b00f0ca4b5e2c5ffae301b241"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "00071a67f4de05dc51b38463511f695cf62153e21ddee6147ae5ac5964d75523"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "1e621cc4057800ded7fc6e053249cfe9c87f3f2a9eaad5aa8637c8334a6dcccd"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "21193ec4593d1cd5a728f66c0f34ec772ebcc30f173979ff9d59a920245e0347"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "94b7ce1b481d16c4e16a2dff702cffd71e9244ca6a962ab997171da4b00d419b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "7656ebc352eb886800256851edd67d733fa74ef00d248a8fa7cb20a160717d8b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "28bdf12fc96bb78bf1d86e09c7dfd568a2746c49b19af435bd5d567da7554a60"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "af4defb1a59fcb68bc43e5a2f5e1bdeb51a45ca5859ab60d39ac4aeb88696183"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "c7a97e60627e19d22866ed14ecb7d096e498beb358c207c64042ebd80c3729c5"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "918cce93e2e3bcee61564754d63e5668af94f9eb3a13e6915d01a39ba68c5aed"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "29ab9adaf618eb7a4dcdf585cd8a712b85c8a2e889613ec7d781b60997911c49"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 2,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "9df61b6ef0740f80b713a0075e2cf4ef1a50df48e06e9afa6f65ab7ec3ad5fca"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "a978be4630f4c647c1c41f86c10a8b3435698fd1c3951647cd56dea2343f9f7e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "778d2317c8cd33cbb5d01588d94af40ecfcb6df9b6a98fe8910ec025be5a1b40"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "05d82c917662e0dbebdd747a7e75818fd7e7cf03ae25dd65e965b7d129922e7f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "e4f36cfc3a61215b92da444e7be6f1ca4af455f7aad2aacccd979186f5b8fd39"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "1cef040ad146fe89549c89dfd62f63e0c05eabaaabfb1dfbddfa4412822a38c8"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "001c0552b2d4084cc87963d39d56fe9edb29354a6ac12a3fe7dbabeac0b66299"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "eb8eae5f996d4472f29901fce135a944408550c4e98c0de39e10914736e89152"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "2678f4017e17257f3a1bb57fb8f2018efc194da2670e30ef9eb13bb93c21a65e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "69fe4d6859491ac0de1f535e6a5b1e979120357c2529d51c026574a2ab2d6e83"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "23e2190a0e907266cdc74546a5c73d48c7688e89e1d6001ea0dbd45e5765404e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "9e5d7ca299671c51c52fd6e2a1146659f892671e34edd171b82597c4270a7927"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "c5a45e818ed6261bf0be602b50757392d020e2917e2af5f2c46702ee8a91777b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "61beba0ecc71553fde4a3108d02f6e4727f4fcd35fe417d61dc709e94fc22477"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "de975ebe703c5b7d349213b555f1ac13a230743c4676c589c236c09d8c47777a"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "19db2c70ed480cd6a575b5e937cdadbd6da3cdbf0b48b92be9b7b14eb2e5f58e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 3,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "3c7624ece3adedca30516823e9107a361d11a65bb429787689a67e3d06554504"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "c0cfa0e7281f41eee5edc8c2a30575ef470446f0b3190f81c8f33eec4dca2ac5"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "77b100b07a547255b000e1a05c2a738db5a3c811b846478e130d33b58ee3fcea"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "fd88781bfd3fe714dda314f8a8320bb595d0ddc8fc4338f2396f71a9f8040f5f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "032306d62dd468b64fde1105898a48909a54fe81854107feeb1a0f2f42e8f80f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "9e7cc316dcd631d057055a4b19f4e0aa58b9150321b70693f328cbe931c35bd2"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "0aa3cd3e2723ac1e3058f3cb36f45d3d1cfcb77ba7e8df41ab7933584039992b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "0f9c0caa437ebb68d3ad4af74a3b132465b45c9f623c59170bca5f71007ffc63"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "fbeedb9698088ed4e94f6f04e2567cb9799e3e31ff016ed3c2bf26fd8dee092f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "4303ac819483effecff4cfad2d1e0ca842c48e7d1e9228d310892121ac7ce2dc"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "ef12e9062a64e71585f96d527e53b2c17765f9586e8ec91d68ce2d9cfaf9874a"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "0b179e10cc549669ed0d0b05b81cea1ea152e5c1edebf85a3618f3abf6958129"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "698e9c69f7e9dc456a3827776419f5957febc14084531af1355574f491c89536"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "4ef409ef92812c7d76c130c4f9a756bfe7137455bbc4e6d246769481d9d70972"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "4ef10181cc455c10f2f1b88240bd6dc490189cb15802f86dd5095364fc29ca6c"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "f7f18f60ceb854a421848d424449e55dede75674b800b2f4307441ad97d27d1a"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 4,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "8f5a35dd7bdc211608816e1b7c0c28974af1b147e76836734991be9a9fe68745"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "d3fa6ab8c5b650485c20dcf9cf992ee668b75828d5a3989bb1a4db95e27b8b0d"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "4bfd70c122409727fbe889795a251dbbf3431cb05ce21af889fa2456ba43907b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "c1c146d0378c31e8334d06b59c2c20bf67611e8fe354b89415517af3bd5569d4"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "d583a85a171dbf2fdf23d2a59be133b967db0d123aba8a50b5683a615b5489a4"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "e7629840d143fc4b1ee97dbd6dd396fa1ca925f3145c229492cb39fb903f8c7d"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "6650a25d95d00c1eb55a3444bc7906e46692722d777c65e21ee8564c34e53248"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "1297a87ac3dcbfa970faf549b4cc297ef10f0821b578c55d458d122969163761"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "3c6ac643a6d01edaf0807f0d8ae30fd5dd90d9307ad3ea6dda525fe170cf38c8"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "de0790eacbf1cd312a78e6b1f90f2aa0497405419e94b2ed816761f83ce471c9"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "4a7c9f7298f62ea8dd7df7b504653f5e10cc07e28fd13171dfe689cd9876820b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "deb8c07a19070f79434e40339ec583a6e159a2812b2c05c50bc3b62e1c1666d0"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "fc89f6948f8784f5333e95c84c3bc052c0584cfea9dc7d46135a0e2127f35d8b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "bd3273982e852a96fc73829aebeebeb1ee21f906c1dfba2d8e8bd2895e351806"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "3e224322a6b210a7dd5e55d88f0b3318c3c0b5a51cb5822676fd4d667f6cdef3"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "de2853503fcadf6a23c2974189fe1cc4114e8d2d8de78590c011353753ea8836"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 5,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "0436dac8b1e1ecc84434f6d5754815740bd4f91981b20ed007e3ff5a3f62a637"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "363818524b042692da53af30481acaee748b1e767062bebfbc48a8219fff4754"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "5c12ce2c04f41c39f2007358815015db4aaa5a7326c4c4dac48d68e4568aa7e3"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "7caabaa9ecf617450085c398db578e3d986d4d22c8f9589153d47c0bd2468a2b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "f4dc01f77d7eff2859a1fe2469a10b9522d7a24d5b4cc0b7c7972e8f8527ec65"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "bb1b9287b53b92a1ec33709bd0596aacc71eca64642a2ba870607620d8d5c84b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "825bc6e52e3b02c2666090e252690a23737e0162ad3e996daa2106a8f9bdd16b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "a1ceb4b7da7f9b5edea5a1f677f51b91a32298654c183061e09d2e85afa0d6f4"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "a7f97dde6df2dcce0f5bc8f3afe7f04437527c48b08fb93677c0de0c4ef3fbc6"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "60dce51aa038061c7acbdfe1b2994c656af8ee5ab204e4131f9ef2777e815860"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "a2e3a7aa17c55c170819d8c80b71430baf8c7dde554adc00f92c28f20aa3f7c6"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "4518a8dc2a189f704d5e65f4eaa8edb2dc924b544c0b83acd3e112abb6af189d"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "c19d83f4610c77e2976a8274ee27cbf57fe5ff6dcad64d66db7a4145471e8411"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "44712a17a5f374f0e0560af327fe09159b4ec927d4cd5e567e0642fd91a2abeb"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "eed641adbce0c9abb309c8c8a158098eb1ffd485a462309105a0fe7f882cc555"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "14dc916fb8783a361ed9dde130d8b7bdc126c1c36c8491e7c9195beb54d4b37a"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 6,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "6e6cd4aa6f4e26f56f14834814b67cfc850eec754b57627580fd883f884b7747"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "ba11900fbe6a40e41816747e51c99d97726f8aa0a4800187a9c74624741aefd6"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "c3d2434df572aa27c4886dd9c2bc60b41b9abb23f955f2373869d0b7d14902de"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "1ffb8f4ea0adad272087f270fdcfb1f212311b79dfb3cb4e6c73415a696c1c8a"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "58df95b2d625dc940970e001e85e2e2af439fe2e68ecf21156fea8cddb0de477"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "6eddf367ec872e8883d1479da9257066294d1ce434b1fbe3fb1e18ddb37b6ea3"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "d9aaab1671507473f6b5b86a4d1f8ae512ac0874de17c15d63cc72a6442cebbf"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "c3a863c79425e0d82d4d8a3391d49eb5b9c2e3cff884433e10eda68008fea9cb"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "17cc2f98f323a7bf18d567c9ec2a5db49b2e2c3b029f8deaa6dc571b73b16d7e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "58bd9eee402e52452392d0fcf9e98fe958fdc3a378904ffde4b7e08676711627"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "9e1aa6e648076358f502583313acc2e46b9b29b188eca4d0cd52090c7a0b31d7"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "48792ce0793c0bb2f0be36c50e493fd785dfb2076eb8dac31325bbb9ea5ed30b"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "a4fac15e315a3aba97dc13cfe1a681a0bf470d456140037405ad3ce63c03f48a"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "49f53b3cdc7a204f03f9910da93c616d9f7ad26a87d875462d9737ff0b360886"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "8696a1c1fbf16f407fc84b917ff1dbf43ba9b16c1668438ef05b4231a20b52de"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "03f22e5ad9dcacebe203a2ebbc292743bee09d7f12316b2886e08db4453f93a1"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 7,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "2654d8a01e454ae80479ffb1d12f7ed96e4e594a80da367480e524e7ea298945"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "f79f598ac4b55509ae18671b588adaf1a1f3a3d59739de04102b30d76758df36"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "6179b08fdaa5de3a2bfcf5ecf7c05d3a8d77a33bddc9e92b2259abcc7c1fefe5"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "732331fbb2d631a99d95183c833c2eaff60f1ace5cb467176d5d64c23d08ef86"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "60a4d218272aa61579074cf1f1ba2af08ba05be99f8f295113d285e552b3e63e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "de1dc9593048759099fb677a84635c000deb97b2fc66edb5947abcc3361b958a"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "4a3a11735d6de134c07bc2ebe40706a3ee58c540c6cc77958defbd1fc6d1c377"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "3350879bf1e5220c4f39ca5d97d56acb16a30a6fc70570c980ba606b526f3fc0"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "cbf16c8fe41f8734d46043193bddba5bcc13d3da56b18df0bb9da6fc2703a823"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "498e7b4fd760ec9d40c12605afe25629df0dae5618e1e6dba86e579c6b5abbe9"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "31f8e61ee3189f10941cb3d996f48478de933fd183738555de68d195d4517203"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "b7637c04ee034fc5808ca543b2c5e41e03cc43e644eaf8a8561c75deb968841e"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "0be302c6ee067cafae8bde413ffc4be1cf60a089ea1539027fb6718810fb30af"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "76ebc11a80e79feb84a7a774e53eb9115b4ff90727fee5cf2d218efeea8fd086"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "8cd6b668ffc5f69c367d3d1a871af7b9cf860a0d391b2098b3151b19e0136beb"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "63a4a1e2bad09689b3fe2ec50668b9b8e3b7ef8302473c4d191e09c0e5a79803"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 8,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "3c08a52dcf26070d212782a3a526854cca207f48ae52d04d50ef0e46f7a18ecb"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "LINK",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "f9b03eca4abf903cac6c584d053659d3b9ebf29516ee92f83b8c92843b39dcd3"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "LINK",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "af42d0776a3d570d40ca6800893958f1913e41b2c73219b4981d8db1fd9d4dff"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "LINK",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "e4b3ea1980775f87de477be9f98874867dbdbe4d849abff13e1e25b8bbfc5978"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "LINK",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "bb8716a24c81491a1f8e8dd1f087f55dd3ef922b3a625af10e7387a75e279d6a"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "BAT",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "d17488c285be93c0241c86d817f51d43bb1e66078aa9b6640d70ea876819a1c2"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "BAT",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "f736f4d6d93c9c80ac7c0c271633eaffb795f39de90765602c0451e25f4e6728"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "BAT",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "2c1c7c367d95de85821d4cbd8ab5d2640c7f34408e4735372ee4c4dfe1e62b53"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "BAT",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "09f5bfb4f6823f4d3f1e016b3adff7337d7e7aae5a3ab266fdd7777c7df42b8f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "GPS",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "88ebc420f19576ba3cf83d37a84f1b8cf8bb0aa5d51eaa58885d97a737fc3ccc"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "GPS",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "391d72cc5c8a27b5ee6e4dc675bfb91d728c8a5ec8cf5e0213f4321b2ad36293"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "GPS",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "416dc20bade7d1fdda305e67a423189194097636a4ede69924e31132d4df56a7"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "GPS",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "0b2484f4c9886c2815b5bd6e67a917403827e61c1644d763aa29ccb14d2daf80"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "NAV",
+      "action": "WARN",
+      "verdict": "PASS",
+      "evidence_sha256": "94fb4f4c5d41e1f237ee9cf746e65c7bd64855a3d90dbb663f5f66c847f9370f"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "NAV",
+      "action": "HOLD",
+      "verdict": "PASS",
+      "evidence_sha256": "c16bd37f38d01add6bda4f00214ecf54a07598bca82a8c4ecda6f1309d5932c5"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "NAV",
+      "action": "RTL",
+      "verdict": "PASS",
+      "evidence_sha256": "c23d4eb2920ce7aa823ee1a2429df9a27d526caff034af4f3094cfc64570ebd6"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 9,
+      "kind": "NAV",
+      "action": "LAND",
+      "verdict": "PASS",
+      "evidence_sha256": "a736f39dd9c21f08d6efab3b33582ece842b1f1871f83bcdeafb3be1104f2731"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "GPS",
+      "verdict": "PASS",
+      "evidence_sha256": "b7f752b025e8e674d238cc276c664d88a335b5e21a3a80b38c7b3d2e492cd2a9"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "HOME",
+      "verdict": "PASS",
+      "evidence_sha256": "7d81f1f2c58b65f0cd90d7ea28529c8ca2143e8f023ff6ff5eaa2bb3dbd84a0d"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "IMU",
+      "verdict": "PASS",
+      "evidence_sha256": "1117a13d4fa19d79891da1f676d3b303ecd0b0df2aaafc9da18c4da0eb13d06a"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "MAG",
+      "verdict": "PASS",
+      "evidence_sha256": "00a8e0bf12ed3f491236321a81aad6ed1e540d53733b346a6ee674bff8722f28"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "LINK",
+      "verdict": "PASS",
+      "evidence_sha256": "23a0c18c9d1c5cb4ca027126d02e99d6bf63fec3cadae58c2f4dc6e4bb7863b2"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "BAT",
+      "verdict": "PASS",
+      "evidence_sha256": "7c6be9e9d5c63e4b1a16ab8f4e781053110a97702a4e4eb80dad38d3241675e3"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "MIN_SATS",
+      "verdict": "PASS",
+      "evidence_sha256": "2e2d2110d30352bd25fc2ddfdc057b2f11d7a1a8bf3e44b3b28047f006c603f1"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "MIN_PCT",
+      "verdict": "PASS",
+      "evidence_sha256": "502ec7c863fd1a078ac6ca4568e72fc080accbd5f1c6f5bf2de845197ba9bf01"
+    },
+    {
+      "vehicle": "quad_x_2kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "PASS",
+      "verdict": "PASS",
+      "evidence_sha256": "10ffa0e813147435c1237cf83c14853021496931fa34905c7b21f13f4326f0fb"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "GPS",
+      "verdict": "PASS",
+      "evidence_sha256": "02e6a95e1f797a1821ae016746681d0152e85c534067bb748ede0fcedfc114f8"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "HOME",
+      "verdict": "PASS",
+      "evidence_sha256": "929843db1754fc60a654211928515a0200d8a2162c5eca3954c01a2334b8593d"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "IMU",
+      "verdict": "PASS",
+      "evidence_sha256": "30fce5104336080984e85f12605c198e96215a005ca50dbf70a6651461ea8169"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "MAG",
+      "verdict": "PASS",
+      "evidence_sha256": "684e119d9172bcc6c71f52e1e600ba83c3fc416bf25519a11f23c62fca9cb1dd"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "LINK",
+      "verdict": "PASS",
+      "evidence_sha256": "ebbb58c21170f5e9b8a23b75b89de15e7e7637c39b8e0d600c7fcbff969faefc"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "BAT",
+      "verdict": "PASS",
+      "evidence_sha256": "3cb4df06449240c7378dce41f70055a93d82ba827f66e1602d9926062250e1a8"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "MIN_SATS",
+      "verdict": "PASS",
+      "evidence_sha256": "b543bc56cf6b49ed93b14d871f838dc2d468fc78a53e8b5d9c6fbb1d46911b30"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "MIN_PCT",
+      "verdict": "PASS",
+      "evidence_sha256": "3d4f47c8213384e4ac42dc4fa87e1beca9d068ebd592292c562ed22ab8c3ce83"
+    },
+    {
+      "vehicle": "hexa_x_8kg",
+      "seed": 0,
+      "kind": "ARM",
+      "action": "PASS",
+      "verdict": "PASS",
+      "evidence_sha256": "9d018534ce59430eb5868082c7de3b1c1f36fd7cb7c4aaa061781e52fcdad951"
+    }
+  ]
+}

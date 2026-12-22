@@ -29,3 +29,20 @@ The [K2 regression](K3_K2_REGRESSION.json) at `a2b08f2` passed 20/20 quad and 20
 ### Preflight verifier correction
 
 Before the first matrix, CI initially reported early intervention on LINK/HOLD and GPS/LAND. Recorded guidance changed from waypoint one to waypoint two during the confirmation delay, at 13.4475 and 13.0425 s respectively. Both positions were within the declared 2 m arrival radius. The examiner now requires a forward route step at a truth-confirmed waypoint during that interval. Advisory scoring includes arrivals between injection and warning. Neither the flight code nor the declared policy changed.
+
+## Campaign 01 · 2026-12-22
+
+**Accepted, 338/338.** The [complete summary](K3_CAMPAIGN_01.json) covers the matrix declared in `c3059ea`, flown at `464eb6b` with 14 workers. No failed flights, execution errors, reruns or replacement seeds. Every verdict was replayed from the recorded files and every evidence digest checked. Peak horizontal radius was 28.387 m and peak altitude was 8.293 m.
+
+| Fault | Quad | Hexa | Time from injection to action across all runs |
+|---|---:|---:|---:|
+| LINK | 40/40 | 40/40 | 3 s |
+| BAT | 40/40 | 40/40 | 1 s |
+| GPS | 40/40 | 40/40 | 2 s |
+| NAV | 40/40 | 40/40 | 0 s |
+
+Both vehicles passed the eight separate arming denials and the healthy control. All 16 denied cases had zero command and rotor speed throughout observation. CI passed 787 tests with 9 skips, including 10,000 random 24-step sequences and explicit preemption from all six airborne modes.
+
+The K3 executive entry points are `Gate.arm` and `pilot.fly_step`. The K2 baseline retains its original mission API. K3 tests a five-second GPS outage, a one-fix position inconsistency and a simulated capacity reduction. These results apply to the declared simulation conditions.
+
+The full archive on wisdom1 is `~/aeroforge-srv/selfbuild/data/k3/s4-k3-464eb6b-01.tar.gz`. SHA-256 `0996b95e970f2d1a7f4387f5043f18aec8270089fda6b56ae235661ba952dc09`. Both archives have adjacent `.sha256` files.

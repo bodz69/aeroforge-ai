@@ -207,3 +207,5 @@
 | 2026-12-22 | WO23b1 | 1 | PASS | APPROVE | accepted | yes | Correct arming guard, monitor, guidance and catalogue edges. Extra explanatory comments and docstring harmless. Local checks pass. |
 | 2026-12-22 | S4 exams and properties | 10,000 × 24 | PASS | — | external | yes | Codex wrote the work orders, private-reference-checked exams, random pilot and arbitration properties, all-phase checks and smoke tests. |
 | 2026-12-22 | S4 preflight verifier | 2 false alarms | corrected | — | external | yes | CI smoke rejected ordinary waypoint progress during confirmation. Codex fixed the examiner before campaign 01, retaining the radius and all deadlines. Original files replayed PASS. |
+| 2026-12-22 | S4 campaign 01 | 338 cases | PASS | failsafe verifier | accepted | yes | Declared c3059ea, flown 464eb6b. All four faults 80/80 each, 16 denials and two healthy controls. All evidence hashes and offline replays verified. |
+| 2026-12-22 | S4 audit | 55 rounds | PASS | — | external | yes | 28 orders, 19 AI merges, eight failed orders split and one lead rejection re-examined. All round records matched wisdom1. CI 787 passed, 9 skipped, 8 import contracts kept. |
