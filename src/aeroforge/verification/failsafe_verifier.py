@@ -194,13 +194,26 @@ def _fault(
         require(
             not any(e["id"].startswith("CLEAR_") for e in events), "premature clear"
         )
-    require(
-        all(tuple(s.target) == ROUTE[0] for s in samples if t <= s.t < start),
-        "early intervention",
-    )
+    # A waypoint can be reached while a delay is running. Only accept
+    # a forward change of mission target at a truth-confirmed arrival.
+    pending = 0
+    for s in samples:
+        if t <= s.t < start or (s.t == start and action in ("WARN", "NONE")):
+            if tuple(s.target) != ROUTE[pending]:
+                require(
+                    dist((*s.xy, -s.h), ROUTE[pending]) <= p["arrival_radius_m"],
+                    "early intervention",
+                )
+                pending += 1
+                require(tuple(s.target) == ROUTE[pending], "unplanned target")
     after = [s for s in samples if s.t >= start]
     require(after[0].t == start, "missing command at action")
-    _response(after, action, p)
+    # Score the entire route including waypoints visited before the warning.
+    _response(
+        [s for s in samples if s.t >= t] if action in ("WARN", "NONE") else after,
+        action,
+        p,
+    )
 
 
 def _examine(directory: Path) -> None:

@@ -25,3 +25,7 @@ Run `scripts/k3.sh /tmp/k3-01 12` with a fresh output directory and the K2 Docke
 ## K2 regression
 
 The [K2 regression](K3_K2_REGRESSION.json) at `a2b08f2` passed 20/20 quad and 20/20 hexa in the pinned image with 20 workers. The K2 controller uses the standalone sensor and rotation modules. The K3 supervisory modules are outside the K2 execution path. Archive on wisdom1 under `~/aeroforge-srv/selfbuild/data/k3/s4-k2-a2b08f2.tar.gz`. SHA-256 `36fa71cf293723ea3dcbe117f971ca80549139b7e11eb2681448fdc3bea53d5b`.
+
+### Preflight verifier correction
+
+Before the first matrix, CI initially reported early intervention on LINK/HOLD and GPS/LAND. Recorded guidance changed from waypoint one to waypoint two during the confirmation delay, at 13.4475 and 13.0425 s respectively. Both positions were within the declared 2 m arrival radius. The examiner now requires a forward route step at a truth-confirmed waypoint during that interval. Advisory scoring includes arrivals between injection and warning. Neither the flight code nor the declared policy changed.
