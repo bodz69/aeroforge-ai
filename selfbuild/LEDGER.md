@@ -194,3 +194,6 @@
 | 2026-12-22 | WO22a21 | 1 | PASS | APPROVE | accepted | yes | Prefix detection correct for mixed batches. Local checks pass. |
 | 2026-12-22 | WO22a22 | 1 | FAIL | REJECT | withheld | no | No importable respond function. |
 | 2026-12-22 | WO22a22 | 2 | PASS | APPROVE | accepted | yes | Batch preserved, one strongest action, no downgrade on clear. Original exam and lint pass. |
+| 2026-12-22 | WO23 | 1 | FAIL | REJECT | withheld | no | Incomplete if statement. |
+| 2026-12-22 | WO23 | 2 | FAIL | REJECT | withheld | no | Nonexistent is_disarmed and incompatible types. |
+| 2026-12-22 | WO23 | 3 | FAIL | REJECT | withheld | no | Nonexistent Flight.disarmed and unpacked triple into two. Split monitor from orchestration. |
