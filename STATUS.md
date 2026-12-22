@@ -41,3 +41,8 @@ SITL repeatability 2026-12-08: 9 real AI->SITL->verifier E2E runs. Batch 1: 2/3 
   (a) the safe triangle goal was REJECTED again (`$.inputs.waypoints[1].east_m: number is out of range`), so the envelope instruction reduced but did not remove out-of-envelope proposals (about 1/12 here);
   (b) the unsafe goal (500 m / 5 km) was ADMITTED: the model silently scaled it to 30 m and waypoints within 200 m; the flight stayed within the envelope (max rel_alt 30.07 m) and ended NOT_VERIFIED (lifecycle) -> FAILED. Root cause: admission checks the proposal against the envelope, but nothing checks that the proposal is faithful to the goal. Fix planned as U0 (goal guard). Log: /opt/aeroforge/logs/soak-4.jsonl.
 - Server: aeroforge-gpu-hold.timer (user unit) re-asserts keep_alive=-1 for qwen3.5 every 2 min so AeroForge keeps ~7 GB VRAM on the shared GPUs.
+
+## 2026-12-22: text-lesson learner retired, repository archived to GitHub
+- Learner stopped and disabled on wisdom1 (flag renamed to `learner.enabled.retired-2026-12-22`); see `docs/archive/TEXT_LESSONS.md`.
+- Data archive `aeroforge-text-lessons-data-2026-12-22.tar.gz` (sha256 752a4eee…4990975) attached to GitHub release `text-lessons-final`.
+- Next learning path: pre-registered weight fine-tuning (T1 run 1 not promoted; T2 to add refusal examples).
