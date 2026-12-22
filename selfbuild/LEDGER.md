@@ -154,3 +154,4 @@
 | 2026-12-22 | WO17b | 2 | FAIL | REJECT | withheld | no | Incorrect vector rotation. |
 | 2026-12-22 | WO17b | 3 | not run | — | withheld | no | Coder timed out. Split cross product from rotation. |
 | 2026-12-22 | WO18 | 1 | PASS | APPROVE | withheld | no | Lead rejected missing health defaulting to healthy, including missing charge. Strengthened exam WO18a. |
+| 2026-12-22 | WO17b1 | 1 | PASS | APPROVE | accepted | yes | Correct orientation and component order. Local checks passed. |
