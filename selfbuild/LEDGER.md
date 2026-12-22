@@ -197,3 +197,6 @@
 | 2026-12-22 | WO23 | 1 | FAIL | REJECT | withheld | no | Incomplete if statement. |
 | 2026-12-22 | WO23 | 2 | FAIL | REJECT | withheld | no | Nonexistent is_disarmed and incompatible types. |
 | 2026-12-22 | WO23 | 3 | FAIL | REJECT | withheld | no | Nonexistent Flight.disarmed and unpacked triple into two. Split monitor from orchestration. |
+| 2026-12-22 | WO23a | 1 | FAIL | REJECT | withheld | no | Malformed trailing punctuation. |
+| 2026-12-22 | WO23a | 2 | PASS | REJECT | withheld | no | Reviewer cited earlier syntax error despite passing checks. |
+| 2026-12-22 | WO23a | 3 | PASS | REJECT | withheld | no | Reviewer again cited stale syntax finding. Delegate eligibility to existing table in WO23a1. |
