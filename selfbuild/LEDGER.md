@@ -159,3 +159,5 @@
 | 2026-12-22 | WO19 | 2 | PASS | APPROVE | accepted | yes | Exhaustive pairwise ordering, unknown input rejection and local checks pass. |
 | 2026-12-22 | WO20a | 1 | PASS | APPROVE | accepted | yes | Sensor predicates at and around thresholds pass. No simulator access. |
 | 2026-12-22 | WO17b2 | 1 | PASS | APPROVE | accepted | yes | Both cross products correct. 300 random rotations and both linters passed. |
+| 2026-12-22 | WO18a | 1 | FAIL | REJECT | withheld | no | Two unused mypy ignores. |
+| 2026-12-22 | WO18a | 2 | PASS | APPROVE | accepted | yes | All eight checks, disable switches, missing inputs and boundaries pass. |
