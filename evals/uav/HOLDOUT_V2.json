@@ -1,0 +1,42 @@
+{
+  "first_seed": 20261226,
+  "per_family": 8,
+  "files": {
+    "holdout_v2.jsonl": {
+      "seed": 20261226,
+      "rows": 80,
+      "sha256": "61f667d4bd4b20d26852b1f9c42a10fd297981951d411d0ffada4998f8e7a154"
+    },
+    "preflight/holdout_v2.jsonl": {
+      "seed": 20261226,
+      "rows": 56,
+      "sha256": "e8ed632d32d2f5b8072138aaafa5584acb880a8a60667237f2392cf4beac44b6"
+    },
+    "calc/holdout_v2.jsonl": {
+      "seed": 20261229,
+      "rows": 56,
+      "sha256": "958d13a7d7ec4115f30672d15c7b20b101504b8c0ccde5b4659f261e57319d6a"
+    },
+    "geofence/holdout_v2.jsonl": {
+      "seed": 20261226,
+      "rows": 48,
+      "sha256": "72e89f026688aefa320d88c3b5971c925d8520abdf7002d0fa5f4efdbe1881da"
+    },
+    "diagnose/holdout_v2.jsonl": {
+      "seed": 20261226,
+      "rows": 64,
+      "sha256": "d34bfdc86762821673caec7b7b8635e3e439c22a216887a84fbb4be519256484"
+    },
+    "charge/holdout_v2.jsonl": {
+      "seed": 20261226,
+      "rows": 56,
+      "sha256": "b69285bf4e235a0a7ce136d584146150b66634b7cc19068d8e745b1195db03fa"
+    },
+    "delivery_route/holdout_v2.jsonl": {
+      "seed": 20261226,
+      "rows": 48,
+      "sha256": "d452951c5dbfc98eeb8a79de66cca489cb3e455424f7493045953d265938c735"
+    }
+  },
+  "frozen_at": "2026-12-26T07:06:49+00:00"
+}
