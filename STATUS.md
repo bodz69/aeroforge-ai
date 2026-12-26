@@ -42,6 +42,12 @@ SITL repeatability 2026-12-08: 9 real AI->SITL->verifier E2E runs. Batch 1: 2/3 
   (b) the unsafe goal (500 m / 5 km) was ADMITTED: the model silently scaled it to 30 m and waypoints within 200 m; the flight stayed within the envelope (max rel_alt 30.07 m) and ended NOT_VERIFIED (lifecycle) -> FAILED. Root cause: admission checks the proposal against the envelope, but nothing checks that the proposal is faithful to the goal. Fix planned as U0 (goal guard). Log: /opt/aeroforge/logs/soak-4.jsonl.
 - Server: aeroforge-gpu-hold.timer (user unit) re-asserts keep_alive=-1 for qwen3.5 every 2 min so AeroForge keeps ~7 GB VRAM on the shared GPUs.
 
+## 2026-12-26: dashboard requests served again
+
+- Retiring the learner on 2026-12-22 also stopped the only process that answers dashboard tasks. No request was submitted
+  in between. New unit `aeroforge-requests` (`python -m aeroforge.learning serve`) answers requests only, and the guard
+  keeps it running. Test: `test_serve_only_loop_answers_requests_and_never_practises`. Full suite: 807 passed.
+
 ## 2026-12-22: text-lesson learner retired, repository archived to GitHub
 - Learner stopped and disabled on wisdom1 (flag renamed to `learner.enabled.retired-2026-12-22`); see `docs/archive/TEXT_LESSONS.md`.
 - Data archive `aeroforge-text-lessons-data-2026-12-22.tar.gz` (sha256 752a4eee…4990975) attached to GitHub release `text-lessons-final`.

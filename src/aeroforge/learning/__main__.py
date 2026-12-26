@@ -1,4 +1,4 @@
-"""Practice UAV skills between user tasks, or inspect the current practice state."""
+"""Serve human requests, optionally practising UAV skills between them, or inspect the current state."""
 
 import argparse
 import json
@@ -111,8 +111,9 @@ def run_loop(
     control: ControlPlane, gateway: Gateway, stop: Event, *, profile: str = "coder_primary",
     budget_per_day: int = 200, pause_s: float = 20, flight_every: int = 5, once: bool = False,
     eval_every: int = 300, research_root: Path = DEFAULT_ROOT, window: Window = None,
-    min_free_vram_mb: int = 7600,
+    min_free_vram_mb: int = 7600, practice: bool = True,
 ) -> None:
+    """Without practice only human requests run: no episodes, lessons or holdout evaluations."""
     db = control.db
     rng = Random()
     recover_interrupted(db)
@@ -123,7 +124,7 @@ def run_loop(
         return (wait_for_gpu(db, stop, window, min_free_vram_mb, once=once)
                 and control.pending_user_experiment() is None)
 
-    eval_due = _eval_due(db, eval_every)
+    eval_due = practice and _eval_due(db, eval_every)
     last = db.execute(
         """SELECT error_labels_json FROM learning_episodes WHERE split = 'train' AND finished_at IS NOT NULL
            ORDER BY finished_at DESC, rowid DESC LIMIT 1"""
@@ -134,13 +135,16 @@ def run_loop(
             reconcile_flights(control)
             reconcile_requests(control)
             delay = pause_s
-            practice_due = not eval_due or outage
+            practice_due = practice and (not eval_due or outage)
             pending = control.pending_user_experiment()
             if pending is not None:
                 task_id, goal = pending
                 store.set_status(db, "USER_TASK", ref=task_id, kind=TaskKind.UAV_EXPERIMENT, goal=goal, skill="plan")
             elif has_queued_request(db) and ready():
                 serve_next_request(control, gateway, profile=profile)
+            elif not practice:
+                if (store.get_status(db) or {}).get("mode") != "IDLE":
+                    store.set_status(db, "IDLE")
             elif practice_due and store.daily_episode_count(db) >= budget_per_day:
                 store.set_status(db, "IDLE")
                 delay = seconds_to_midnight()
@@ -173,11 +177,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m aeroforge.learning")
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run")
+    serve = commands.add_parser("serve")
     holdout = commands.add_parser("evaluate")
     holdout.add_argument("--root", type=Path, required=True)
     holdout.add_argument("--repeats", type=int, default=1)
     holdout.add_argument("--skill", default="plan", choices=tuple(research_eligible()))
-    for command in (run, holdout):
+    for command in (run, serve, holdout):
         command.add_argument("--profile", default="coder_primary")
         command.add_argument("--window", type=parse_window, default="")
         command.add_argument("--min-free-vram-mb", type=int, default=7600)
@@ -186,11 +191,13 @@ def main() -> int:
     run.add_argument("--budget-per-day", type=int, default=200)
     run.add_argument("--pause-s", type=float, default=20)
     run.add_argument("--flight-every", type=int, default=5)
-    run.add_argument("--once", action="store_true")
+    serve.add_argument("--pause-s", type=float, default=2)
+    for command in (run, serve):
+        command.add_argument("--once", action="store_true")
     export = commands.add_parser("export-lessons")
     export.add_argument("--out", type=Path, required=True)
     export.add_argument("--skill", default="plan", choices=tuple(research_eligible()))
-    for command in (run, holdout, export, commands.add_parser("status")):
+    for command in (run, serve, holdout, export, commands.add_parser("status")):
         command.add_argument("--data-dir", type=Path, required=True)
     args = parser.parse_args()
     args.data_dir.mkdir(parents=True, exist_ok=True)
@@ -216,17 +223,18 @@ def main() -> int:
                         exp_id, _ = evaluate(db, args.root, args.repeats, args.profile, skill=args.skill)
                         print(exp_id)
                 return 0
-            limits = (args.budget_per_day, args.pause_s, args.flight_every, args.eval_every)
-            if min(limits) < 0 or not isfinite(args.pause_s):
+            practice: dict[str, int] = {} if args.command == "serve" else {
+                "budget_per_day": args.budget_per_day, "flight_every": args.flight_every, "eval_every": args.eval_every,
+            }
+            if min(args.pause_s, *practice.values()) < 0 or not isfinite(args.pause_s):
                 parser.error("budget, pause and intervals must be finite and nonnegative")
             control = ControlPlane(db, TaskService(SqliteTaskRepository(db)), FileSystemCAS(args.data_dir))
             gateway = Gateway(registry, {"ollama": OllamaProvider()}, SqliteModelTraces(db).write)
             with stop_on_sigterm(stop):
                 run_loop(
-                    control, gateway, stop, profile=args.profile, budget_per_day=args.budget_per_day,
-                    pause_s=args.pause_s, flight_every=args.flight_every, once=args.once,
-                    eval_every=args.eval_every, research_root=args.research_root, window=args.window,
-                    min_free_vram_mb=args.min_free_vram_mb,
+                    control, gateway, stop, profile=args.profile, pause_s=args.pause_s, once=args.once,
+                    window=args.window, min_free_vram_mb=args.min_free_vram_mb, practice=bool(practice),
+                    research_root=getattr(args, "research_root", DEFAULT_ROOT), **practice,
                 )
     return 0
 

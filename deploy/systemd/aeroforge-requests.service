@@ -1,0 +1,15 @@
+[Unit]
+Description=AeroForge request service: answers tasks sent from the dashboard (RESERVED; please do not stop)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/aeroforge/app
+EnvironmentFile=%h/.config/aeroforge/worker.env
+ExecStart=/opt/aeroforge/venv/bin/python -m aeroforge.learning serve --data-dir /opt/aeroforge/data --min-free-vram-mb 0
+Restart=always
+RestartSec=5s
+TimeoutStopSec=7min
+
+[Install]
+WantedBy=default.target

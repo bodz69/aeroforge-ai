@@ -222,6 +222,20 @@ def test_learner_serves_oldest_request_before_episode_and_never_trains(control):
     assert control.db.execute("SELECT count(*) FROM lesson_candidates").fetchone() == (0,)
 
 
+def test_serve_only_loop_answers_requests_and_never_practises(control):
+    submit_request(
+        control, {"skill": "calc", "text": "Tính 100 W trong 30 phút theo Wh", "input": {}}, submitted_by="test",
+    )
+    model = gateway(control, [json.dumps({"answer": 50, "unit": "Wh", "working": "100 * 30 / 60"})])
+    # The fake model has a single response, so any practice or evaluation call would fail.
+    for _ in range(3):
+        cli.run_loop(control, model, Event(), once=True, practice=False, eval_every=0)
+    request, = list_requests(control.db)
+    assert (request["status"], request["output"]["answer"]) == ("DONE", 50)
+    assert store.episode_count(control.db) == 0
+    assert store.get_status(control.db)["mode"] == "IDLE"
+
+
 def test_diagnose_request_uses_flight_telemetry_adapter(control):
     task_id = _seed_finished_flight(control)
     submitted = submit_request(

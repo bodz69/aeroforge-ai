@@ -24,7 +24,7 @@ except sqlite3.Error:
     pass
 PY
 }
-for unit in aeroforge-ollama.service aeroforge-worker.service aeroforge-watchdog.timer aeroforge-guard.timer aeroforge-api.service $(test -f /opt/aeroforge/runtime/learner.enabled && echo aeroforge-learner.service); do
+for unit in aeroforge-ollama.service aeroforge-worker.service aeroforge-watchdog.timer aeroforge-guard.timer aeroforge-api.service aeroforge-requests.service $(test -f /opt/aeroforge/runtime/learner.enabled && echo aeroforge-learner.service); do
   if ! systemctl --user is-active --quiet "$unit"; then
     systemctl --user enable --now "$unit" >/dev/null 2>&1
     state=$(systemctl --user is-active "$unit")

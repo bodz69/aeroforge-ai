@@ -37,6 +37,10 @@ On wisdom1:
   starts the learner.
 - The unit was stopped and disabled.
 
+The same process also answered tasks sent from the dashboard, so those went unanswered from 2026-12-22 until 2026-12-26
+(none were submitted in that time). `aeroforge-requests` (`python -m aeroforge.learning serve`) now does only that part:
+no practice episodes, lessons or holdout evaluations. Do not run it together with the learner.
+
 To restore it, rename the flag back and run `systemctl --user enable --now aeroforge-learner`. The code is kept unchanged
 because the papers and tests depend on it.
 
