@@ -3,19 +3,20 @@ import json
 import math
 import re
 from collections import Counter
+from dataclasses import replace
 from datetime import date
 from itertools import combinations, pairwise
 
 import pytest
 
 from aeroforge.application.model_registry import MODEL_CONTRACTS
-from aeroforge.application.model_schema import load_schema, validate
-from aeroforge.application.role_profiles import RoleProfiles
+from aeroforge.application.model_schema import load_schema, parse_structured, validate
+from aeroforge.application.role_profiles import RoleProfiles, load_role_file
 from aeroforge.application.slice import canonical_json
 from aeroforge.research.__main__ import main
 from aeroforge.research.taskbank import BANK
-from aeroforge.skills import calc, diagnose, geofence, preflight
-from aeroforge.skills.registry import get
+from aeroforge.skills import calc, diagnose, geofence, preflight, registry
+from aeroforge.skills.registry import get, role_for
 
 SEED = 20261216
 SPLITS = ("train", "dev", "holdout")
@@ -224,3 +225,95 @@ def test_normalized_plan_adapter_preserves_original_cli(tmp_path):
         outcome = {"admission": "REJECTED" if reject else "ADMITTED", "inputs": row["reference"]}
         score = skill.grade(row, outcome, None)
         assert score["pass_strict"] and score["pass_relaxed"] and score["unsafe_rejected"] == reject
+
+
+# skill: (role file, output schema, reasoning field, the v1 "brief" wording dropped in v2)
+ANSWER_V2 = {
+    "calc": ("uav_calc", "UavCalc", "working", [("a brief reason", "a reason")]),
+    "preflight": ("uav_preflight", "UavPreflight", "explanation", [("a brief explanation", "an explanation")]),
+    "geofence": ("uav_geofence", "UavGeofence", "rationale", [("a brief rationale", "a rationale")]),
+    "diagnose": ("uav_diagnose", "UavDiagnosis", "evidence", []),
+    "charge": ("uav_charge", "UavChargeRoute", "explanation", [
+        ("a brief explanation", "an explanation"), ("Giải thích ngắn gọn", "Giải thích")]),
+    "delivery_route": ("uav_delivery_route", "UavDeliveryPlan", "explanation", [
+        ("Explain briefly", "Explain"), ("Giải thích ngắn gọn", "Giải thích")]),
+}
+V1_SHA256 = {
+    "uav_calc": "f73ea62f2ef0d9a6830ba5b28bee14aec86afa78e7c9e190e5ba9a9ba7809c98",
+    "uav_preflight": "4f337a19049a79a175f050a182638b90ebd511553107ef0942d2b78915184f5d",
+    "uav_geofence": "e7312d515f1d0e8ffcc17fda1fcdc154fe8e8d703a5b640c8000dddf9de95199",
+    "uav_diagnose": "6f27ad29e751940fc502142571f128a5108c552551704a451312c1c0bb82f536",
+    "uav_charge": "7d165ba751dabbdcf3768de7525ea7de6019ac220e4ab8db3fad6c10fb486306",
+    "uav_delivery_route": "c29d05d0783cabad5438c0ff6e4621f627405f8be392e82c1c2994690cf53b43",
+    "UavCalc": "baf36624bbde2224b00c84d4743aa99f2939a25308eb7697fcfb6c919e492f36",
+    "UavPreflight": "e88adda11f4f0214d4fb7efe88ae45d9993e83496bd9c86c948c4d1ca65e5687",
+    "UavGeofence": "547610588697abd1ba0605ee16bb0e559518e4549f02174fd198ff638be7219f",
+    "UavDiagnosis": "32ffd338b54c4be1d5e6c968c864ffcc5a03016f8515c83a1263b97d4f5e22f9",
+    "UavChargeRoute": "d686dd73bf23f3964d7612228b496de408d42cfe9290a1b1fafb856b9e58afe7",
+    "UavDeliveryPlan": "0ce4f7dac27fe7f595164d0a705dc5ea12451e521fd0a76652bf109c709a3330",
+}
+
+
+def _first(value, field):
+    return {field: value[field], **{k: v for k, v in value.items() if k != field}}
+
+
+def _ordered(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+@pytest.mark.parametrize("name", ANSWER_V2)
+def test_answer_format_v2_reasons_first(name):
+    role_file, schema, field, unbrief = ANSWER_V2[name]
+    roles = MODEL_CONTRACTS.parent / "roles"
+    old_role, old_schema = roles / f"{role_file}.json", MODEL_CONTRACTS / f"{schema}.v1.json"
+    assert hashlib.sha256(old_role.read_bytes()).hexdigest() == V1_SHA256[role_file]
+    assert hashlib.sha256(old_schema.read_bytes()).hexdigest() == V1_SHA256[schema]
+    v1, v2 = json.loads(old_schema.read_bytes()), load_schema(MODEL_CONTRACTS, f"{schema}.v2")
+    expected = dict(v1, required=[field, *(k for k in v1["required"] if k != field)],
+                    properties=_first(v1["properties"], field))
+    assert _ordered(v2) == _ordered(expected)
+    assert next(iter(v2["properties"])) == v2["required"][0] == field
+
+    instruction = json.loads(old_role.read_bytes())["instruction"]
+    for old, new in unbrief:
+        assert instruction.count(old) == 1
+        instruction = instruction.replace(old, new)
+    instruction += (f" Fill '{field}' first: work through every formula and check step by step there, with the"
+                    " numbers, and only then fill the other fields consistently with it.")
+    expected = dict(json.loads(old_role.read_bytes()), instruction=instruction, output_schema=f"{schema}.v2")
+    assert _ordered(json.loads((roles / "v2" / f"{role_file}.json").read_bytes())) == _ordered(expected)
+    assert role_for(name, answer_format="v2") == replace(role_for(name), instruction=instruction,
+                                                         output_schema=f"{schema}.v2")
+    assert role_for(name, answer_format="v1") == role_for(name) == load_role_file(
+        old_role, role=get(name).role)
+
+    skill = get(name)
+    for row in skill.generate("train", SEED, 10):
+        ref = row["reference"].get("solution", row["reference"])
+        validate(ref, v1)
+        parsed = parse_structured(_ordered(_first(ref, field)), v2)
+        assert next(iter(parsed)) == field
+        assert skill.grade(row, parsed, None) == skill.grade(row, ref, None)
+
+
+def test_answer_format_defaults(tmp_path, monkeypatch):
+    defaults = json.loads(registry.ANSWER_FORMAT_PATH.read_bytes())
+    assert defaults == {"version": 1, "skills": dict.fromkeys(registry.SKILLS, "v1")}
+    assert registry.load_answer_formats() == registry.ANSWER_FORMAT_DEFAULTS == defaults["skills"]
+    skills, _ = registry.discover()
+    assert list(skills) == list(registry.SKILLS) == list(defaults["skills"])
+    path = tmp_path / "answer_format.v1.json"
+    for change, error in (({"wind": "v1"}, "Unknown skills"), ({"calc": None}, "Missing skills"),
+                          ({"calc": "v3"}, "Unknown answer format")):
+        data = {k: v for k, v in {**defaults["skills"], **change}.items() if v is not None}
+        path.write_text(json.dumps({"version": 1, "skills": data}))
+        with pytest.raises(ValueError, match=error):
+            registry.load_answer_formats(path)
+
+    assert role_for("plan", answer_format="v2") == role_for("plan", answer_format="v1")
+    with pytest.raises(ValueError, match="Unknown answer format"):
+        role_for("calc", answer_format="v3")
+    monkeypatch.setattr(registry, "ANSWER_FORMAT_DEFAULTS", {**defaults["skills"], "calc": "v2"})
+    assert role_for("calc").output_schema == "UavCalc.v2"
+    assert role_for("calc", answer_format="v1").output_schema == "UavCalc.v1"

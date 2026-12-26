@@ -3,7 +3,7 @@
 import importlib
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
@@ -16,10 +16,16 @@ from aeroforge.domain.model import InvalidStructuredOutput
 from aeroforge.skills.base import Skill
 
 type SkillStatus = Literal["DRAFT", "VALIDATED", "BASELINED", "ACTIVE", "RETIRED"]
+type AnswerFormat = Literal["v1", "v2"]
 
 REPO_ROOT = MODEL_CONTRACTS.parents[1]
 SKILLS_DIR = MODEL_CONTRACTS.parent / "skills"
 MANIFEST_SCHEMA_PATH = SKILLS_DIR / "SkillManifest.v1.json"
+ANSWER_FORMAT_PATH = SKILLS_DIR / "answer_format.v1.json"
+ROLES_V2_DIR = MODEL_CONTRACTS.parent / "roles" / "v2"
+ANSWER_FORMATS: tuple[AnswerFormat, ...] = ("v1", "v2")
+# Skills whose v1 answer already reasons first have no v2 role.
+REASONS_FIRST: frozenset[str] = frozenset({"plan"})
 
 ACTIVE_STATUSES: frozenset[SkillStatus] = frozenset({"ACTIVE"})
 RESEARCH_STATUSES: frozenset[SkillStatus] = frozenset({"VALIDATED", "BASELINED", "ACTIVE"})
@@ -155,7 +161,7 @@ def discover(
         if not directory.is_dir():
             continue
         for path in sorted(directory.glob("*.json")):
-            if path.name == MANIFEST_SCHEMA_PATH.name:
+            if path.name in (MANIFEST_SCHEMA_PATH.name, ANSWER_FORMAT_PATH.name):
                 continue
             item = load_manifest(path, schema=schema, root=root)
             if item.name in seen:
@@ -234,11 +240,40 @@ def research_eligible() -> dict[str, Skill]:
     return {name: skill for name, skill in SKILLS.items() if MANIFESTS[name].status in RESEARCH_STATUSES}
 
 
-def role_for(name: str, *, schema_dir: Path = MODEL_CONTRACTS) -> RoleProfile:
-    """Load the role profile declared in the skill's manifest."""
+def load_answer_formats(
+    path: Path = ANSWER_FORMAT_PATH, skills: Iterable[str] | None = None,
+) -> dict[str, AnswerFormat]:
+    """Read the default answer format of every skill. Unknown or missing skills and formats are errors."""
+    data = json.loads(path.read_bytes())
+    if not isinstance(data, dict) or data.keys() != {"version", "skills"} or data["version"] != 1 \
+            or not isinstance(data["skills"], dict):
+        raise ValueError(f"Invalid answer format defaults {path}")
+    defaults = data["skills"]
+    expected = set(MANIFESTS if skills is None else skills)
+    if unknown := sorted(set(defaults) - expected):
+        raise ValueError(f"Unknown skills {unknown} in {path}")
+    if missing := sorted(expected - set(defaults)):
+        raise ValueError(f"Missing skills {missing} in {path}")
+    if invalid := sorted(name for name, value in defaults.items() if value not in ANSWER_FORMATS):
+        raise ValueError(f"Unknown answer format for {invalid} in {path}")
+    return cast(dict[str, AnswerFormat], defaults)
+
+
+def role_for(
+    name: str, *, answer_format: AnswerFormat | None = None, schema_dir: Path = MODEL_CONTRACTS,
+) -> RoleProfile:
+    """Load the skill's role profile in the given answer format, or in its default format for None."""
     spec = get(name)
     item = manifest(name)
-    return load_role_file(item.role_path(), role=spec.role, schema_dir=schema_dir)
+    # Skills from extra manifest directories are not in the defaults file and keep v1.
+    selected = ANSWER_FORMAT_DEFAULTS.get(name, "v1") if answer_format is None else answer_format
+    if selected not in ANSWER_FORMATS:
+        raise ValueError(f"Unknown answer format {selected!r}")
+    path = item.role_path()
+    if selected == "v2" and name not in REASONS_FIRST:
+        path = ROLES_V2_DIR / path.name
+    return load_role_file(path, role=spec.role, schema_dir=schema_dir)
 
 
 reload()
+ANSWER_FORMAT_DEFAULTS: Mapping[str, AnswerFormat] = MappingProxyType(load_answer_formats())

@@ -114,7 +114,7 @@ def evaluate_candidate(
     current = validated_uav_lessons(db, skill)
     a, digest = lessons_block(current)
     b, _ = lessons_block([*current, (lesson_id, claim)])
-    role = role_for(skill, schema_dir=gateway.schema_dir)
+    role = role_for(skill, answer_format="v1", schema_dir=gateway.schema_dir)
     rows: list[Row] = []
     total = len(schedule)
     store.append_event(db, "info", "lesson", f"Bắt đầu kiểm định bài học #{lesson_id} ({total} bài)", lesson_id)

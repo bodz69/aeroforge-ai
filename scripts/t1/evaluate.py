@@ -50,7 +50,7 @@ def pair(skill, attempt):
         check_resources()
         preload(name)
         runner.run(ROOT, exp, path, "baseline" if skill == "plan" else "B1_no_lessons",
-                   3, profile, skill=skill, on_row=check_resources)
+                   3, profile, skill=skill, answer_format="v1", on_row=check_resources)
         reporting.summarize(ROOT, exp)
         summary = json.loads((ROOT / exp / "summary.json").read_bytes())
         if summary["n"] != 3 * SIZES[skill]:

@@ -68,7 +68,7 @@ def run_episode(
     progress = Progress(db, "LEARNING", episode_id, family, goal, spec.name)
     stages = progress.stages
     progress("goal", detail=goal)
-    role = role_for(spec.name, schema_dir=gateway.schema_dir)
+    role = role_for(spec.name, answer_format="v1", schema_dir=gateway.schema_dir)
     if spec.name != "plan":
         stages["guard"].status = stages["admission"].status = "skipped"
         observation = observe(task, 1, episode_id, gateway, role, profile, notes, on_stage=progress)

@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["evidence", "fault", "time_s", "recommendation"],
+  "additionalProperties": false,
+  "properties": {
+    "evidence": {"type": "string", "minLength": 1},
+    "fault": {
+      "type": "string",
+      "enum": ["nominal", "altitude_overshoot", "waypoint_missed", "landed_away", "gps_glitch", "battery_failsafe", "overspeed", "gps_loss"]
+    },
+    "time_s": {"type": ["number", "null"], "minimum": 0},
+    "recommendation": {"type": "string", "minLength": 1}
+  }
+}

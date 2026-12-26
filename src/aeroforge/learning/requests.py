@@ -386,7 +386,7 @@ def _execute_active_skill(
     inputs: Row, profile: str, progress: Progress,
 ) -> tuple[str, Row | None, Row, str, str | None]:
     notes, _ = lessons_block(validated_uav_lessons(control.db, skill))
-    role = role_for(skill, schema_dir=gateway.schema_dir)
+    role = role_for(skill, answer_format=None, schema_dir=gateway.schema_dir)
     if skill == "plan":
         return _run_plan(gateway, role, request_id, text, profile, notes, progress)
     return _run_non_plan(control, gateway, role, skill, request_id, text, inputs, profile, notes, progress)

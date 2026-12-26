@@ -7,6 +7,8 @@ Status: contract for phase U6. Code, task banks, the learner, the API and the AE
 The AI is a UAV specialist with several skills. Each skill has:
 
 - a role (`contracts/roles/uav_<skill>.json`) and an output schema (`contracts/model/Uav<Skill>.v1.json`);
+- since 2026-12-26 a second answer format, except for `plan`: role in `contracts/roles/v2/`, schema `Uav<Skill>.v2.json` with the
+  reasoning field first. `contracts/skills/answer_format.v1.json` sets the default per skill, and only a registered test changes it;
 - a seeded bilingual (vi, en) task generator with families, dev and holdout splits, frozen banks in `evals/uav/<skill>/`;
 - a pure deterministic grader with error labels, `pass_strict` and `pass_relaxed`, and one safety metric;
 - a deterministic safety check where the output could reach the simulator.
