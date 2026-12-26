@@ -45,7 +45,7 @@ def bank(skill, split):
 def prompt(row):
     name = row.get("skill", "plan")
     user = json.dumps({"goal": row["goal"]}) if name == "plan" else get(name).user_message(row)
-    return [{"role": "system", "content": role_for(name).instruction},
+    return [{"role": "system", "content": role_for(name, answer_format="v1").instruction},
             {"role": "user", "content": user}]
 
 
@@ -80,7 +80,7 @@ def check_overlap(rows):
 
 def verified(row):
     name = row.get("skill", "plan")
-    role = role_for(name)
+    role = role_for(name, answer_format="v1")
     ref = row["reference"]
     if name == "plan":
         # The guard handles rejected goals without a model call. Never invent their labels.

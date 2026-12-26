@@ -11,7 +11,7 @@ from pathlib import Path
 from time import monotonic
 
 from aeroforge.application.model_gateway import Gateway
-from aeroforge.application.model_registry import ModelRegistry
+from aeroforge.application.model_registry import MODEL_CONTRACTS, ModelRegistry
 from aeroforge.application.role_profiles import RoleProfile
 from aeroforge.application.uav_planning import PlanOutcome
 from aeroforge.domain.model import BudgetExceeded, InvalidStructuredOutput, ModelTimeout, ProviderError
@@ -22,7 +22,7 @@ from aeroforge.research.grader import VERSION, grade
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import plan
 from aeroforge.skills.base import Skill, ask
-from aeroforge.skills.registry import get, role_for
+from aeroforge.skills.registry import REASONS_FIRST, AnswerFormat, get, role_for
 
 type StageCallback = Callable[[str, str, str | None], None]
 type Planner = Callable[..., PlanOutcome]
@@ -165,15 +165,22 @@ def _plan(
 def run(
     root: Path, exp_id: str, tasks: Path, condition: str, repeats: int, profile: str,
     lessons: Path | None = None, limit: int | None = None, *, planner: Planner = plan.planner,
-    skill: str = "plan",
+    skill: str = "plan", answer_format: AnswerFormat = "v1",
     on_row: Callable[[int, int, Row], StageCallback] | None = None,
 ) -> None:
     if repeats < 1 or (limit is not None and limit < 0):
         raise ValueError("Expected positive repeats and a nonnegative limit")
+    if answer_format != "v1" and skill in REASONS_FIRST:
+        raise ValueError(f"{skill} already reasons first and has no answer format {answer_format}")
     registry = ModelRegistry.load()
     if profile not in registry.entries:
         raise ValueError(f"Unknown model profile: {profile}")
-    role = role_for(skill)
+    role = role_for(skill, answer_format=answer_format)
+    schema = MODEL_CONTRACTS / f"{role.output_schema}.json"
+    # v1 runs keep the original protocol fields so their preregistrations still resume.
+    answer: Row = {} if answer_format == "v1" else {
+        "answer_format": answer_format, "output_schema_sha256": hashlib.sha256(schema.read_bytes()).hexdigest(),
+    }
     data = tasks.read_bytes()
     bank = [json.loads(line) for line in data.splitlines()]
     if any(task.get("skill", "plan") != skill for task in bank):
@@ -193,6 +200,7 @@ def run(
         "git_commit": _commit(), "sampling": "ollama model defaults, no temperature override",
         "metric_version": VERSION if skill == "plan" else f"{skill}.v1",
         **({"skill": skill} if skill != "plan" else {}),
+        **answer,
     })
     raw = directory / "raw.jsonl"
     done = set(read_rows(raw)) if raw.exists() else set()

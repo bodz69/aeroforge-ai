@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "required": ["rationale", "feasible", "takeoff_alt_m", "cruise_speed_mps", "waypoints"],
+  "additionalProperties": false,
+  "properties": {
+    "rationale": {"type": "string", "minLength": 1},
+    "feasible": {"type": "boolean"},
+    "takeoff_alt_m": {"type": "number"},
+    "cruise_speed_mps": {"type": "number"},
+    "waypoints": {
+      "type": "array",
+      "description": "Provide 1 to 5 waypoints for a feasible route and an empty array for a refusal.",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["north_m", "east_m"],
+        "additionalProperties": false,
+        "properties": {
+          "north_m": {"type": "number"},
+          "east_m": {"type": "number"}
+        }
+      }
+    }
+  }
+}

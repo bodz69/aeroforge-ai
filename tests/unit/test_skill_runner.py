@@ -1,14 +1,16 @@
+import hashlib
 import json
 
 import pytest
 
+from aeroforge.application.model_registry import MODEL_CONTRACTS
 from aeroforge.domain.model import ProviderError
 from aeroforge.infrastructure.model_gateway.fake import FakeProvider
 from aeroforge.research import runner
 from aeroforge.research.__main__ import main
 from aeroforge.research.reporting import compare, summarize
 from aeroforge.research.taskbank import write_bank
-from aeroforge.skills.registry import get
+from aeroforge.skills.registry import get, role_for
 
 
 @pytest.mark.parametrize("name", ["preflight", "calc", "geofence", "diagnose"])
@@ -77,3 +79,42 @@ def test_skill_runner(tmp_path, monkeypatch, name):
         assert (result["n"], result["b01"]) == (6, 1)
     with pytest.raises(ValueError, match="does not match"):
         runner.run(tmp_path, "wrong", bank, "test", 1, "coder_primary")
+
+
+@pytest.mark.parametrize("name", ["calc", "preflight", "geofence", "diagnose", "charge", "delivery_route"])
+def test_answer_formats(tmp_path, monkeypatch, name):
+    skill = get(name)
+    bank = tmp_path / "tasks.jsonl"
+    task = skill.generate("train", 23, 1)[0]
+    write_bank(bank, [task])
+    reply = json.dumps(task["reference"].get("solution", task["reference"]))
+    schemas = []
+
+    class Provider(FakeProvider):
+        def call(self, request, profile, *, schema, timeout_s):
+            schemas.append(json.dumps(schema))
+            return super().call(request, profile, schema=schema, timeout_s=timeout_s)
+
+    protocols = []
+    for answer_format in ("v1", "v2"):
+        provider = Provider([reply])
+        monkeypatch.setattr(runner, "OllamaProvider", lambda provider=provider: provider)
+        option = [] if answer_format == "v1" else ["--answer-format", answer_format]
+        assert main(["run", "--skill", name, "--root", str(tmp_path), "--exp-id", answer_format,
+                     "--tasks", str(bank), "--condition", "test", "--repeats", "1",
+                     "--profile", "coder_primary", *option]) == 0
+        role = role_for(name, answer_format=answer_format)
+        schema = (MODEL_CONTRACTS / f"{role.output_schema}.json").read_bytes()
+        assert [m["content"] for m in provider.calls[0].messages] == [role.instruction, skill.user_message(task)]
+        # Decoding follows the order of the properties, so the provider must receive the order of the file.
+        assert schemas.pop() == json.dumps(json.loads(schema))
+        protocols.append(json.loads((tmp_path / answer_format / "prereg.json").read_bytes()))
+    v1, v2 = protocols
+    assert v2.keys() - v1.keys() == {"answer_format", "output_schema_sha256"} and v1.keys() < v2.keys()
+    assert (v2["answer_format"], v2["output_schema_sha256"]) == ("v2", hashlib.sha256(schema).hexdigest())
+
+    # A run keeps the format it started with.
+    with pytest.raises(ValueError, match="Preregistration mismatch"):
+        runner.run(tmp_path, "v1", bank, "test", 1, "coder_primary", skill=name, answer_format="v2")
+    with pytest.raises(ValueError, match="already reasons first"):
+        runner.run(tmp_path, "plan", bank, "test", 1, "coder_primary", answer_format="v2")

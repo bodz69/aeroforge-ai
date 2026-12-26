@@ -61,7 +61,7 @@ def evaluate(
         path.write_bytes((notes or "").encode())
         condition = "lessons" if notes else "baseline"
         runner.run(root, exp_id, bank, condition, repeats, profile, path if notes else None,
-                   skill=skill, on_row=on_row)
+                   skill=skill, answer_format="v1", on_row=on_row)
         reporting.summarize(root, exp_id)
         summary = json.loads((directory / "summary.json").read_bytes())
         store.register_eval_run(db, exp_id, "holdout", condition, str(root), summary, skill)
