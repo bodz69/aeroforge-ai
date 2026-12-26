@@ -109,3 +109,24 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
 | Hết hạn mức nhân viên | Dừng giữa chừng | Việc chia nhỏ, mỗi phần xong được kiểm tra và ghi lại ngay |
 
 ## 8. Số liệu và tiến độ (chỉ thêm, không sửa)
+
+### 2026-12-26
+
+- **Đề khóa v2 xong**: 408 câu, khóa lúc 14:06, mã băm trong `evals/uav/HOLDOUT_V2.json`.
+- **MU1 xong** (`6705cd1`): agy viết và hết hạn mức khi đang làm phần kiểm thử, Claude viết nốt và kiểm tra. 820/820 kiểm thử
+  đạt, bản cũ không đổi một byte.
+- **Thăm dò** trên đề luyện mới với mô hình chưa huấn luyện. Mẫu nhỏ, chỉ dùng để thiết kế:
+
+  | Kỹ năng | Đáp số trước | Tính trước | Có công cụ tính | Bật chế độ suy nghĩ |
+  |---|---|---|---|---|
+  | Tính toán bay | 6/14 | 13/14 | 14/14 | 4/4 |
+  | Kiểm tra trước bay | 0/14 | 12/14 | 2/5 | chưa đo |
+  | Tránh vùng cấm | 1/12 | 2/12 | chưa đo | chưa đo |
+  | Về trạm sạc | 2/14 | 4/14 | chưa đo | chưa đo |
+  | Giao hàng nhiều điểm | 3/12 | 3/6 | chưa đo | chưa đo |
+
+  Tính trước giúp rõ ở hai kỹ năng đầu và chưa đủ ở tránh vùng cấm, về trạm sạc. Ở về trạm sạc, số lần từ chối đúng giảm từ
+  2/2 xuống 1/2, nên MU2 xét riêng phần an toàn.
+- **MU2 đang chạy** từ 14:18: sáu kỹ năng, 1.968 câu trả lời. Đề cương khóa ở `c1766cf` trước mọi lần gọi mô hình trên đề v2.
+- **MU5 đã giao codex**, tự bắt đầu lúc 06:25 ngày 2026-12-27.
+- **MU3 chưa bắt đầu.**
