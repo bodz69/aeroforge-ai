@@ -6,5 +6,6 @@ Define method apply(self, body: dict[str, Any], now: float, health: dict[str, An
 - START requires loaded and ARMED and not yet started. Set started True. Only this permits the caller to run the pilot.
 - Only after START delegate HOLD, RTL, LAND to action(gate, command, now, position), returning its result.
 - Success string accepted. Any unsupported command, wrong mode or other invalid request returns LINK_MODE without state change. No disarm command.
+Keep the implementation concise. No main block, examples, tests, print or other I/O. Preserve all unrelated code. Use annotated signatures and no unused imports.
 ## Acceptance
 - tests/selfbuild/test_wo24c.py, Ruff and strict mypy pass.
