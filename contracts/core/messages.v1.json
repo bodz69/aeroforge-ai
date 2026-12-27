@@ -145,6 +145,31 @@
       "severity": "INFO",
       "en": "Landing.",
       "vi": "Đang hạ cánh."
+    },
+    "LINK_FRAME": {
+      "severity": "WARNING",
+      "en": "Invalid AeroLink frame.",
+      "vi": "Khung AeroLink không hợp lệ."
+    },
+    "LINK_STALE": {
+      "severity": "WARNING",
+      "en": "Stale or repeated frame.",
+      "vi": "Khung cũ hoặc lặp lại."
+    },
+    "LINK_MODE": {
+      "severity": "WARNING",
+      "en": "Command denied in current mode.",
+      "vi": "Lệnh bị từ chối trong chế độ hiện tại."
+    },
+    "LINK_MISSION": {
+      "severity": "WARNING",
+      "en": "Invalid mission.",
+      "vi": "Nhiệm vụ không hợp lệ."
+    },
+    "LINK_PROTECTED": {
+      "severity": "WARNING",
+      "en": "Protective action active.",
+      "vi": "Đang thực hiện hành động bảo vệ."
     }
   }
 }

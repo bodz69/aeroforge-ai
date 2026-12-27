@@ -19,6 +19,12 @@ GEOFENCE_M = 250
 
 
 class RejectionCode(StrEnum):
+    RELEASE = "release"
+    VEHICLE = "vehicle"
+    WIND = "wind"
+    DURATION = "duration"
+    RESERVE = "reserve"
+    VERIFIER = "verifier"
     GOAL = "goal_out_of_envelope"
     SCHEMA = "schema"
     RANGE = "range"

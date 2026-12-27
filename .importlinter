@@ -73,3 +73,12 @@ source_modules =
     aeroforge.verification.failsafe_verifier
 forbidden_modules =
     aeroforge.core
+
+[importlinter:contract:core-verifier]
+name = Core flight examiner stays independent of flight and recording code
+type = forbidden
+source_modules =
+    aeroforge.verification.uav_verifier_v2
+forbidden_modules =
+    aeroforge.core
+    aeroforge.core_runner

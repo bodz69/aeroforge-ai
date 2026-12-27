@@ -1,0 +1,12 @@
+{
+  "id": "uav.v2",
+  "release_id": "core.k4.1",
+  "release_sha256": "3811b379731907b343eccbc6a419d60c46db4b6439ed54d61297bf617068d2ea",
+  "vehicles": [
+    "quad_x_2kg",
+    "hexa_x_8kg"
+  ],
+  "max_wind_mps": 6,
+  "max_duration_s": 300,
+  "min_reserve_pct": 25
+}
