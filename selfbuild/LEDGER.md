@@ -232,3 +232,4 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24a21 | 1 | PASS | APPROVE | accepted | yes | Exact numeric types and finite time checked. Local exam and lint passed. |
 | 2026-12-28 | WO24a22 | 1 | FAIL | REJECT | withheld | no | Set membership crashed on list-valued type. |
 | 2026-12-28 | WO24a22 | 2 | PASS | APPROVE | withheld | no | Operator found singleton arrays accepted as message types. Add singleton, nested list and dict cases. |
+| 2026-12-28 | WO24a23 | 1 | PASS | APPROVE | accepted | yes | Original decoder exam and additional type probes passed, local lint clean. |
