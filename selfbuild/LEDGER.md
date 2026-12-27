@@ -247,3 +247,5 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24c2 | 3 | FAIL | REJECT | withheld | no | Still inverted. Split readiness truth table and gate call. |
 | 2026-12-28 | WO24c21 | 1 | PASS | APPROVE | accepted | yes | Only loaded, unstarted and DISARMED qualifies across all mode combinations. |
 | 2026-12-28 | WO24c22 | 1 | PASS | APPROVE | accepted | yes | Readiness and K3 denial propagation pass the original arming exam. |
+| 2026-12-28 | WO24c3 | 1 | FAIL | REJECT | withheld | no | ARM accepted extra fields. |
+| 2026-12-28 | WO24c3 | 2 | PASS | APPROVE | withheld | no | Operator found special case for empty params and premature action delegation. Examine arbitrary extra keys and explicit START guard. |
