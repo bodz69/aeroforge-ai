@@ -74,14 +74,10 @@ class _FakeRemote:
         expected = core_admission.proposal(run_id, _proposal()["inputs"])
         assert contract.read_bytes() == canonical_contract_json(expected)
         assert run_id == expected["experiment_id"]
-        # Transport fixture only. Reuse recorded sample values on their relative
-        # clock, with a synthetic v2 session, to exercise worker/CAS behaviour.
-        rows = []
-        for name in ("events", "telemetry"):
-            for line in (GOLDEN / f"{name}.jsonl").read_bytes().splitlines():
-                row = json.loads(line)
-                rows.append((row["monotonic_s"], name, row))
-        rows.sort(key=lambda item: item[0])
+        # A synthetic 400 Hz v2 transport fixture. Archived v1 has no tick truth
+        # and its RTL is faster than the v2 cruise bound.
+        phases = [("takeoff", 1, 10), ("waypoint_1", 10, 20), ("waypoint_2", 20, 30),
+                  ("return_to_launch", 30, 55)]
         with Recorder(evidence_dir, core_admission.admit(expected), token) as log:
             log.frame("HEARTBEAT", {})
             for i, cmd in enumerate(("UPLOAD_MISSION", "ARM", "START"), 1):
@@ -90,17 +86,33 @@ class _FakeRemote:
                     body["inputs"] = expected["inputs"]
                 log.frame("COMMAND", body)
                 log.frame("ACK", dict(seq=i, result="accepted"))
-            beat = 0
-            for stamp, name, row in rows:
-                while beat + 1 <= stamp - rows[0][0]:
-                    beat += 1
-                    log.t = beat
+            log.event("run", "start")
+            for tick in range(56 * 400 + 1):
+                t = tick / 400
+                n = min(20, max(0, 2 * (t - 10)), max(0, 20 - 2 * (t - 30)))
+                e = min(20, max(0, 2 * (t - 20)), max(0, 20 - 2 * (t - 30)))
+                vx = 2 if 10 <= t < 20 else -2 if 30 <= t < 40 else 0
+                vy = 2 if 20 <= t < 30 else -2 if 30 <= t < 40 else 0
+                log.horizontal.append([n, e, vx, vy])
+                if tick % 40:
+                    continue
+                log.t = t
+                if tick and tick % 400 == 0:
                     log.frame("HEARTBEAT", {})
-                log.t = stamp - rows[0][0]
-                if name == "events":
-                    log.event(row["step"], row["state"])
-                else:
-                    log.sample(row)
+                for step, start, end in phases:
+                    if t in (start, end):
+                        log.event(step, "start" if t == start else "end")
+                if t == 40:
+                    log.event("MODE_LAND", "start")
+                air = 1 < t < 50
+                mode = None if t < 1 else "TAKEOFF" if t < 10 else "MISSION" if t < 30 else "RETURN_TO_LAUNCH"
+                log.sample(dict(
+                    north=n, east=e, lat=n / 111195, lon=e / 111195, vx=vx, vy=vy, rel_alt=max(0, min(t - 1, 5, 50 - t)),
+                    in_air=air, armed=1 <= t < 51, battery=100 - t * 50 / 56,
+                    flight_mode=mode, core_mode="LAND" if 40 <= t < 51 else mode,
+                    landed_state="ON_GROUND" if not air else "LANDING" if t >= 40 else "IN_AIR",
+                ))
+            log.event("run", "end")
             log.lifecycle = "COMPLETED"
         if self.mode == "tamper":
             with (evidence_dir / "telemetry.jsonl").open("ab") as stream:
@@ -189,14 +201,15 @@ def test_diagnosis_csv_from_fixture_flight(setup, fixture_contract):
     data = telemetry_csv_from_flight(context.db, context.cas, task_id)
     assert data.startswith("t_s,north_m,east_m,alt_m,speed_mps,battery_pct,mode,sats\n")
     samples = list(csv.DictReader(data.splitlines()))
-    assert [int(p["t_s"]) for p in samples] == list(range(73))
+    assert [int(p["t_s"]) for p in samples] == list(range(57))
     assert samples[0] == {
-        "t_s": "0", "north_m": "-0.031", "east_m": "0.024", "alt_m": "-0.01",
-        "speed_mps": "0.019", "battery_pct": "100.0", "mode": "", "sats": "",
+        "t_s": "0", "north_m": "0", "east_m": "0", "alt_m": "0",
+        "speed_mps": "0.0", "battery_pct": "100.0", "mode": "", "sats": "",
     }
+    assert samples[32]["speed_mps"] == "2.828"
     assert {p["mode"] for p in samples} == {"", "TAKEOFF", "MISSION", "RTL", "LAND", "LANDED"}
     assert samples[-1]["mode"] == "LANDED" and float(samples[-1]["battery_pct"]) == 50
-    assert max(float(p["alt_m"]) for p in samples) > 5
+    assert max(float(p["alt_m"]) for p in samples) == 5
     assert all(p["sats"] == "" for p in samples)
     with pytest.raises(ValueError, match="finished"):
         telemetry_csv_from_flight(context.db, context.cas, "unknown")
