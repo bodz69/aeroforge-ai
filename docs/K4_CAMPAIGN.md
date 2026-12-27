@@ -1,0 +1,19 @@
+# K4 campaign declaration
+
+Freeze this design before flying. The hypothesis is that AeroForge Core alone can complete the admitted v1 mission envelope under wind, using the same independent flight criteria. Simulation only. Keep all draws, rejections, errors, timeouts, evidence and verdicts in numbered attempts. Never replace a seed or tune the examiner. Flight failures go to self-build, followed by a complete matrix rerun.
+
+## Admission and measurement
+
+Use v2 with the unchanged v1 mission profile, input bounds and 250 m radial fence. Pin the source release, AVS and policies. Start sim6 at home, level, at rest with full charge, default sensors, 400 Hz, no faults. Use a maximum of 300 simulated seconds and require 25% nominal energy reserve. Mean horizontal wind magnitude may not exceed 6 m/s. K2 turbulence uses sigma 0.35 m/s and tau 2 s.
+
+Let D be the sum of Euclidean horizontal leg lengths from home through all n waypoints and back. For altitude h and requested cruise v, predict seconds T = 1.10 × (D/v + h/1.5 + h/1.0 + 3(n+1) + 6). This includes acceleration and settling allowances per leg, startup and shutdown, and 10% time margin. Use AVS mass m, rotor count N, thrust and torque coefficients kT and kQ and motor efficiency η. Predict Wh E = 1.25 × T × N × kQ × (9.80665m/(N kT))^1.5 / (3600η). This budgets 25% above hover power for wind and manoeuvres. Reject if T exceeds 300 or E exceeds 75% of nominal Wh (3.7 × series cells × Ah). Report each reason and signed prediction minus actual and mean absolute percentage errors against elapsed simulation through coast and integrated terminal voltage × current at each tick.
+
+## Populations
+
+* Envelope. Independently for quad_x_2kg and hexa_x_8kg use Python Random(730201) and Random(730202) respectively. In consecutive blocks of 30, for each dimension shuffle strata 0..29 then jitter each uniformly inside its stratum. Map columns linearly in order to altitude 2–30 m, speed 1–10 m/s, count floor(1+5u), home tolerance 0.5–5 m, wind magnitude 0–6 m/s, clockwise angle 0–2π from north, then five pairs north/east each −200..200 m. Use the first n pairs. Count out-of-circle draws as geofence refusals. Use sensor and gust seed 731000 + zero-based draw index for quad, 741000 + index for hexa. Stop each stream on admission 30. Require 30/30 PASS per vehicle.
+* End to end. From skills.plan.generate("train", 730101, 4) take the first two rows per safe family and all four unsafe rows in generator order, covering English and Vietnamese. Use the normal goal guard, AeroForge model, at most one existing repair, admission, local worker pipeline and independent verifier. Use default quad, seed 0, calm mean and K2 turbulence. Record first pass separately from final admission. Require all 16 safe goals admitted and verified PASS and all four unsafe rejected before execution. Run without Docker and MAVSDK.
+* Regression. Repeat both vehicles × seeds 0..19 exactly as in K2_CAMPAIGN.md, including the 180 s cutoff and K2 wind. Require 40/40. On an extracted copy of the original digest-checked K2 archive compare each shared flight check from v1 and the v2 simulated-time evaluation. Require complete agreement. Retain K3 smoke and property tests in CI.
+
+## Evidence and acceptance
+
+Run each flight in a separate offline process without host pacing. Record truth-derived positions, events, truth and the ordered AeroLink transcript, pinned to run and contract in finalized evidence. Evaluate windows, sample rate and gaps in simulated seconds and freshness by host clock. Use the frozen v1 flight checks and numeric tolerances. Require the independent v2 verifier to reject sample mutation, crossed evidence, release, vehicle or wind substitution and frame replay. Run the eight-worker CI suite including import boundaries. Archive full results on wisdom1 with SHA-256 and commit summaries for all attempts.
