@@ -9,7 +9,6 @@ from uuid import uuid4
 from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.uav_lessons import lessons_block, validated_uav_lessons
-from aeroforge.application.uav_planning import plan_mission
 from aeroforge.domain.model import BudgetExceeded, ModelTimeout, ProviderError
 from aeroforge.domain.task import ALLOWED_TRANSITIONS, TaskState
 from aeroforge.infrastructure.db import learning as store
@@ -18,6 +17,7 @@ from aeroforge.learning.curriculum import pick_family, select_skill
 from aeroforge.learning.evaluation import bank_path
 from aeroforge.learning.progress import Progress
 from aeroforge.research.runner import observe
+from aeroforge.skills.plan import planner
 from aeroforge.skills.registry import get, role_for
 from aeroforge.research.taskbank import Row, sample_train
 
@@ -76,7 +76,7 @@ def run_episode(
         scores: Row = observation["grade"]
     else:
         try:
-            plan = plan_mission(gateway, role, goal, profile, episode_id, extra_system=notes, on_stage=progress)
+            plan = planner(gateway, role, goal, profile, episode_id, extra_system=notes, on_stage=progress)
         except (BudgetExceeded, ModelTimeout, ProviderError) as exc:
             outcome = {"error": f"{type(exc).__name__}: {exc}"}
             scores = {"pass_strict": False, "pass_relaxed": False, "errors": ["model_error"]}

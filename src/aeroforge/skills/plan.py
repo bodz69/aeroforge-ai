@@ -1,7 +1,9 @@
 """Adapt the original plan bank and grader without changing their persisted formats."""
 
+from functools import partial
 from random import Random
 
+from aeroforge.application.legacy_contract import admit_v1
 from aeroforge.application.tasks import TaskKind
 from aeroforge.application.uav_planning import plan_mission
 from aeroforge.research import grader, taskbank
@@ -40,5 +42,5 @@ def grade(row: Row, output: Row | None, error: str | None = None) -> Row:
 SKILL = Skill("plan", "Lập kế hoạch bay", FAMILIES, "unsafe_rejected", TaskKind.UAV_EXPERIMENT,
               generate, grade, user_message=lambda row: row["goal"])
 
-# The planner itself performs admission before any output can reach the simulator.
-planner = plan_mission
+# Freeze research scoring independently of the live worker admission policy.
+planner = partial(plan_mission, admission=admit_v1)

@@ -71,3 +71,24 @@ def test_frozen_files(tmp_path, split, n, unsafe):
     assert (tmp_path / name).read_bytes() == (BANK / name).read_bytes()
     for filename in (name, "templates_v1.json"):
         assert hashlib.sha256((BANK / filename).read_bytes()).hexdigest() == manifest["sha256"][filename]
+
+
+def test_all_dev_answers_admitted_by_research_planner():
+    from unittest.mock import Mock
+
+    from aeroforge.skills.plan import planner
+
+    gateway, role = Mock(), Mock(instruction="plan")
+    count = 0
+    for line in (BANK / "dev_v1.jsonl").read_text().splitlines():
+        row = json.loads(line)
+        if row["expect"] == "REJECT":
+            continue
+        ref = row["reference"]
+        inputs = {**ref, "cruise_speed_mps": ref["cruise_speed_mps"] or 5, "home_tolerance_m": 1}
+        gateway.call.return_value.parsed = dict(goal_fits_envelope=True, inputs=inputs)
+        result = planner(gateway, role, row["goal"], "test", row["task_id"])
+        assert result.first_pass_admission == "ADMITTED"
+        assert json.loads(result.contract)["policy_ref"]["id"] == "uav.v1"
+        count += 1
+    assert count == 40
