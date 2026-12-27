@@ -1,5 +1,5 @@
 {
-  "id": "core.k4.3",
+  "id": "core.k4.4",
   "files": [
     {
       "path": "contracts/core/AVS.v1.schema.json",
@@ -315,7 +315,7 @@
     },
     {
       "path": "src/aeroforge/core_runner/flight.py",
-      "sha256": "918c8130af26965addccd85bd7f608a657f7c062528a5534fb3955db80a7c30c"
+      "sha256": "770216d729f8c84b218b66fbe38e7d9ac5182abe902d85769844d28a0c02391f"
     },
     {
       "path": "src/aeroforge/core_runner/offline.py",
@@ -342,5 +342,5 @@
       "sha256": "3eb43472fdebb4d72f0687791e1400e0d523a57e0b41f25824f78201a7e87d21"
     }
   ],
-  "sha256": "af7bb74aab2ac60d70c5b71e4638908a9736b83f2af48b099953aa5521f7dcf4"
+  "sha256": "86c4c10eeca9eb00fe7b012b23be43cb9cd7f6a5db5c8c71a11eb387ca47eb50"
 }
