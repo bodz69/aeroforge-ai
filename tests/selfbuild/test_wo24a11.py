@@ -10,6 +10,11 @@ def test_wire():
     from aeroforge.core.fc.link_wire import wire
     from aeroforge.domain.uav import canonical_contract_json as encode
 
+    import inspect
+    from typing import Any, get_type_hints
+
+    assert get_type_hints(wire)["return"] == dict[str, Any]
+    assert "print(" not in inspect.getsource(sys.modules[wire.__module__])
     data = dict(body={"command": "Tải"}, seq=1)
     full = dict(data, crc32=zlib.crc32(encode(data)))
     raw = encode(full)
