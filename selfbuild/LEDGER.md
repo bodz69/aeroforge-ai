@@ -226,3 +226,6 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24a1 | 1 | PASS | APPROVE | withheld | no | Operator caught scalar-only return type excluding body objects and an extraneous print demo. Re-examine exact signature and no print in WO24a11. New precise model profiles from 22b8e2a onward. |
 | 2026-12-28 | WO24a11 | 1 | FAIL | REJECT | withheld | no | Accepted a malformed frame. |
 | 2026-12-28 | WO24a11 | 2 | PASS | APPROVE | accepted | yes | Canonical bytes, nested payload and exact CRC verified. Local exam and lint passed. |
+| 2026-12-28 | WO24a2 | 1 | FAIL | REJECT | withheld | no | Boolean version accepted, unused import. |
+| 2026-12-28 | WO24a2 | 2 | FAIL | REJECT | withheld | no | Lint passed, true still accepted as 1. |
+| 2026-12-28 | WO24a2 | 3 | FAIL | REJECT | withheld | no | Same boolean defect. Separate numeric predicate and original decoder exam. |
