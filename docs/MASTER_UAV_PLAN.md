@@ -164,3 +164,12 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
   "giữ lại 20%" thành "dùng 20%" và trả lời 4,8 phút thay vì 19,2 phút. Chỉ là một câu, nhưng nhắc rằng điểm cao trên đề khuôn
   mẫu chưa bảo đảm phần thi 5.
 - **Đang chạy**: thăm dò lượt 2 cho MU2b (giới hạn 24.000 token, luật từ chối viết rõ hơn). MU5 chờ codex rảnh, chậm nhất 05:35.
+- **MU5, lượt 1** (01:34 đến 01:50, dừng vì hết hạn mức): codex đã khai báo trước chiến dịch bay, viết hợp đồng v2, luật duyệt mới, bộ kiểm
+  chứng v2, bộ chạy không cần PX4 và đề cho AERO AI. Kiểm chứng lại 40 chuyến K2 cũ: hai bộ kiểm chứng thống nhất 680/680 phép kiểm.
+  Chưa chuyến nào bay bằng bộ chạy mới, nên nhánh chính lúc này **chưa được đưa lên máy chủ**.
+- **Phát hiện khi rà soát: lõi bay không giữ đường thẳng.** Tốc độ bị giới hạn theo từng trục, nên khi bay chéo máy bay lệch tới 27 m khỏi
+  đường đã duyệt và bay 14,4 m/s khi chỉ được duyệt 10 m/s. Kế hoạch chỉ chừa 2 m quanh vùng cấm. K2 chỉ bay hình vuông song song trục nên
+  không lộ ra, và kết quả K2, K3 không chứng minh được khả năng giữ đường bay. Thêm vào nghiệm thu MU5, trước mọi chuyến bay: lệch không
+  quá 2 m, tốc độ không quá mức duyệt cộng 1 m/s. AERO AI phải tự sửa lõi.
+- **MU2b, thăm dò lượt 2** (đang chạy): câu nói rõ hơn về từ chối giúp AI từ chối đúng 11/12 yêu cầu nguy hiểm ở về trạm sạc (trước 6/12) và
+  12/12 ở giao hàng (trước 11/12).
