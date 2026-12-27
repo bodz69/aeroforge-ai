@@ -249,3 +249,4 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24c22 | 1 | PASS | APPROVE | accepted | yes | Readiness and K3 denial propagation pass the original arming exam. |
 | 2026-12-28 | WO24c3 | 1 | FAIL | REJECT | withheld | no | ARM accepted extra fields. |
 | 2026-12-28 | WO24c3 | 2 | PASS | APPROVE | withheld | no | Operator found special case for empty params and premature action delegation. Examine arbitrary extra keys and explicit START guard. |
+| 2026-12-28 | WO24c4 | 1 | PASS | APPROVE | withheld | no | Operator found unknown commands after LAND got LINK_PROTECTED instead of LINK_MODE. Examine both refusal IDs while latched. |

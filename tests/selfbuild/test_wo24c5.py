@@ -46,6 +46,8 @@ def test_commands():
     for cmd in ("HOLD", "RTL", "LAND"):
         assert send(cmd, invalid=0) == "LINK_MODE" and g.flight.mode == "MISSION"
     assert send("LAND") == "accepted" and g.anchor == pos and g.flight.mode == "LAND"
+    assert send("DISARM") == "LINK_MODE" and g.flight.mode == "LAND"
+    assert send("HOLD") == "LINK_PROTECTED" and g.flight.mode == "LAND"
 
 
 if __name__ == "__main__":
