@@ -2,6 +2,7 @@
 
 import json
 import os
+from contextlib import suppress
 from http.client import HTTPException
 from time import monotonic
 from urllib.error import HTTPError, URLError
@@ -108,8 +109,10 @@ class OllamaProvider:
         except TimeoutError as exc:
             raise ModelTimeout(f"Ollama timed out during {path}") from exc
         except HTTPError as exc:
-            exc.close()
-            raise ProviderError(f"Ollama {path} returned HTTP {exc.code}") from exc
+            detail = ""
+            with exc, suppress(OSError, HTTPException):
+                detail = exc.read(300).decode(errors="replace").strip()
+            raise ProviderError(f"Ollama {path} returned HTTP {exc.code} {detail}".rstrip()) from exc
         except URLError as exc:
             if isinstance(exc.reason, TimeoutError):
                 raise ModelTimeout(f"Ollama timed out during {path}") from exc

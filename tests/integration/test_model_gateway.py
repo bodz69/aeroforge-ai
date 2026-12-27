@@ -6,13 +6,16 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager, redirect_stderr, redirect_stdout
 from dataclasses import replace
+from email.message import Message
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
+from time import monotonic
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import MODEL_CONTRACTS, ModelRegistry
@@ -258,6 +261,12 @@ class ModelGatewayTests(unittest.TestCase):
         # The profiles behind every published result keep the model's own defaults.
         self.assertEqual({name for name, entry in entries.items() if entry.sampling is not None},
                          {"precise_qwen35", "precise_qwen35_think"})
+
+    def test_ollama_error_text_is_kept(self) -> None:
+        error = HTTPError("http://x/api/tags", 500, "Internal Server Error", Message(), BytesIO(b'{"error":"bad tool call"}'))
+        with patch("aeroforge.infrastructure.model_gateway.ollama.urlopen", side_effect=error):
+            with self.assertRaisesRegex(ProviderError, "HTTP 500 .*bad tool call"):
+                OllamaProvider("http://x")._request("/api/tags", monotonic() + 60)
 
     def test_revision_mismatch_prevents_chat(self) -> None:
         actual_digest = "b" * 64
