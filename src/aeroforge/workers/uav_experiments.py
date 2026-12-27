@@ -21,7 +21,7 @@ from aeroforge.infrastructure.db.sim_leases import SqliteSimulatorLeases
 from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
 from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
-from aeroforge.infrastructure.ssh_remote_executor import SshRemoteExecutor
+from aeroforge.infrastructure.core_executor import CoreExecutor
 from aeroforge.workers.runner import HandlerContext
 
 
@@ -40,7 +40,7 @@ def handle(context: HandlerContext) -> None:
         registry = ModelRegistry.load()
         if profile not in registry.entries:
             raise ValueError(f"Unknown model profile: {profile}")
-        remote = SshRemoteExecutor()
+        remote = CoreExecutor()
         artifacts = SqliteArtifactRepository(db, write_guard=lambda: queue.require_running(context.lease))
         pipeline = UavPipeline(
             tasks, Gateway(registry, {"ollama": OllamaProvider()}, SqliteModelTraces(db).write),

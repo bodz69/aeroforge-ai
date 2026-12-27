@@ -8,7 +8,7 @@ import pytest
 
 from aeroforge.application.uav_admission import admit
 from aeroforge.application.uav_goal_guard import check_goal
-from aeroforge.application.uav_planning import _contract
+from aeroforge.application.legacy_contract import _contract
 from aeroforge.research.grader import grade
 from aeroforge.research.taskbank import BANK, FAMILIES, generate, sample_train, write_bank
 

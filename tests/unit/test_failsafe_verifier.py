@@ -9,7 +9,8 @@ from aeroforge.verification.failsafe_verifier import verify
 
 def test_messages() -> None:
     messages = verified_json("messages.v1.json")["messages"]
-    assert len(messages) == 29
+    link = {"LINK_FRAME", "LINK_STALE", "LINK_MODE", "LINK_MISSION", "LINK_PROTECTED"}
+    assert link <= messages.keys() and len(messages.keys() - link) == 29
     for m in messages.values():
         assert m["en"] and m["vi"] and m["en"] != m["vi"]
         assert m["severity"] in ("ERROR", "WARNING", "INFO")

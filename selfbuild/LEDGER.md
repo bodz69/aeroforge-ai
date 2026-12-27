@@ -213,3 +213,5 @@
 ## K4 · 2026-12-28
 
 Codex (external examiner) wrote the campaign design, contract, release tool, catalogue additions, admission, independent verifier, tamper tests and WO24a–d and WO25 exams. No vehicle implementation in those commits. The existing ground canonical encoder, K3 Gate, mode table, health denials and numeric PID relations supply the independent exam expectations.
+
+Codex (external) implemented the ground transport, sim6 recorder, network-disabled runner, worker integration, dashboard text, archive comparison and operator tests. Historical T1 replay explicitly retains v1 admission. Vehicle decoding, gating, acknowledgments and cruise implementation remain reserved for the AI orders.

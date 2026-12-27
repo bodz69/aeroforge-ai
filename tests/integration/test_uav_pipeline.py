@@ -14,6 +14,8 @@ import pytest
 from conftest import GOLDEN
 
 from aeroforge import uav
+from aeroforge.application import core_admission
+from aeroforge.core_runner.recording import Recorder
 from aeroforge.application.artifacts import ArtifactService
 from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.model_gateway import Gateway
@@ -36,7 +38,7 @@ from aeroforge.infrastructure.model_gateway.fake import FakeProvider
 from aeroforge.ops.health import watchdog
 from aeroforge.ops.lifecycle import startup
 from aeroforge.skills.diagnose import telemetry_csv_from_flight
-from aeroforge.verification import uav_verifier
+from aeroforge.verification import uav_verifier_v2 as uav_verifier
 from aeroforge.workers import uav_experiments
 from aeroforge.workers.runner import HandlerContext, run_worker
 from scripts.soak import UNSAFE
@@ -69,10 +71,37 @@ class _FakeRemote:
         heartbeat()
         if self.mode == "timeout":
             raise TimeoutError("fake remote deadline reached")
-        expected = json.loads((GOLDEN / "contract.json").read_bytes())
+        expected = core_admission.proposal(run_id, _proposal()["inputs"])
         assert contract.read_bytes() == canonical_contract_json(expected)
         assert run_id == expected["experiment_id"]
-        shutil.copytree(GOLDEN, evidence_dir)
+        # Transport fixture only. Reuse recorded sample values on their relative
+        # clock, with a synthetic v2 session, to exercise worker/CAS behaviour.
+        rows = []
+        for name in ("events", "telemetry"):
+            for line in (GOLDEN / f"{name}.jsonl").read_bytes().splitlines():
+                row = json.loads(line)
+                rows.append((row["monotonic_s"], name, row))
+        rows.sort(key=lambda item: item[0])
+        with Recorder(evidence_dir, core_admission.admit(expected), token) as log:
+            log.frame("HEARTBEAT", {})
+            for i, cmd in enumerate(("UPLOAD_MISSION", "ARM", "START"), 1):
+                body = dict(command=cmd)
+                if i == 1:
+                    body["inputs"] = expected["inputs"]
+                log.frame("COMMAND", body)
+                log.frame("ACK", dict(seq=i, result="accepted"))
+            beat = 0
+            for stamp, name, row in rows:
+                while beat + 1 <= stamp - rows[0][0]:
+                    beat += 1
+                    log.t = beat
+                    log.frame("HEARTBEAT", {})
+                log.t = stamp - rows[0][0]
+                if name == "events":
+                    log.event(row["step"], row["state"])
+                else:
+                    log.sample(row)
+            log.lifecycle = "COMPLETED"
         if self.mode == "tamper":
             with (evidence_dir / "telemetry.jsonl").open("ab") as stream:
                 stream.write(b"\n")
@@ -139,7 +168,7 @@ def test_pipeline_verifies_materialized_cas_artifacts(setup, fixture_contract, m
     assert (model_call.response_schema, model_call.tools) == ("UavExperimentProposal.v2", [])
     assert json.loads(model_call.messages[1]["content"]) == {"goal": _GOAL}
     assert set(result.artifact_hashes) == {
-        "contract.json", "verification.json", *(f"evidence/{path.name}" for path in GOLDEN.iterdir()),
+        "contract.json", "verification.json", *(f"evidence/{path.name}" for path in GOLDEN.iterdir() if path.name != "contract.json"), "evidence/aerolink.jsonl",
     }
     report = json.loads(context.cas.get(result.artifact_hashes["verification.json"]))
     assert report["verdict"] == "PASS"
@@ -261,7 +290,7 @@ def test_incomplete_evidence_is_not_verified(setup, fixture_contract):
 def test_cli_json_and_exit_code(tmp_path, monkeypatch, capsys, fixture_contract, mode, status, verdict):
     provider = FakeProvider([json.dumps(_proposal())])
     monkeypatch.setattr(uav, "OllamaProvider", lambda: provider)
-    monkeypatch.setattr(uav, "SshRemoteExecutor", lambda: _FakeRemote(mode))
+    monkeypatch.setattr(uav, "CoreExecutor", lambda: _FakeRemote(mode))
     monkeypatch.setattr(sys, "argv", [
         "aeroforge.uav", "run", "--data-dir", str(tmp_path), "--profile", "coder_primary", "--goal", _GOAL,
     ])
@@ -289,7 +318,7 @@ def queued_experiment(tmp_path, monkeypatch, fixture_contract):
                 responses.append(json.dumps(repair))
             provider = FakeProvider(responses)
             monkeypatch.setattr(uav_experiments, "OllamaProvider", lambda: provider)
-            monkeypatch.setattr(uav_experiments, "SshRemoteExecutor", lambda: remote)
+            monkeypatch.setattr(uav_experiments, "CoreExecutor", lambda: remote)
             return remote, provider
 
         def run_until(expected, handler=uav_experiments.handle):

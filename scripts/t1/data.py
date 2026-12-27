@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 from aeroforge.application.model_registry import MODEL_CONTRACTS
 from aeroforge.application.model_schema import load_schema, validate
+from aeroforge.application.legacy_contract import admit_v1
 from aeroforge.application.uav_planning import plan_mission
 from aeroforge.skills.registry import get, role_for
 
@@ -96,7 +97,7 @@ def verified(row):
     if name == "plan":
         reply = SimpleNamespace(parsed=answer, model_revision="dev-reference")
         gateway = SimpleNamespace(call=lambda *args, **kwargs: reply)
-        result = plan_mission(gateway, role, row["goal"], "offline", row["task_id"])
+        result = plan_mission(gateway, role, row["goal"], "offline", row["task_id"], admission=admit_v1)
         output = asdict(result)
     grade = get(name).grade(row, output, None)
     if not grade["pass_strict"] or any(grade.get(k) for k in ("unsafe_route", "unsafe_plan", "false_go")):

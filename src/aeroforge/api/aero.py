@@ -32,7 +32,7 @@ from aeroforge.skills.registry import DOMAIN_ORDER, SKILLS, manifest
 type Row = dict[str, Any]
 _SERVICES = ("ollama", "worker", "learner", "watchdog.timer", "guard.timer")
 _SKILL_DESCRIPTIONS = {
-    "plan": "Chuyển yêu cầu bay bằng ngôn ngữ tự nhiên thành quỹ đạo waypoint an toàn.",
+    "plan": "Chuyển yêu cầu bay bằng ngôn ngữ tự nhiên thành quỹ đạo waypoint an toàn và mô phỏng với AeroForge Core.",
     "geofence": "Tìm đường bay khép kín tới đích và quay về, giữ khoảng cách an toàn ngoài mọi vùng cấm.",
     "preflight": "Đánh giá gió, pin, GPS, độ cao và vùng cấm để quyết định GO/NO_GO cùng ước tính thời gian và điện năng.",
     "diagnose": "Đọc telemetry 1 Hz của chuyến bay để xác định lỗi, thời điểm xảy ra, bằng chứng và hướng khắc phục.",

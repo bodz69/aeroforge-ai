@@ -194,7 +194,7 @@
   // --- Screen 2: Nhiệm vụ UAV (/api/experiments) ---
   function renderExperiments(gen) {
     const formNotice = h('div', { className: 'hidden' });
-    const goalInput = h('textarea', { className: 'textarea', placeholder: 'Ví dụ: Đo độ ổn định bay treo ở độ cao 10 m trong SITL…', required: true });
+    const goalInput = h('textarea', { className: 'textarea', placeholder: 'Ví dụ: Đo độ ổn định bay treo ở độ cao 10 m trong AeroForge Core…', required: true });
     const profileSelect = h('select', { className: 'select' },
       ...DEFAULT_PROFILES.map((p) => h('option', { value: p, text: p })),
       h('option', { value: '__custom__', text: 'Nhập mã profile khác…' }));

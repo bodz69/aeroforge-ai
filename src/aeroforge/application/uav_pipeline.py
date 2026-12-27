@@ -20,7 +20,7 @@ from aeroforge.domain.artifact import ArtifactManifest, IntegrityError
 from aeroforge.domain.model import BudgetExceeded, ModelTimeout, ProviderError
 from aeroforge.domain.task import TaskState
 from aeroforge.domain.uav import SimulatorBusy, SimulatorLease, StaleSimulatorLease
-from aeroforge.verification import uav_verifier
+from aeroforge.verification import uav_verifier_v2 as uav_verifier
 
 _ACTOR = TaskKind.UAV_EXPERIMENT.value
 _LEASE_S = 30
@@ -171,7 +171,7 @@ class UavPipeline:
     def _execute(
         self, contract: Path, out: Path, run_id: str, timeout: float, checkpoint: Callable[[], None] | None,
     ) -> None:
-        lease = self.leases.acquire(self.resource, run_id, f"af-sitl-{run_id}", _LEASE_S)
+        lease = self.leases.acquire(self.resource, run_id, f"af-core-{run_id}", _LEASE_S)
 
         def heartbeat() -> None:
             nonlocal lease
@@ -186,7 +186,7 @@ class UavPipeline:
                 deadline=deadline, heartbeat=heartbeat,
             )
             if monotonic() >= deadline:
-                raise TimeoutError("Remote UAV execution deadline expired")
+                raise TimeoutError("Core execution deadline expired")
             heartbeat()
         finally:
             with suppress(StaleSimulatorLease):

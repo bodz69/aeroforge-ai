@@ -94,7 +94,7 @@ def reconcile_requests(control: ControlPlane) -> None:
                     db.execute(
                         """UPDATE aero_requests
                            SET status = 'RUNNING', started_at = COALESCE(started_at, ?),
-                               summary = 'Đang chạy nhiệm vụ bay SITL'
+                               summary = 'Đang chạy nhiệm vụ bay AeroForge Core'
                            WHERE request_id = ? AND status = 'QUEUED'""",
                         (store.now(), request_id),
                     )
@@ -122,7 +122,7 @@ def reconcile_requests(control: ControlPlane) -> None:
             status = "DONE"
             safety = {"status": "PASSED", "detail": "Admission ADMITTED · Verifier PASS"}
             error = None
-            summary = f"Đã lập kế hoạch và bay SITL PASS (#{task_id[:7]})"
+            summary = f"Đã lập kế hoạch và bay AeroForge Core PASS (#{task_id[:7]})"
             level = "success"
         else:
             status = "FAILED"
@@ -132,7 +132,7 @@ def reconcile_requests(control: ControlPlane) -> None:
                 "detail": f"Verifier {verdict_label}",
             }
             error = verdict_label
-            summary = f"Chuyến bay SITL {verdict_label} (#{task_id[:7]})"
+            summary = f"Chuyến bay AeroForge Core {verdict_label} (#{task_id[:7]})"
             level = "warn"
         now = store.now()
         with write_transaction(db):

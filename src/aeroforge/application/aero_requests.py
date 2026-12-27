@@ -279,8 +279,8 @@ def submit_request(
 
         if fly:
             flight_profile = profile or os.environ.get("AEROFORGE_LEARNER_PROFILE") or "coder_primary"
-            safety_json = json.dumps({"status": "N/A", "detail": "Đang chờ bay SITL"}, ensure_ascii=False)
-            summary = "Đang chờ bay mô phỏng SITL"
+            safety_json = json.dumps({"status": "N/A", "detail": "Đang chờ bay AeroForge Core"}, ensure_ascii=False)
+            summary = "Đang chờ bay mô phỏng AeroForge Core"
 
             def on_enqueue(task_id: str) -> None:
                 if _queued_count(db) >= MAX_QUEUED:
@@ -294,7 +294,7 @@ def submit_request(
                 )
                 db.execute(
                     "INSERT INTO aero_events (at, level, type, text, ref) VALUES (?, 'info', 'request', ?, ?)",
-                    (created_at, f"Nhận yêu cầu bay SITL #{request_id}", request_id),
+                    (created_at, f"Nhận yêu cầu bay AeroForge Core #{request_id}", request_id),
                 )
 
             task_id = control.enqueue_experiment(text, flight_profile, submitted_by, on_enqueue=on_enqueue)

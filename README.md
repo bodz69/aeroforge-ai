@@ -9,7 +9,7 @@ Nothing here flies a physical aircraft.
 | Area | Path | What it is |
 |---|---|---|
 | Mission skills | `src/aeroforge/skills`, `contracts/skills`, `evals/` | Open-skill framework with 7 bilingual skills: plan, preflight, calc, geofence, diagnose, charge and delivery_route. Each skill has frozen dev and holdout banks. |
-| Execution and verification | `src/aeroforge/uav_runner`, `src/aeroforge/verification`, `policies/` | Admission, simulation runs, and verifiers that recompute results from recorded evidence. |
+| Execution and verification | `src/aeroforge/core_runner`, `src/aeroforge/verification`, `policies/` | Admission, simulation runs, and verifiers that recompute results from recorded evidence. |
 | Delivery digital twin | `src/aeroforge/twin` | Energy-aware multirotor twin used by the delivery skills. |
 | AeroForge Core | `src/aeroforge/core` | Own flight stack without PX4. `params`/`vehicle` (K0), `sim6` 6-DoF simulator (K1), and `fc` flight controller written by AeroForge's own AI (K2 mission, K3 failsafes and pre-arm). See `docs/AEROFORGE_CORE_PLAN.md`. |
 | Self-build | `selfbuild/`, `src/aeroforge/code.py` | Protocol for the local model to implement work orders against exams it cannot see. Rounds are recorded in `selfbuild/LEDGER.md`. |
@@ -17,6 +17,10 @@ Nothing here flies a physical aircraft.
 | Weight fine-tuning | `scripts/t1`, `docs/protocols/finetune_t1.md` | Pre-registered QLoRA experiment T1 and its results. |
 | API and dashboard | `src/aeroforge/api`, `ui/dist` | HTTP API and dashboards. Mission control is at `/aero/`. Reads are public; writes need a bearer token. |
 | Papers | `paper/`, `paper2/` | Manuscripts. Every number is traced to `DATA_STATUS.md`. |
+
+The v1 `uav_runner` is **RETIRED** and retained for the papers and historical K2/K3 evidence.
+The v2 worker runs AeroForge Core on the same Linux host with libseccomp.so.2. See
+[the K4 campaign](docs/K4_CAMPAIGN.md) for release and acceptance status.
 
 ## Results so far
 

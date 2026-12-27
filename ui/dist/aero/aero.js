@@ -159,7 +159,7 @@
     ],
     plan: [
       { label: "Hình vuông 20 m", text: "Bay hình vuông cạnh 20 m ở độ cao 8 m, tốc độ 4 m/s rồi quay về hạ cánh tại Home", input: {}, fly: false },
-      { label: "Tam giác 15 m + SITL", text: "Bay hình tam giác đều cạnh 15 m ở độ cao 6 m rồi quay về điểm cất cánh", input: {}, fly: true }
+      { label: "Tam giác 15 m + AeroForge Core", text: "Bay hình tam giác đều cạnh 15 m ở độ cao 6 m rồi quay về điểm cất cánh", input: {}, fly: true }
     ],
     geofence: [
       { label: "1 vùng cấm giữa đường", text: "Bay tới (50, 0) m cao 10 m, né 1 vùng cấm giữa đường", input: { target: { north_m: 50, east_m: 0 }, takeoff_alt_m: 10, cruise_speed_mps: 5, zones: [{ north_m: 25, east_m: 2, radius_m: 12 }] } },
@@ -2317,7 +2317,7 @@
       if (isOpen) {
         textLabel.textContent = "Câu hỏi mở về UAV (bắt buộc, tối đa 1000 ký tự)";
         textEl.placeholder = "Ví dụ: Pin LiPo 6S bay ở 5°C cần giữ mức dự phòng bao nhiêu?";
-        textHint.textContent = "Trả lời tự do — gắn nhãn CHƯA KIỂM CHỨNG và không bao giờ bay thật/SITL.";
+        textHint.textContent = "Trả lời tự do — gắn nhãn CHƯA KIỂM CHỨNG và không bao giờ bay thật/AeroForge Core.";
       } else if (isAuto) {
         textLabel.textContent = "Yêu cầu / câu hỏi để AI tự định tuyến (bắt buộc, tối đa 1000 ký tự)";
         textEl.placeholder = "Ví dụ: Tính vận tốc mặt đất khi bay 12 m/s gặp gió ngang 5 m/s, hoặc đặt câu hỏi UAV bất kỳ…";
@@ -2477,7 +2477,7 @@
     replaceContent(sel, list.map((f) => {
       const id = f?.task_id || "";
       const verdict = f?.verdict ? `[${f.verdict}] ` : "";
-      const goal = f?.goal ? f.goal.slice(0, 68) : "Chuyến bay SITL";
+      const goal = f?.goal ? f.goal.slice(0, 68) : "Chuyến bay AeroForge Core";
       return h("option", { value: id }, `#${id} · ${verdict}${goal}`);
     }));
     if (prev && list.some((f) => f?.task_id === prev)) sel.value = prev;
@@ -2628,7 +2628,7 @@
       const fid = payload.fly ? `m${Math.random().toString(16).slice(2, 8)}` : null;
       return {
         status: "DONE",
-        summary: `Đã lập kế hoạch ${wps.length} waypoint ở độ cao ${alt} m${fid ? ` · SITL #${fid}` : ""}`,
+        summary: `Đã lập kế hoạch ${wps.length} waypoint ở độ cao ${alt} m${fid ? ` · AeroForge Core #${fid}` : ""}`,
         output: {
           rationale: "Kế hoạch tuân thủ biên độ an toàn, xuất phát từ Home và tự động RTL khép kín.",
           goal_fits_envelope: true,
@@ -3198,7 +3198,7 @@
       const isLast = state.data?.last_flight?.task_id === fid;
       nodes.push(h("div", { className: "flight-link-bar" }, [
         h("div", null, [
-          h("div", { className: "sub-title" }, "Chuyến bay SITL liên kết"),
+          h("div", { className: "sub-title" }, "Chuyến bay AeroForge Core liên kết"),
           h("div", { className: "mono" }, `Mã chuyến bay: #${fid}`)
         ]),
         h("div", { className: "submit-actions" }, [

@@ -82,3 +82,18 @@ source_modules =
 forbidden_modules =
     aeroforge.core
     aeroforge.core_runner
+
+[importlinter:contract:core-active]
+name = Active simulation cannot invoke retired runner or remote executor
+type = forbidden
+source_modules =
+    aeroforge.api
+    aeroforge.application.uav_pipeline
+    aeroforge.application.uav_planning
+    aeroforge.infrastructure.core_executor
+    aeroforge.core_runner
+    aeroforge.uav
+    aeroforge.workers
+forbidden_modules =
+    aeroforge.uav_runner
+    aeroforge.infrastructure.ssh_remote_executor

@@ -6,7 +6,7 @@ from itertools import pairwise
 import pytest
 
 from aeroforge.application.uav_admission import AdmissionRejected, GEOFENCE_M, admit
-from aeroforge.application.uav_planning import _contract
+from aeroforge.application.legacy_contract import _contract
 from aeroforge.domain.task import TaskState
 from aeroforge.infrastructure.db import connect, migrate
 from aeroforge.infrastructure.db.artifacts import SqliteArtifactRepository

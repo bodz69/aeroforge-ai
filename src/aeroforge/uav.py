@@ -18,14 +18,14 @@ from aeroforge.infrastructure.db.model_traces import SqliteModelTraces
 from aeroforge.infrastructure.db.sim_leases import SqliteSimulatorLeases
 from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
 from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
-from aeroforge.infrastructure.ssh_remote_executor import SshRemoteExecutor
+from aeroforge.infrastructure.core_executor import CoreExecutor
 
 
 def run(data_dir: Path, profile: str, goal: str) -> UavRunResult:
     registry = ModelRegistry.load()
     if profile not in registry.entries:
         raise ValueError(f"Unknown model profile: {profile}")
-    remote = SshRemoteExecutor()
+    remote = CoreExecutor()
     data_dir.mkdir(parents=True, exist_ok=True)
     cas = FileSystemCAS(data_dir)
     requirement = json.dumps({"workflow": "uav_experiment", "goal": goal}, sort_keys=True).encode()

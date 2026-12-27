@@ -20,7 +20,7 @@ from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.tasks import TaskNotFound, TaskService
 from aeroforge.application.uav_admission import admit
 from aeroforge.application.uav_goal_guard import check_goal
-from aeroforge.application.uav_planning import _contract
+from aeroforge.application.legacy_contract import _contract
 from aeroforge.domain.task import ALLOWED_TRANSITIONS, TaskState
 from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
 from aeroforge.infrastructure.db import connect

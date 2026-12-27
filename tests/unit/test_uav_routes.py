@@ -5,7 +5,7 @@ from itertools import pairwise
 import pytest
 
 from aeroforge.application.uav_admission import admit
-from aeroforge.application.uav_planning import _contract
+from aeroforge.application.legacy_contract import _contract
 from aeroforge.skills import diagnose, geofence
 from aeroforge.skills.geometry import closed_path, distance
 
