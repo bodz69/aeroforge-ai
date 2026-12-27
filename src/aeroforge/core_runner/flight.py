@@ -94,6 +94,7 @@ def fly(exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool])
 
     deadline = time.monotonic() + exp.max_duration_s
     log.event("run", "start")
+    log.horizontal.append([*sim.truth.position[:2], *sim.truth.velocity[:2]])
     log.sample(telemetry(sim.truth, flight.mode, health.sats))
     send("HEARTBEAT", {})
     send("COMMAND", dict(command="UPLOAD_MISSION", inputs=exp.data["inputs"]))
@@ -109,6 +110,7 @@ def fly(exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool])
         s = sim.step(cmd)
         sim.log.clear()
         log.t = s.t
+        log.horizontal.append([*s.position[:2], *s.velocity[:2]])
         log.wh += s.voltage * s.current * sim.dt / 3600
         if sim.tick % 200 == 0:
             send("HEARTBEAT", {})

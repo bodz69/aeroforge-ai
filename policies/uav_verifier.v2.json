@@ -1,5 +1,7 @@
 {
   "id": "uav.verifier.v2",
+  "route_tolerance_m": 2.0,
+  "speed_allowance_mps": 1.0,
   "min_samples": 100,
   "min_rate_hz": 5,
   "max_gap_s": 1.0,

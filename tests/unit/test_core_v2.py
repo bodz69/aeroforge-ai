@@ -8,11 +8,22 @@ import pytest
 
 from aeroforge.application.core_admission import admit, proposal
 from aeroforge.application.uav_admission import AdmissionRejected
-from aeroforge.domain.core_release import POLICY, ROOT, check_release, digest, pinned_runner_hash
+from aeroforge.domain.core_release import (
+    POLICY,
+    ROOT,
+    check_release,
+    digest,
+    pinned_runner_hash,
+)
 from aeroforge.domain.uav import canonical_contract_json as encode
 from aeroforge.verification.uav_verifier_v2 import ARTIFACTS, verify
 
-INPUTS = dict(takeoff_alt_m=8, waypoints=[dict(north_m=10, east_m=0)], cruise_speed_mps=3, home_tolerance_m=2)
+INPUTS = dict(
+    takeoff_alt_m=8,
+    waypoints=[dict(north_m=10, east_m=0)],
+    cruise_speed_mps=3,
+    home_tolerance_m=2,
+)
 
 
 def test_pin_and_schema():
@@ -20,7 +31,12 @@ def test_pin_and_schema():
     check_release(policy["release_id"], policy["release_sha256"])
     with pytest.raises(ValueError):
         check_release(policy["release_id"], "0" * 64)
-    a, b = [json.loads((ROOT / f"contracts/uav/experiment.v{v}.json").read_bytes())["properties"] for v in (1, 2)]
+    a, b = [
+        json.loads((ROOT / f"contracts/uav/experiment.v{v}.json").read_bytes())[
+            "properties"
+        ]
+        for v in (1, 2)
+    ]
     for key in ("mission_profile", "inputs"):
         assert a[key] == b[key]
 
@@ -47,7 +63,9 @@ def seal(out, manifest):
     manifest["artifacts"] = []
     for name in ARTIFACTS:
         raw = (out / name).read_bytes()
-        manifest["artifacts"].append(dict(name=name, sha256=digest(raw), bytes=len(raw)))
+        manifest["artifacts"].append(
+            dict(name=name, sha256=digest(raw), bytes=len(raw))
+        )
     (out / "manifest.json").write_bytes(encode(manifest))
 
 
@@ -59,7 +77,9 @@ def evidence(root: Path, run: str):
     out = root / "evidence"
     out.mkdir()
     identity = dict(run_id=run, experiment_contract_sha256=exp.sha256)
-    stamp = dict(**identity, simulator=data["simulator"], environment=data["environment"])
+    stamp = dict(
+        **identity, simulator=data["simulator"], environment=data["environment"]
+    )
     manifest = dict(
         **stamp,
         status="FINALIZED",
@@ -95,10 +115,17 @@ def evidence(root: Path, run: str):
             ("takeoff", 1, 30),
             ("waypoint_1", 30, 60),
             ("return_to_launch", 60, 119),
+            ("MODE_LAND", 95, -1),
         ]:
             if idx in (start, end):
                 events.append(
-                    dict(**identity, step=step, state="start" if idx == start else "end", sim_s=t, wall_time=100)
+                    dict(
+                        **identity,
+                        step=step,
+                        state="start" if idx == start else "end",
+                        sim_s=t,
+                        wall_time=100,
+                    )
                 )
                 send("EVENT", events[-1])
         air = 1 <= idx < 110
@@ -109,6 +136,9 @@ def evidence(root: Path, run: str):
             dict(
                 **identity,
                 sim_s=t,
+                vx=0,
+                vy=0,
+                core_mode="LAND" if idx >= 95 else "MISSION",
                 north=n,
                 east=0,
                 rel_alt=h,
@@ -121,7 +151,11 @@ def evidence(root: Path, run: str):
             )
         )
         send("TELEMETRY", samples[-1])
-    for name, rows in zip(ARTIFACTS, (samples, events, [dict(**stamp, samples=truth)], frames), strict=True):
+    ticks = [[0, 0, 0, 0] for _ in range(4801)]
+    for row in samples:
+        ticks[round(row["sim_s"] * 400)][0] = row["north"]
+    ground = dict(**stamp, samples=truth, horizontal=ticks)
+    for name, rows in zip(ARTIFACTS, (samples, events, [ground], frames), strict=True):
         (out / name).write_bytes(b"".join(encode(r) + b"\n" for r in rows))
     seal(out, manifest)
     return out, manifest
@@ -166,3 +200,30 @@ def test_stale_release_detects_modified_installed_file(tmp_path, monkeypatch):
     (tmp_path / "src/aeroforge/core/sim6/model.py").write_bytes(b"changed")
     with pytest.raises(ValueError):
         check_release(release["id"], release["sha256"])
+
+
+@pytest.mark.parametrize(
+    "distance,speed,expected", [(2, 4, "PASS"), (2.001, 4, "FAIL"), (2, 4.001, "FAIL")]
+)
+def test_tracking_between_samples(tmp_path, distance, speed, expected):
+    out, manifest = evidence(tmp_path / "a", "a")
+    path = out / "ground_truth.json"
+    truth = json.loads(path.read_bytes())
+    ticks = truth["horizontal"]
+    ticks[1199] = ticks[3801] = [0, 22, 50, 0]  # outside the window
+    ticks[1201] = [10 + distance, 0, 0.6 * speed, 0.8 * speed]
+    path.write_bytes(encode(truth))
+    seal(out, manifest)
+    result = verify(out, out.parent / "contract.json")
+    assert result.verdict == expected
+    maxima = {c.name: c.detail for c in result.checks}
+    assert float(maxima["max_ground_speed_mps"]) == pytest.approx(speed)
+    assert float(maxima["max_route_distance_m"]) == pytest.approx(distance)
+
+
+def test_finite_segments():
+    from aeroforge.verification.uav_verifier_v2 import _distance
+
+    assert _distance(3, 4, (0, 0), (0, 0)) == 5
+    assert _distance(7, 1, (0, 0), (8, 6)) == pytest.approx(3.4)
+    assert _distance(11, 10, (0, 0), (8, 6)) == 5

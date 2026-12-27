@@ -84,7 +84,9 @@ def regression():
                 takeoff_alt_m=8,
                 cruise_speed_mps=3,
                 home_tolerance_m=2,
-                waypoints=[dict(north_m=n, east_m=e) for n, e in [(20, 0), (20, 20), (0, 20)]],
+                waypoints=[
+                    dict(north_m=n, east_m=e) for n, e in [(20, 0), (20, 20), (0, 20)]
+                ],
             )
             yield proposal(f"k2-{vehicle}-{seed:02}", mission, vehicle, env), None
 
@@ -111,13 +113,33 @@ def flight(case):
         exp = admit(data)
         result.update(estimate=asdict(exp.estimate))
         CoreExecutor().execute(
-            contract, out, run_id=run, token=1, deadline=monotonic() + 360, heartbeat=lambda: None, limit_s=limit
+            contract,
+            out,
+            run_id=run,
+            token=1,
+            deadline=monotonic() + 360,
+            heartbeat=lambda: None,
+            limit_s=limit,
         )
         checks = verify(out, contract)
-        result.update(verdict=checks.verdict, failed=[c.name for c in checks.checks if not c.ok])
+        result.update(
+            verdict=checks.verdict, failed=[c.name for c in checks.checks if not c.ok]
+        )
+        result.update(
+            {
+                c.name: float(c.detail)
+                for c in checks.checks
+                if c.name in ("max_route_distance_m", "max_ground_speed_mps")
+            }
+        )
         truth = json.loads((out / "ground_truth.json").read_bytes())
         t, wh = truth["elapsed_s"], truth["energy_wh"]
-        result.update(seconds=t, wh=wh, error_s=exp.estimate.seconds - t, error_wh=exp.estimate.wh - wh)
+        result.update(
+            seconds=t,
+            wh=wh,
+            error_s=exp.estimate.seconds - t,
+            error_wh=exp.estimate.wh - wh,
+        )
     except Exception as exc:
         result.update(verdict="NOT_VERIFIED", error=repr(exc))
     write(folder / "result.json", result)
@@ -142,7 +164,10 @@ def ready():
     release = json.loads(RELEASE.read_bytes())
     check_release(release["id"], release["sha256"])
     fc = ROOT / "src/aeroforge/core/fc"
-    if not all((fc / name).is_file() for name in ("link_gate.py", "link.py", "link_decode.py", "link_action.py")):
+    if not all(
+        (fc / name).is_file()
+        for name in ("link_gate.py", "link.py", "link_decode.py", "link_action.py")
+    ):
         raise RuntimeError("Missing AeroLink vehicle release")
     return release["sha256"]
 
@@ -161,7 +186,9 @@ def main():
     draws = list(regression() if k2 else envelope())
     write(args.out / "draws.json", draws)
     refused = Counter(r for _, r in draws if r)
-    cases = [(args.out, data, 180 if k2 else 300) for data, reason in draws if not reason]
+    cases = [
+        (args.out, data, 180 if k2 else 300) for data, reason in draws if not reason
+    ]
     print(len(cases), "admitted", refused, flush=True)
     if args.admission_only:
         return

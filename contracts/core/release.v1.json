@@ -1,5 +1,5 @@
 {
-  "id": "core.k4.5",
+  "id": "core.k4.6",
   "files": [
     {
       "path": "contracts/core/AVS.v1.schema.json",
@@ -315,7 +315,7 @@
     },
     {
       "path": "src/aeroforge/core_runner/flight.py",
-      "sha256": "72451dc11e1bc5543b8304a827e68e7482d12fe4dfb58d60b1700d8f3814d046"
+      "sha256": "d2ed3605fc2230d2a02256b95e13c482ac5a6b7926ee47d156d3481781caa8f5"
     },
     {
       "path": "src/aeroforge/core_runner/offline.py",
@@ -323,7 +323,7 @@
     },
     {
       "path": "src/aeroforge/core_runner/recording.py",
-      "sha256": "4bde83a3a3891e2cb57963d2f627791163710c38abe69043af7c5b7d59fda5db"
+      "sha256": "ab331f54d4c9beb96b0790c9625783b97b3c1c660ada44bfa53ac757416d3094"
     },
     {
       "path": "src/aeroforge/domain/__init__.py",
@@ -342,5 +342,5 @@
       "sha256": "3eb43472fdebb4d72f0687791e1400e0d523a57e0b41f25824f78201a7e87d21"
     }
   ],
-  "sha256": "987091a740fe5b99fcb2967ba285fa982a09ccc1e8f94c1e0aa41cad64f82e39"
+  "sha256": "f2309fb3421cd2d377a9e9f34ccc5c63aa068c7c0481281f2e35df734604f9f4"
 }
