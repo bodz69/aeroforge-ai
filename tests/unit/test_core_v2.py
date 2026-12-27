@@ -8,7 +8,7 @@ import pytest
 
 from aeroforge.application.core_admission import admit, proposal
 from aeroforge.application.uav_admission import AdmissionRejected
-from aeroforge.domain.core_release import POLICY, ROOT, check_release, digest
+from aeroforge.domain.core_release import POLICY, ROOT, check_release, digest, pinned_runner_hash
 from aeroforge.domain.uav import canonical_contract_json as encode
 from aeroforge.verification.uav_verifier_v2 import ARTIFACTS, verify
 
@@ -25,12 +25,17 @@ def test_pin_and_schema():
         assert a[key] == b[key]
 
 
-@pytest.mark.parametrize("field,value", [
-    ("environment", {"north_mps": 5, "east_mps": 4}), ("environment", {"faults": []}),
-    ("simulator", {"release_sha256": "0" * 64}), ("simulator", {"vehicle_id": "hexa_x_8kg"}),
-    ("inputs", {"waypoints": [dict(north_m=200, east_m=200)]}),
-    ("inputs", {"waypoints": [dict(north_m=200, east_m=0)], "cruise_speed_mps": 1}),
-])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("environment", {"north_mps": 5, "east_mps": 4}),
+        ("environment", {"faults": []}),
+        ("simulator", {"release_sha256": "0" * 64}),
+        ("simulator", {"vehicle_id": "hexa_x_8kg"}),
+        ("inputs", {"waypoints": [dict(north_m=200, east_m=200)]}),
+        ("inputs", {"waypoints": [dict(north_m=200, east_m=0)], "cruise_speed_mps": 1}),
+    ],
+)
 def test_refusal(field, value):
     data = proposal("run", INPUTS.copy())
     data[field].update(value)
@@ -55,9 +60,16 @@ def evidence(root: Path, run: str):
     out.mkdir()
     identity = dict(run_id=run, experiment_contract_sha256=exp.sha256)
     stamp = dict(**identity, simulator=data["simulator"], environment=data["environment"])
-    manifest = dict(**stamp, status="FINALIZED", lifecycle="COMPLETED", finalized_wall_time=101,
-                    policy_sha256=data["policy_ref"]["sha256"], verifier_sha256=data["verifier_ref"]["sha256"],
-                    runner_sha256="0"*64, fencing_token=1)
+    manifest = dict(
+        **stamp,
+        status="FINALIZED",
+        lifecycle="COMPLETED",
+        finalized_wall_time=101,
+        policy_sha256=data["policy_ref"]["sha256"],
+        verifier_sha256=data["verifier_ref"]["sha256"],
+        runner_sha256=pinned_runner_hash(),
+        fencing_token=1,
+    )
     frames, events, samples, truth = [], [], [], []
     seq = [0, 0]
 
@@ -77,22 +89,40 @@ def evidence(root: Path, run: str):
                 if command == "UPLOAD_MISSION":
                     body.update(inputs=INPUTS)
                 send("COMMAND", body)
-                send("ACK", dict(seq=seq[0]-1, result="accepted"))
-        for step, start, end in [("run", 0, 120), ("takeoff", 1, 30), ("waypoint_1", 30, 60),
-                                 ("return_to_launch", 60, 119)]:
+                send("ACK", dict(seq=seq[0] - 1, result="accepted"))
+        for step, start, end in [
+            ("run", 0, 120),
+            ("takeoff", 1, 30),
+            ("waypoint_1", 30, 60),
+            ("return_to_launch", 60, 119),
+        ]:
             if idx in (start, end):
-                events.append(dict(**identity, step=step, state="start" if idx == start else "end", sim_s=t, wall_time=100))
+                events.append(
+                    dict(**identity, step=step, state="start" if idx == start else "end", sim_s=t, wall_time=100)
+                )
                 send("EVENT", events[-1])
         air = 1 <= idx < 110
         n = 10 if 40 < idx < 60 else 0
         h = 8 if air else 0
         truth.append([t, n, 0, h])
-        samples.append(dict(**identity, sim_s=t, north=n, east=0, rel_alt=h, lat=0, lon=0, armed=air, in_air=air,
-                            flight_mode="RETURN_TO_LAUNCH" if idx >= 60 else "MISSION",
-                            landed_state="IN_AIR" if air else "ON_GROUND"))
+        samples.append(
+            dict(
+                **identity,
+                sim_s=t,
+                north=n,
+                east=0,
+                rel_alt=h,
+                lat=0,
+                lon=0,
+                armed=air,
+                in_air=air,
+                flight_mode="RETURN_TO_LAUNCH" if idx >= 60 else "MISSION",
+                landed_state="IN_AIR" if air else "ON_GROUND",
+            )
+        )
         send("TELEMETRY", samples[-1])
     for name, rows in zip(ARTIFACTS, (samples, events, [dict(**stamp, samples=truth)], frames), strict=True):
-        (out / name).write_bytes(b"".join(encode(r)+b"\n" for r in rows))
+        (out / name).write_bytes(b"".join(encode(r) + b"\n" for r in rows))
     seal(out, manifest)
     return out, manifest
 
@@ -103,8 +133,11 @@ def test_tampering(tmp_path):
     contract = a.parent / "contract.json"
     assert verify(a, contract).verdict == "PASS"
     assert verify(b, contract).verdict == "FAIL"
-    for key, field, value in [("simulator", "release_sha256", "1"*64), ("simulator", "vehicle_id", "hexa_x_8kg"),
-                              ("environment", "north_mps", 1)]:
+    for key, field, value in [
+        ("simulator", "release_sha256", "1" * 64),
+        ("simulator", "vehicle_id", "hexa_x_8kg"),
+        ("environment", "north_mps", 1),
+    ]:
         seal(a, {**manifest, key: {**manifest[key], field: value}})
         assert verify(a, contract).verdict == "FAIL"
     for name in ("telemetry.jsonl", "aerolink.jsonl"):
@@ -117,3 +150,19 @@ def test_tampering(tmp_path):
         seal(a, manifest)
         assert verify(a, contract).verdict == "FAIL"
         path.write_bytes(raw)
+
+
+def test_stale_release_detects_modified_installed_file(tmp_path, monkeypatch):
+    from aeroforge.domain import core_release
+
+    release = json.loads(core_release.RELEASE.read_bytes())
+    for entry in release["files"]:
+        path = tmp_path / entry["path"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((ROOT / entry["path"]).read_bytes())
+    original = core_release.inventory
+    monkeypatch.setattr(core_release, "inventory", lambda: original(tmp_path))
+    check_release(release["id"], release["sha256"])
+    (tmp_path / "src/aeroforge/core/sim6/model.py").write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        check_release(release["id"], release["sha256"])

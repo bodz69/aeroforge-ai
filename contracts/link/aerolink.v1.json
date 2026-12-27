@@ -41,7 +41,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "UTF-8 JSON line. CRC-32 (zlib) of sorted compact JSON without crc32, ensure_ascii=false, finite numbers, unique keys. Sequence starts at zero per sender. Commands and heartbeats expire after 1 simulated second. ACK refers to ground seq.",
+  "description": "UTF-8 JSON line. CRC-32 (zlib) of sorted compact JSON without crc32, ensure_ascii=false, finite numbers, unique keys. Sequence starts at zero per sender. Commands and heartbeats expire after 1 simulated second. ACK refers to ground seq. Use seq -1 in the body of a LINK_FRAME denial if the request cannot be decoded. Frames are canonical on the wire.",
   "allOf": [
     {
       "if": {
@@ -183,7 +183,7 @@
             "properties": {
               "seq": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": -1
               },
               "result": {
                 "enum": [

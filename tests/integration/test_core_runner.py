@@ -27,8 +27,10 @@ raise SystemExit(1)
 
 def test_cancelled_child_and_deadline(tmp_path):
     contract = tmp_path / "contract.json"
-    data = proposal("cancel", dict(takeoff_alt_m=8, cruise_speed_mps=3, home_tolerance_m=2,
-                                   waypoints=[dict(north_m=2, east_m=0)]))
+    data = proposal(
+        "cancel",
+        dict(takeoff_alt_m=8, cruise_speed_mps=3, home_tolerance_m=2, waypoints=[dict(north_m=2, east_m=0)]),
+    )
     contract.write_bytes(canonical_contract_json(data))
     out = tmp_path / "out"
     out.mkdir()
@@ -38,7 +40,7 @@ def test_cancelled_child_and_deadline(tmp_path):
     executor = CoreExecutor()
     with pytest.raises(TimeoutError):
         executor.execute(contract, out, **options, deadline=0)
-    executor.execute(contract, out, **options, deadline=time.monotonic()+20)
+    executor.execute(contract, out, **options, deadline=time.monotonic() + 20)
     manifest = json.loads((out / "manifest.json").read_bytes())
     assert manifest["fencing_token"] == 19 and manifest["lifecycle"] == "CANCELLED"
     assert len(calls) >= 3

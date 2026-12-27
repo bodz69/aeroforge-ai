@@ -1,5 +1,5 @@
 {
-  "id": "core.k4.2",
+  "id": "core.k4.3",
   "files": [
     {
       "path": "contracts/core/AVS.v1.schema.json",
@@ -27,11 +27,31 @@
     },
     {
       "path": "contracts/link/aerolink.v1.json",
-      "sha256": "d47e73376e7b74c90702ae84bcfe85f162c5c8312677e212a5131d394f00aa07"
+      "sha256": "30946a3dba180f4f99a75e931753a2d89b4189c3ecedf2ea88ac35d70380a60f"
+    },
+    {
+      "path": "contracts/uav/experiment.v2.json",
+      "sha256": "e8c435ad9766e0520e98adc593da13c3d11d7b71fe569c1f6ac42781f0ef51eb"
+    },
+    {
+      "path": "src/aeroforge/__init__.py",
+      "sha256": "e02faea6b42da34a8c86c6356cf64f73de971e12f3db9bee731840766ccdb256"
+    },
+    {
+      "path": "src/aeroforge/application/__init__.py",
+      "sha256": "12594abf29e88b34498a21d62df2fff06cbb6a55cf320bb1db06772402e6cd41"
+    },
+    {
+      "path": "src/aeroforge/application/core_admission.py",
+      "sha256": "eae26ebe95a9aa48d75248b5256c615d113056daca0b0b2427737c36739adda8"
     },
     {
       "path": "src/aeroforge/application/model_schema.py",
       "sha256": "32b562b3b15f84717aa718c1605ce82533ec80d59b4de22077a24e047856faac"
+    },
+    {
+      "path": "src/aeroforge/application/uav_admission.py",
+      "sha256": "176134432a8020723ab6dd7fe9670ffad60f5cb68839449c585a765e7ac583e1"
     },
     {
       "path": "src/aeroforge/core/__init__.py",
@@ -291,11 +311,11 @@
     },
     {
       "path": "src/aeroforge/core_runner/__main__.py",
-      "sha256": "e3a7b4eac708b4a3ee95a1ab7111e6ca5f6b2e4b707e96a6b8ddda84dca3af73"
+      "sha256": "f494a8388d709d99c7e97c9724fe86d6f6341a3080bcf77f26940206255937b9"
     },
     {
       "path": "src/aeroforge/core_runner/flight.py",
-      "sha256": "d3ae724403aa3e1ca7dbead06fd7054254064876f75e843436a1dd44c13ba650"
+      "sha256": "918c8130af26965addccd85bd7f608a657f7c062528a5534fb3955db80a7c30c"
     },
     {
       "path": "src/aeroforge/core_runner/offline.py",
@@ -303,8 +323,24 @@
     },
     {
       "path": "src/aeroforge/core_runner/recording.py",
-      "sha256": "0e46a8cb35a1e6fa98b252e018d7c1ecc2072b0bc974554b44e64d3806355a8c"
+      "sha256": "4bde83a3a3891e2cb57963d2f627791163710c38abe69043af7c5b7d59fda5db"
+    },
+    {
+      "path": "src/aeroforge/domain/__init__.py",
+      "sha256": "ab709f071f2e8beb599ed41bc003aba2b068aa8ca3ccace76c4d8f3e75327392"
+    },
+    {
+      "path": "src/aeroforge/domain/core_release.py",
+      "sha256": "18614efa9cc0b355bc1fe2a522a91ee493d69c51a56007e73ea9a11d9854e4d8"
+    },
+    {
+      "path": "src/aeroforge/domain/model.py",
+      "sha256": "2f5af86c78f2cf6ff15f3de254575dc28752cad1662ec5e443a2abc304202f4b"
+    },
+    {
+      "path": "src/aeroforge/domain/uav.py",
+      "sha256": "3eb43472fdebb4d72f0687791e1400e0d523a57e0b41f25824f78201a7e87d21"
     }
   ],
-  "sha256": "088b498dcf78f979f50af5501991c45c88cc3e7d7854d4ba2708659999fe4886"
+  "sha256": "af7bb74aab2ac60d70c5b71e4638908a9736b83f2af48b099953aa5521f7dcf4"
 }

@@ -19,8 +19,10 @@ def compare(root: Path) -> dict[str, object]:
             one = v1._evaluate(directory, contract, v1.DEFAULT_POLICY, v1._Assessment())
             if original["verdict"] != one.verdict or one.verdict != "PASS":
                 raise ValueError(case)
-            rows = [[json.loads(line) for line in (directory / name).read_bytes().splitlines()]
-                    for name in ("telemetry.jsonl", "events.jsonl")]
+            rows = [
+                [json.loads(line) for line in (directory / name).read_bytes().splitlines()]
+                for name in ("telemetry.jsonl", "events.jsonl")
+            ]
             two = v1._Assessment()
             v2.flight_checks(rows[0], rows[1], admit(json.loads(contract.read_bytes())).contract.inputs, two)
             checks = {c.name: c.ok for c in one.checks}
@@ -28,8 +30,11 @@ def compare(root: Path) -> dict[str, object]:
             if len(shared) != 17 or not all(a == b for a, b in shared.values()):
                 raise ValueError(case, shared)
             cases[case.name] = len(shared)
-    return {"archive_sha256": "f2fb8f30e5522188005eecd2694e57efd6065239089fbb26bb2a004379c4f7ed",
-            "matching_checks": cases, "total": sum(cases.values())}
+    return {
+        "archive_sha256": "f2fb8f30e5522188005eecd2694e57efd6065239089fbb26bb2a004379c4f7ed",
+        "matching_checks": cases,
+        "total": sum(cases.values()),
+    }
 
 
 if __name__ == "__main__":

@@ -20,16 +20,27 @@ from aeroforge.core_runner.recording import Recorder
 
 def telemetry(s: Truth, mode: str, sats: int) -> Row:
     n, e, d = s.position
-    return dict(north=n, east=e, rel_alt=-d, lat=math.degrees(n / 6371000), lon=math.degrees(e / 6371000),
-                vx=s.velocity[0], vy=s.velocity[1], battery=100*s.soc, sats=sats,
-                armed=mode != "DISARMED", in_air=d < 0, core_mode=mode,
-                landed_state="ON_GROUND" if s.landed else "IN_AIR" if d < 0 else "CONTACT",
-                flight_mode="RETURN_TO_LAUNCH" if mode == "RTL" else mode)
+    return dict(
+        north=n,
+        east=e,
+        rel_alt=-d,
+        lat=math.degrees(n / 6371000),
+        lon=math.degrees(e / 6371000),
+        vx=s.velocity[0],
+        vy=s.velocity[1],
+        battery=100 * s.soc,
+        sats=sats,
+        armed=mode != "DISARMED",
+        in_air=d < 0,
+        core_mode=mode,
+        landed_state="ON_GROUND" if s.landed else "IN_AIR" if d < 0 else "CONTACT",
+        flight_mode="RETURN_TO_LAUNCH" if mode == "RTL" else mode,
+    )
 
 
 def fly(exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool]) -> None:
     env = exp.data["environment"]
-    wind = Wind((env["north_mps"], env["east_mps"], 0.), env["gust_tau_s"], env["gust_sigma_mps"])
+    wind = Wind((env["north_mps"], env["east_mps"], 0.0), env["gust_tau_s"], env["gust_sigma_mps"])
     spec = vehicle.load(VEHICLES / (exp.data["simulator"]["vehicle_id"] + ".json"))
     sim = Sim(spec, seed=env["seed"], wind=wind)
     control = Controller(spec)
@@ -65,8 +76,8 @@ def fly(exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool])
         raise ValueError("START was not applied")
     control.state.cruise_mps = m.cruise_speed_mps
     log.event("MODE_ARMED", "start")
-    cmd = [0.] * sim.n
-    fix, gps = True, (0., 0.)
+    cmd = [0.0] * sim.n
+    fix, gps = True, (0.0, 0.0)
     remaining = sim.pack.capacity
     coast = 0
     label = None
@@ -96,8 +107,17 @@ def fly(exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool])
             if r.kind == "gps":
                 fix, sats, gps = r.fix is True, r.sats or 0, (r.values[0], r.values[1])
         p, v = control.state.p, control.state.v
-        target, messages = fly_step(gate, s.t, (p[0], p[1], p[2]), (v[0], v[1], v[2]), sim.dt,
-                                    link.alive(s.t), 100 * remaining / sim.pack.capacity, fix, gps)
+        target, messages = fly_step(
+            gate,
+            s.t,
+            (p[0], p[1], p[2]),
+            (v[0], v[1], v[2]),
+            sim.dt,
+            link.alive(s.t),
+            100 * remaining / sim.pack.capacity,
+            fix,
+            gps,
+        )
         new = phase(flight.mode, flight.index, flight.points, flight.home)[1]
         if label != new or messages or sim.tick % 20 == 0:
             log.sample(telemetry(s, flight.mode, sats))
@@ -107,7 +127,7 @@ def fly(exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool])
             log.event(message, "start")
         label = new
         if flight.mode == "DISARMED":
-            cmd = [0.] * sim.n
+            cmd = [0.0] * sim.n
             coast = round(0.5 / sim.dt)
         else:
             cmd = control.step(readings, target, sim.dt)

@@ -40,6 +40,7 @@ def main() -> int:
             if stopped or (log.out / "CANCEL").exists():
                 raise InterruptedError("Cancelled before launch")
             from aeroforge.core_runner.flight import fly
+
             fly(exp, log, limit, lambda: stopped or (log.out / "CANCEL").exists())
         except InterruptedError as exc:
             log.lifecycle = "CANCELLED"

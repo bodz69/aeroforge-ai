@@ -20,9 +20,18 @@ VEHICLES = ROOT / "contracts/core/vehicles"
 
 def verifier_sha256() -> str:
     sources = [
-        "verification/uav_verifier_v2.py", "verification/uav_verifier.py",
-        "application/core_admission.py", "application/uav_admission.py",
-        "application/model_schema.py", "domain/core_release.py", "domain/uav.py", "domain/model.py",
+        "__init__.py",
+        "application/__init__.py",
+        "domain/__init__.py",
+        "verification/__init__.py",
+        "verification/uav_verifier_v2.py",
+        "verification/uav_verifier.py",
+        "application/core_admission.py",
+        "application/uav_admission.py",
+        "application/model_schema.py",
+        "domain/core_release.py",
+        "domain/uav.py",
+        "domain/model.py",
     ]
     paths = [ROOT / "src/aeroforge" / name for name in sources]
     paths += [SCHEMA / "experiment.v2.json", VERIFIER_POLICY, POLICY, ROOT / "contracts/link/aerolink.v1.json"]
@@ -35,11 +44,19 @@ def proposal(run_id: str, inputs: object, vehicle: str = "quad_x_2kg", environme
     if vehicle not in policy["vehicles"]:
         raise AdmissionRejected(Code.VEHICLE, "Unknown vehicle")
     return dict(
-        experiment_id=run_id, mission_profile="takeoff_navigate_rth_land.v1", inputs=inputs,
-        simulator=dict(engine="aeroforge.sim6", release_id=policy["release_id"], release_sha256=policy["release_sha256"],
-                       vehicle_id=vehicle, vehicle_sha256=digest((VEHICLES / f"{vehicle}.json").read_bytes())),
-        environment=environment if environment is not None else dict(
-            north_mps=0, east_mps=0, gust_sigma_mps=0.35, gust_tau_s=2, seed=0),
+        experiment_id=run_id,
+        mission_profile="takeoff_navigate_rth_land.v1",
+        inputs=inputs,
+        simulator=dict(
+            engine="aeroforge.sim6",
+            release_id=policy["release_id"],
+            release_sha256=policy["release_sha256"],
+            vehicle_id=vehicle,
+            vehicle_sha256=digest((VEHICLES / f"{vehicle}.json").read_bytes()),
+        ),
+        environment=environment
+        if environment is not None
+        else dict(north_mps=0, east_mps=0, gust_sigma_mps=0.35, gust_tau_s=2, seed=0),
         policy_ref=dict(id=policy["id"], sha256=digest(raw)),
         verifier_ref=dict(id=VERIFIER_ID, sha256=verifier_sha256()),
     )
@@ -53,10 +70,11 @@ class Estimate:
 
 
 def estimate(mission: MissionInputs, spec: Row) -> Estimate:
-    points = [(0., 0.), *((p.north_m, p.east_m) for p in mission.waypoints), (0., 0.)]
+    points = [(0.0, 0.0), *((p.north_m, p.east_m) for p in mission.waypoints), (0.0, 0.0)]
     distance = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
-    seconds = 1.1 * (distance / mission.cruise_speed_mps + mission.takeoff_alt_m * (1 + 1/1.5)
-                     + 3 * (len(points) - 1) + 6)
+    seconds = 1.1 * (
+        distance / mission.cruise_speed_mps + mission.takeoff_alt_m * (1 + 1 / 1.5) + 3 * (len(points) - 1) + 6
+    )
     rotors = {"quad_x": 4, "hexa_x": 6}[spec["frame"]]
     omega = math.sqrt(9.80665 * spec["mass_kg"] / (rotors * spec["prop"]["k_thrust"]))
     hover_w = rotors * spec["prop"]["k_torque"] * omega**3 / spec["motor"]["efficiency"]
@@ -83,8 +101,9 @@ def admit(value: object, *, run_id: str | None = None) -> Admitted:
         code = Code.RANGE if isinstance(exc, SchemaViolation) and exc.keyword == "range" else Code.SCHEMA
         raise AdmissionRejected(code, str(exc)) from exc
     data = cast(Row, value)
-    if not valid_uav_id(data["experiment_id"]) or (run_id is not None and (
-            run_id != data["experiment_id"] or not valid_uav_id(run_id, ascii_only=True))):
+    if not valid_uav_id(data["experiment_id"]) or (
+        run_id is not None and (run_id != data["experiment_id"] or not valid_uav_id(run_id, ascii_only=True))
+    ):
         raise AdmissionRejected(Code.IDENTIFIER, "Run and experiment IDs must agree")
     raw = POLICY.read_bytes()
     policy = json.loads(raw)
@@ -94,18 +113,23 @@ def admit(value: object, *, run_id: str | None = None) -> Admitted:
         raise AdmissionRejected(Code.VERIFIER, "Unpinned verifier")
     sim, env = data["simulator"], data["environment"]
     release = json.loads(RELEASE.read_bytes())
-    if (sim["release_id"] != policy["release_id"] or release["id"] != sim["release_id"]
-            or sim["release_sha256"] != policy["release_sha256"] or release["sha256"] != sim["release_sha256"]
-            or digest(canonical_contract_json(release["files"])) != release["sha256"]):
+    if (
+        sim["release_id"] != policy["release_id"]
+        or release["id"] != sim["release_id"]
+        or sim["release_sha256"] != policy["release_sha256"]
+        or release["sha256"] != sim["release_sha256"]
+        or digest(canonical_contract_json(release["files"])) != release["sha256"]
+    ):
         raise AdmissionRejected(Code.RELEASE, "Unpinned release")
     name = sim["vehicle_id"]
     if name not in policy["vehicles"]:
         raise AdmissionRejected(Code.VEHICLE, "Unknown vehicle")
     path = VEHICLES / f"{name}.json"
     avs = path.read_bytes()
-    if digest(avs) != sim["vehicle_sha256"] or {
-        "path": str(path.relative_to(ROOT)), "sha256": digest(avs)
-    } not in release["files"]:
+    if (
+        digest(avs) != sim["vehicle_sha256"]
+        or {"path": str(path.relative_to(ROOT)), "sha256": digest(avs)} not in release["files"]
+    ):
         raise AdmissionRejected(Code.VEHICLE, "Unpinned AVS")
     if type(env["seed"]) is not int or math.hypot(env["north_mps"], env["east_mps"]) > policy["max_wind_mps"]:
         raise AdmissionRejected(Code.WIND, "Invalid seed or excessive mean wind")

@@ -12,7 +12,7 @@ def test_declared_matrix():
     assert len({d["environment"]["seed"] for d, _ in draws}) == len(draws)
     stream = latin(730201)
     for column in zip(*(next(stream) for _ in range(30)), strict=True):
-        assert sorted(int(30*x) for x in column) == list(range(30))
+        assert sorted(int(30 * x) for x in column) == list(range(30))
     assert {(admit(d).data["simulator"]["vehicle_id"], d["environment"]["seed"]) for d, _ in regression()} == {
         (v, i) for v in VEHICLES for i in range(20)
     }

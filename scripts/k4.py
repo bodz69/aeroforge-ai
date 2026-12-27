@@ -40,18 +40,30 @@ def latin(seed):
 
 
 def environment(seed, speed, theta):
-    return dict(seed=seed, north_mps=speed*math.cos(theta), east_mps=speed*math.sin(theta),
-                gust_sigma_mps=.35, gust_tau_s=2)
+    return dict(
+        seed=seed,
+        north_mps=speed * math.cos(theta),
+        east_mps=speed * math.sin(theta),
+        gust_sigma_mps=0.35,
+        gust_tau_s=2,
+    )
 
 
 def envelope():
     for j, vehicle in enumerate(VEHICLES):
         accepted = 0
-        for i, u in enumerate(latin(730201+j)):
-            points = [dict(north_m=400*u[6+2*k]-200, east_m=400*u[7+2*k]-200) for k in range(1+int(5*u[2]))]
-            mission = dict(takeoff_alt_m=2+28*u[0], cruise_speed_mps=1+9*u[1],
-                           home_tolerance_m=.5+4.5*u[3], waypoints=points)
-            env = environment(731000+10000*j+i, 6*u[4], math.tau*u[5])
+        for i, u in enumerate(latin(730201 + j)):
+            points = [
+                dict(north_m=400 * u[6 + 2 * k] - 200, east_m=400 * u[7 + 2 * k] - 200)
+                for k in range(1 + int(5 * u[2]))
+            ]
+            mission = dict(
+                takeoff_alt_m=2 + 28 * u[0],
+                cruise_speed_mps=1 + 9 * u[1],
+                home_tolerance_m=0.5 + 4.5 * u[3],
+                waypoints=points,
+            )
+            env = environment(731000 + 10000 * j + i, 6 * u[4], math.tau * u[5])
             data = proposal(f"envelope-{vehicle}-{i:04}", mission, vehicle, env)
             try:
                 admit(data)
@@ -67,9 +79,13 @@ def envelope():
 def regression():
     for vehicle in VEHICLES:
         for seed in range(20):
-            env = environment(seed, 3, math.tau*Random(seed).random())
-            mission = dict(takeoff_alt_m=8, cruise_speed_mps=3, home_tolerance_m=2,
-                           waypoints=[dict(north_m=n, east_m=e) for n, e in [(20, 0), (20, 20), (0, 20)]])
+            env = environment(seed, 3, math.tau * Random(seed).random())
+            mission = dict(
+                takeoff_alt_m=8,
+                cruise_speed_mps=3,
+                home_tolerance_m=2,
+                waypoints=[dict(north_m=n, east_m=e) for n, e in [(20, 0), (20, 20), (0, 20)]],
+            )
             yield proposal(f"k2-{vehicle}-{seed:02}", mission, vehicle, env), None
 
 
@@ -94,13 +110,14 @@ def flight(case):
     try:
         exp = admit(data)
         result.update(estimate=asdict(exp.estimate))
-        CoreExecutor().execute(contract, out, run_id=run, token=1, deadline=monotonic()+360,
-                               heartbeat=lambda: None, limit_s=limit)
+        CoreExecutor().execute(
+            contract, out, run_id=run, token=1, deadline=monotonic() + 360, heartbeat=lambda: None, limit_s=limit
+        )
         checks = verify(out, contract)
         result.update(verdict=checks.verdict, failed=[c.name for c in checks.checks if not c.ok])
         truth = json.loads((out / "ground_truth.json").read_bytes())
         t, wh = truth["elapsed_s"], truth["energy_wh"]
-        result.update(seconds=t, wh=wh, error_s=exp.estimate.seconds-t, error_wh=exp.estimate.wh-wh)
+        result.update(seconds=t, wh=wh, error_s=exp.estimate.seconds - t, error_wh=exp.estimate.wh - wh)
     except Exception as exc:
         result.update(verdict="NOT_VERIFIED", error=repr(exc))
     write(folder / "result.json", result)
@@ -113,8 +130,11 @@ def summarize(results):
     for key, error in [("seconds", "error_s"), ("wh", "error_wh")]:
         measured = [r for r in results if r.get(key, 0) > 0]
         if measured:
-            summary[key] = dict(n=len(measured), mean_error=fmean(r[error] for r in measured),
-                                mape_pct=100*fmean(abs(r[error]/r[key]) for r in measured))
+            summary[key] = dict(
+                n=len(measured),
+                mean_error=fmean(r[error] for r in measured),
+                mape_pct=100 * fmean(abs(r[error] / r[key]) for r in measured),
+            )
     return summary
 
 
@@ -147,8 +167,13 @@ def main():
         return
     with ThreadPoolExecutor(args.jobs) as pool:
         results = list(pool.map(flight, cases))
-    summary = dict(matrix=args.matrix, release=draws[0][0]["simulator"]["release_sha256"], refused=refused,
-                   results=results, **summarize(results))
+    summary = dict(
+        matrix=args.matrix,
+        release=draws[0][0]["simulator"]["release_sha256"],
+        refused=refused,
+        results=results,
+        **summarize(results),
+    )
     write(args.out / "summary.json", summary)
     names = {r["run"] for r in results}
     if len(names) != (40 if k2 else 60) or summary["verdicts"] != {"PASS": len(names)}:

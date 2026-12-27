@@ -21,13 +21,15 @@ class Recorder:
         self.out, self.token = out, token
         self.identity = dict(run_id=data["experiment_id"], experiment_contract_sha256=experiment.sha256)
         self.bindings = dict(**self.identity, simulator=data["simulator"], environment=data["environment"])
-        self.references = dict(policy_sha256=data["policy_ref"]["sha256"], verifier_sha256=data["verifier_ref"]["sha256"])
+        self.references = dict(
+            policy_sha256=data["policy_ref"]["sha256"], verifier_sha256=data["verifier_ref"]["sha256"]
+        )
         self.files: dict[str, BinaryIO] = {}
         self.stack = ExitStack()
         self.seq = [0, 0]
         self.samples: list[list[float]] = []
-        self.wh = 0.
-        self.t = 0.
+        self.wh = 0.0
+        self.t = 0.0
         self.lifecycle = "INTERRUPTED"
 
     def __enter__(self) -> "Recorder":
@@ -59,7 +61,9 @@ class Recorder:
         self.files["telemetry.jsonl"].write(encode(row) + b"\n")
         self.frame("TELEMETRY", row)
 
-    def __exit__(self, typ: type[BaseException] | None, error: BaseException | None, tb: TracebackType | None) -> None:
+    def __exit__(
+        self, typ: type[BaseException] | None, error: BaseException | None, tb: TracebackType | None
+    ) -> None:
         with self.stack:
             if error:
                 self.event("run", "error", detail=str(error))
@@ -73,8 +77,16 @@ class Recorder:
             raw = (self.out / name).read_bytes()
             artifacts.append(dict(name=name, bytes=len(raw), sha256=digest(raw)))
         sources = {p.name: digest(p.read_bytes()) for p in sorted(Path(__file__).parent.glob("*.py"))}
-        manifest = dict(**self.bindings, **self.references, artifacts=artifacts, runner_sha256=digest(encode(sources)),
-                        lifecycle=self.lifecycle, status="FINALIZED", fencing_token=self.token, finalized_wall_time=time.time())
+        manifest = dict(
+            **self.bindings,
+            **self.references,
+            artifacts=artifacts,
+            runner_sha256=digest(encode(sources)),
+            lifecycle=self.lifecycle,
+            status="FINALIZED",
+            fencing_token=self.token,
+            finalized_wall_time=time.time(),
+        )
         with NamedTemporaryFile("w", dir=self.out, delete=False) as temp:
             json.dump(manifest, temp, allow_nan=False)
             temp.flush()

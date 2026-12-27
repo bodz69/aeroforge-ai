@@ -11,9 +11,14 @@ from tempfile import NamedTemporaryFile
 from typing import cast
 
 from aeroforge.application.core_admission import (
-    VERIFIER_ID, VERIFIER_POLICY, Admitted, Row, admit, verifier_sha256,
+    VERIFIER_ID,
+    VERIFIER_POLICY,
+    Admitted,
+    Row,
+    admit,
+    verifier_sha256,
 )
-from aeroforge.domain.core_release import digest
+from aeroforge.domain.core_release import digest, pinned_runner_hash
 from aeroforge.domain.uav import ExperimentContract, MissionInputs, canonical_contract_json
 from aeroforge.verification import uav_verifier as v1
 
@@ -29,19 +34,27 @@ def _require(condition: bool, detail: str) -> None:
 def _frames(lines: bytes, mission: Row, samples: list[Row], events: list[Row]) -> None:
     ground = vehicle = i = j = command = 0
     pending: int | None = None
-    last = 0.
+    last = 0.0
     heartbeat = -math.inf
     commands = [{"command": "UPLOAD_MISSION", "inputs": mission}, {"command": "ARM"}, {"command": "START"}]
     for line in lines.splitlines():
         frame = v1._object(line)
+        _require(canonical_contract_json(frame) == line, "Noncanonical AeroLink frame")
         crc = frame.pop("crc32")
         _require(type(crc) is int and zlib.crc32(canonical_contract_json(frame)) == crc, "AeroLink CRC")
-        _require(set(frame) == {"version", "seq", "sim_s", "type", "body"}
-                 and type(frame["version"]) is int and frame["version"] == 1, "Frame version or fields")
+        _require(
+            set(frame) == {"version", "seq", "sim_s", "type", "body"}
+            and type(frame["version"]) is int
+            and frame["version"] == 1,
+            "Frame version or fields",
+        )
         t = v1._number(frame["sim_s"], "frame time")
         kind, seq, body = frame["type"], frame["seq"], frame["body"]
         _require(t >= last and isinstance(body, dict) and type(seq) is int, "Frame clock or format")
         last = t
+        _require(pending is None or kind == "ACK", "Expected ACK")
+        if t > 0:
+            _require(command == 3 and pending is None, "Flight before START")
         if kind in ("HEARTBEAT", "COMMAND"):
             _require(seq == ground and pending is None, "Ground sequence or missing ACK")
             ground += 1
@@ -49,27 +62,47 @@ def _frames(lines: bytes, mission: Row, samples: list[Row], events: list[Row]) -
                 _require(body == {} and (seq == 0 or t - heartbeat <= 1), "Heartbeat gap")
                 heartbeat = t
             else:
-                _require(command < len(commands) and body == commands[command] and t - heartbeat <= 1,
-                         "Unexpected command or payload")
+                _require(
+                    command < len(commands)
+                    and canonical_contract_json(body) == canonical_contract_json(commands[command])
+                    and t - heartbeat <= 1,
+                    "Unexpected command or payload",
+                )
                 pending = seq
                 command += 1
         else:
             _require(seq == vehicle, "Vehicle sequence")
             vehicle += 1
             if kind == "ACK":
-                _require(pending is not None and type(body.get("seq")) is int
-                         and body == {"seq": pending, "result": "accepted"}, "ACK mismatch")
+                _require(
+                    pending is not None
+                    and type(body.get("seq")) is int
+                    and body == {"seq": pending, "result": "accepted"},
+                    "ACK mismatch",
+                )
                 pending = None
             elif kind == "TELEMETRY":
-                _require(i < len(samples) and body == samples[i] and body["sim_s"] == t, "Unmatched telemetry")
+                _require(
+                    i < len(samples)
+                    and canonical_contract_json(body) == canonical_contract_json(samples[i])
+                    and body["sim_s"] == t,
+                    "Unmatched telemetry",
+                )
                 i += 1
             elif kind == "EVENT":
-                _require(j < len(events) and body == events[j] and body["sim_s"] == t, "Unmatched event")
+                _require(
+                    j < len(events)
+                    and canonical_contract_json(body) == canonical_contract_json(events[j])
+                    and body["sim_s"] == t,
+                    "Unmatched event",
+                )
                 j += 1
             else:
                 raise ValueError("Unknown AeroLink type")
-    _require(command == 3 and pending is None and i == len(samples) and j == len(events)
-             and last - heartbeat <= 1, "Incomplete transcript")
+    _require(
+        command == 3 and pending is None and i == len(samples) and j == len(events) and last - heartbeat <= 1,
+        "Incomplete transcript",
+    )
 
 
 def flight_checks(telemetry: list[Row], events: list[Row], inputs: MissionInputs, report: v1._Assessment) -> None:
@@ -80,7 +113,7 @@ def flight_checks(telemetry: list[Row], events: list[Row], inputs: MissionInputs
     report.thresholds["home_tolerance_m"] = min(inputs.home_tolerance_m, report.thresholds["home_tolerance_cap_m"])
     samples = [v1._sample(dict(r, t=r["sim_s"], monotonic_s=r["sim_s"])) for r in telemetry]
     edges = [v1._event(dict(r, monotonic_s=r["sim_s"])) for r in events]
-    steps = ["takeoff", *(f"waypoint_{i+1}" for i in range(len(inputs.waypoints))), "return_to_launch"]
+    steps = ["takeoff", *(f"waypoint_{i + 1}" for i in range(len(inputs.waypoints))), "return_to_launch"]
     windows = v1._windows(edges, steps, report)
     gaps = [b.t - a.t for a, b in pairwise(samples)]
     elapsed = samples[-1].t - samples[0].t
@@ -90,14 +123,23 @@ def flight_checks(telemetry: list[Row], events: list[Row], inputs: MissionInputs
     report.check("telemetry_monotonic", samples[0].t >= 0 and all(g > 0 for g in gaps), "Simulation clock")
     report.check("telemetry_rate", rate >= report.thresholds["min_rate_hz"], f"{rate:.3f} Hz")
     report.check("telemetry_gaps", max(gaps, default=0) <= report.thresholds["max_gap_s"], "Simulation gaps")
-    report.check("event_timing", 0 <= edges[0].monotonic_s <= samples[0].t <= samples[-1].t <= edges[-1].monotonic_s
-                 and all(a.monotonic_s <= b.monotonic_s for a, b in pairwise(edges)), "Ordered simulation events")
+    report.check(
+        "event_timing",
+        0 <= edges[0].monotonic_s <= samples[0].t <= samples[-1].t <= edges[-1].monotonic_s
+        and all(a.monotonic_s <= b.monotonic_s for a, b in pairwise(edges)),
+        "Ordered simulation events",
+    )
     if windows:
         # The shared check reads only .inputs. Keep simulator metadata out of the adapter.
         from types import SimpleNamespace
+
         v1._flight(samples, windows, cast(ExperimentContract, SimpleNamespace(inputs=inputs)), report)
-        report.checks[:] = [replace(c, detail="Core RTL observed airborne") if c.name == "return_to_launch" else c
-                            for c in report.checks]
+        report.checks[:] = [
+            replace(c, detail="Core RTL mode required while airborne after the waypoints")
+            if c.name == "return_to_launch"
+            else c
+            for c in report.checks
+        ]
 
 
 def _evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
@@ -109,17 +151,27 @@ def _evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
     data = exp.data
     identity = dict(run_id=data["experiment_id"], experiment_contract_sha256=exp.sha256)
     bindings = dict(**identity, simulator=data["simulator"], environment=data["environment"])
-    _require(all(manifest[k] == val for k, val in bindings.items())
-             and manifest["policy_sha256"] == data["policy_ref"]["sha256"]
-             and manifest["verifier_sha256"] == report.verifier_sha256
-             and v1._is_hash(manifest["runner_sha256"])
-             and type(manifest["fencing_token"]) is int and manifest["fencing_token"] > 0, "Manifest bindings")
+    _require(
+        all(manifest[k] == val for k, val in bindings.items())
+        and manifest["policy_sha256"] == data["policy_ref"]["sha256"]
+        and manifest["verifier_sha256"] == report.verifier_sha256
+        and manifest["runner_sha256"] == pinned_runner_hash()
+        and type(manifest["fencing_token"]) is int
+        and manifest["fencing_token"] > 0,
+        "Manifest bindings",
+    )
     telemetry, events = [[v1._object(line) for line in raw[name].splitlines()] for name in ARTIFACTS[:2]]
     truth = v1._object(raw["ground_truth.json"])
-    _require(bool(telemetry and events) and all(row[k] == v for row in telemetry + events for k, v in identity.items())
-             and all(truth[k] == val for k, val in bindings.items()), "Run, contract or simulator binding")
-    _require(truth["samples"] == [[r["sim_s"], r["north"], r["east"], r["rel_alt"]] for r in telemetry],
-             "Truth and telemetry disagree")
+    _require(
+        bool(telemetry and events)
+        and all(row[k] == v for row in telemetry + events for k, v in identity.items())
+        and all(truth[k] == val for k, val in bindings.items()),
+        "Run, contract or simulator binding",
+    )
+    _require(
+        truth["samples"] == [[r["sim_s"], r["north"], r["east"], r["rel_alt"]] for r in telemetry],
+        "Truth and telemetry disagree",
+    )
     _frames(raw["aerolink.jsonl"], data["inputs"], telemetry, events)
     end = v1._number(events[-1]["wall_time"], "end time")
     age = v1._number(manifest["finalized_wall_time"], "finalization") - end
