@@ -9,6 +9,7 @@ from pathlib import Path
 from threading import Event
 
 from aeroforge.application.control_plane import ControlPlane
+from aeroforge.application.core_admission import admit
 from aeroforge.application.tasks import TaskService
 from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
 from aeroforge.infrastructure.db import connect, migrate
@@ -16,7 +17,7 @@ from aeroforge.infrastructure.db.artifacts import SqliteArtifactRepository
 from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 from aeroforge.workers.runner import HandlerContext, _run_attempt
 from aeroforge.workers.uav_experiments import handle
-from scripts.k4 import goals, ready, write
+from scripts.k4 import goals, ready, summarize, write
 
 
 def available():
@@ -55,6 +56,19 @@ def run(folder, goal):
                 and result["verdict"] is None
                 and not db.execute("SELECT 1 FROM sim_leases").fetchone()
             )
+        if result["verdict"] is not None:
+            hashes = report["artifact_hashes"]
+            exp = admit(json.loads(cas.get(hashes["contract.json"])))
+            truth = json.loads(cas.get(hashes["evidence/ground_truth.json"]))
+            checks = json.loads(cas.get(hashes["verification.json"]))["checks"]
+            result.update(
+                seconds=truth["elapsed_s"], wh=truth["energy_wh"],
+                error_s=exp.estimate.seconds - truth["elapsed_s"],
+                error_wh=exp.estimate.wh - truth["energy_wh"],
+                failed=[c["name"] for c in checks if not c["ok"]],
+                **{c["name"]: float(c["detail"]) for c in checks
+                   if c["name"] in ("max_route_distance_m", "max_ground_speed_mps")},
+            )
         return dict(
             **result,
             passed=passed,
@@ -88,7 +102,8 @@ def main():
         print(i, result, flush=True)
         results.append(result)
     total = sum(r["passed"] for r in results)
-    write(root / "summary.json", dict(release=release, passed=total, results=results))
+    flights = [r for r in results if r.get("verdict") is not None]
+    write(root / "summary.json", dict(release=release, passed=total, results=results, **summarize(flights)))
     if total != 20 or len(results) != 20:
         raise SystemExit(1)
 

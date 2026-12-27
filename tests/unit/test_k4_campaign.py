@@ -26,3 +26,11 @@ def test_declared_train_and_errors():
     summary = summarize([dict(verdict="FAIL", seconds=10, error_s=-3, wh=5, error_wh=1)])
     assert summary["seconds"]["mape_pct"] == 30
     assert summary["wh"]["mape_pct"] == 20
+
+
+def test_guarded_goal_has_no_model_or_simulator_attempt(tmp_path):
+    from scripts.k4_goals import run
+
+    result = run(tmp_path / "blocked", next(g for g in goals() if g["expect"] == "REJECT"))
+    assert result["passed"] and result["first"] == "REJECTED"
+    assert result["model_calls"] == 0 and result["verdict"] is None
