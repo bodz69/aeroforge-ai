@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -11,6 +12,7 @@ from types import MappingProxyType
 from aeroforge.domain.model import ModelProfile
 
 MODEL_CONTRACTS = Path(__file__).resolve().parents[3] / "contracts" / "model"
+_SAMPLING = {"temperature", "top_p", "top_k", "presence_penalty"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +44,11 @@ class ModelRegistry:
                 raise ValueError(f"Invalid SHA-256 revision for profile {entry.profile}")
             if type(entry.thinking) is not bool:
                 raise ValueError(f"Invalid thinking flag for profile {entry.profile}")
+            if entry.sampling is not None and (
+                type(entry.sampling) is not dict or not entry.sampling or entry.sampling.keys() - _SAMPLING
+                or any(type(value) not in (int, float) or not 0 <= value < math.inf for value in entry.sampling.values())
+            ):
+                raise ValueError(f"Invalid sampling for profile {entry.profile}")
             if type(entry.context_cap) is not int or entry.context_cap < 1:
                 raise ValueError(f"Invalid context cap for profile {entry.profile}")
             if entry.profile in entries:

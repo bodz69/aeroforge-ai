@@ -1,5 +1,5 @@
 {
-  "id": "core.k4.6",
+  "id": "core.k4.7",
   "files": [
     {
       "path": "contracts/core/AVS.v1.schema.json",
@@ -335,12 +335,12 @@
     },
     {
       "path": "src/aeroforge/domain/model.py",
-      "sha256": "2f5af86c78f2cf6ff15f3de254575dc28752cad1662ec5e443a2abc304202f4b"
+      "sha256": "525fa603cc539903562bb6dd0814cb19e78b5bb46b56bafe434f5dd97dbb77b5"
     },
     {
       "path": "src/aeroforge/domain/uav.py",
       "sha256": "3eb43472fdebb4d72f0687791e1400e0d523a57e0b41f25824f78201a7e87d21"
     }
   ],
-  "sha256": "f2309fb3421cd2d377a9e9f34ccc5c63aa068c7c0481281f2e35df734604f9f4"
+  "sha256": "7929d63b4f95e152fea6abda10f598c9a3f3bdf53fa683d6aca725966a37f8ba"
 }

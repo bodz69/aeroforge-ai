@@ -5,13 +5,21 @@ Roles (owner request 2026-12-22: the core must be built by AeroForge's AI, not b
 | Role | Who | Output |
 |---|---|---|
 | Architect / examiner | Claude (lead) | work order `selfbuild/<milestone>/WO*.md` with an `## Acceptance` list, and the acceptance test `tests/selfbuild/test_wo*.py`, committed BEFORE the AI starts. The lead checks every test against a private reference solution that is never committed. |
-| Implementer | AeroForge AI: `qwen3.5` digest 6488c96f…, profile `coder_primary`, through `python -m aeroforge.code run` (isolated worktree, bwrap sandbox, reviewer `reviewer_qwen35_think`) | patch (CAS), test evidence, review verdict, model traces |
+| Implementer | AeroForge AI: `qwen3.5` digest 6488c96f…, profile `precise_qwen35`, through `python -m aeroforge.code run` (isolated worktree, bwrap sandbox, reviewer `precise_qwen35_think`) | patch (CAS), test evidence, review verdict, model traces |
 | Judge | the acceptance test + the AI's reviewer + lead review | PASS/FAIL recorded in `selfbuild/LEDGER.md` |
 
 Rules:
 - The AI's patch is merged only if the acceptance test passes in the sandbox and the lead review finds no defect.
 - Every attempt is recorded in the ledger, failures included. If the AI fails, the work order is split into smaller ones. External agents never write the implementation silently; any code not written by AeroForge's AI is labelled in the ledger.
 - K0 (parameter registry) and K1 (sim6 simulator) were written by codex under lead review, before this rule. They are the exam environment, and are labelled as such.
+
+## Sampling and answer format (since 2026-12-28)
+
+K2 and K3 ran with the model's own defaults: temperature 1 and a presence penalty of 1.5 on the last 64 tokens. The penalty pushes the model
+away from names and indentation it has just written, and many rejected rounds were syntax errors or undefined names. The `precise_*` profiles
+are the same weights with temperature 0.6 and no presence penalty, the vendor's advice for code. Every role is now also shown the JSON schema
+of its answer, which before was only enforced while decoding. Exams, sandbox, reviewer and acceptance do not change. Keep this break in mind
+when you compare first-round pass rates across milestones.
 
 ## Running exams with lint
 

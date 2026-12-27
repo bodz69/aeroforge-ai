@@ -82,6 +82,7 @@ def test_preregister_resume_and_notes(tmp_path, tasks):
     assert prereg["lessons_sha256"] == hashlib.sha256(lesson.read_bytes()).hexdigest()
     assert prereg["model_digest"] == ModelRegistry.load().entries["coder_primary"].revision
     assert prereg["metric_version"] == "grader.v1" and prereg["created_at"]
+    assert prereg["sampling"] == "ollama model defaults, no temperature override"
     assert main(command, planner=observe) == main(command, planner=observe) == 0
     assert len(calls) == len(set(calls)) == len(rows(directory)) == 6
     assert (directory / "prereg.json").read_bytes() == original

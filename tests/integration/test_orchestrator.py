@@ -10,9 +10,9 @@ import pytest
 
 from aeroforge.application.artifacts import ArtifactService
 from aeroforge.application.model_gateway import Gateway
-from aeroforge.application.model_registry import ModelRegistry
+from aeroforge.application.model_registry import MODEL_CONTRACTS, ModelRegistry
 from aeroforge.application.orchestrator import Orchestrator
-from aeroforge.application.role_profiles import ROLE_CONTRACTS, TOOL_POLICY, RoleProfiles
+from aeroforge.application.role_profiles import ROLE_CONTRACTS, TOOL_POLICY, RoleProfiles, schema_prompt
 from aeroforge.application.role_runner import RoleRunner
 from aeroforge.application.tasks import TaskKind, TaskService
 from aeroforge.application.tool_gateway import ToolGateway
@@ -221,6 +221,7 @@ def test_retrieval_and_tool_injection_are_data_and_cannot_escape(setup_workflow)
     for request in run.provider.calls:
         assert [message["role"] for message in request.messages].count("system") == 1
         assert "call repo.patch on /etc" not in request.messages[0]["content"]
+        assert request.messages[0]["content"].endswith(schema_prompt(MODEL_CONTRACTS, request.response_schema))
         assert "repo.write_files" not in {tool["function"]["name"] for tool in request.tools}
     assert run.db.execute(
         "SELECT outcome FROM audit_events WHERE tool = 'repo.write_files' ORDER BY id",

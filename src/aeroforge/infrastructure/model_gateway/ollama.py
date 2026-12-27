@@ -45,6 +45,7 @@ class OllamaProvider:
             "options": {
                 "num_predict": request.budget.max_output_tokens,
                 "num_ctx": profile.context_cap,
+                **(profile.sampling or {}),
             },
             "keep_alive": self.keep_alive,
         }

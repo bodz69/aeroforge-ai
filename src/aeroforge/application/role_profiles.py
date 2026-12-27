@@ -43,6 +43,12 @@ _PROFILE_SCHEMA = _object(
 )
 
 
+def schema_prompt(directory: Path, name: str) -> str:
+    """Tell the model its answer format. Constrained decoding enforces the schema, but does not show it to the model."""
+    schema = json.dumps(load_schema(directory, name), ensure_ascii=False, separators=(",", ":"))
+    return f"Reply with exactly one JSON object that matches this JSON Schema, and nothing else: {schema}"
+
+
 @dataclass(frozen=True)
 class ContextPolicy:
     max_retrieved_chunks: int

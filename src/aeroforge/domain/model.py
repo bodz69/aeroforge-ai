@@ -59,6 +59,8 @@ class ModelProfile:
     eval_snapshot: str | None
     fallback: str | None
     thinking: bool = False
+    # None leaves the model's own defaults in place.
+    sampling: Mapping[str, float] | None = None
 
 
 @dataclass(frozen=True, slots=True)

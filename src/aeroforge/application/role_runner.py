@@ -8,7 +8,7 @@ from time import monotonic
 from typing import cast
 
 from aeroforge.application.model_gateway import Gateway
-from aeroforge.application.role_profiles import RoleProfiles
+from aeroforge.application.role_profiles import RoleProfiles, schema_prompt
 from aeroforge.application.tasks import TaskDefinition, TaskKind
 from aeroforge.application.tool_gateway import ToolGateway
 from aeroforge.domain.model import (
@@ -81,7 +81,8 @@ class RoleRunner:
                 context["retrieved_chunks"] = chunks
 
         messages: list[Mapping[str, object]] = [
-            {"role": "system", "content": f"{profile.instruction}\n{_DATA_INSTRUCTION}"},
+            {"role": "system", "content": f"{profile.instruction}\n{_DATA_INSTRUCTION}\n"
+             + schema_prompt(self.gateway.schema_dir, profile.output_schema)},
             {"role": "user", "content": _data("context", context)},
         ]
         definitions: list[str | Mapping[str, object]] = [

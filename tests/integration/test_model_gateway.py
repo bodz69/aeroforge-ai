@@ -127,12 +127,12 @@ class ModelGatewayTests(unittest.TestCase):
             ModelBudget(256, 64, 2), ModelTrace("task-1", 2),
         )
 
-    def registry(self, provider: str = "fake", fallback: str | None = None) -> ModelRegistry:
+    def registry(self, provider: str = "fake", fallback: str | None = None, **extra: object) -> ModelRegistry:
         primary = {
             "profile": "primary", "provider": provider, "model_id": "model:primary",
             "revision": DIGEST, "quantization": "Q4", "runtime_version": "1",
             "license": "Apache-2.0", "context_cap": 4096, "tool_call_mode": "native",
-            "eval_snapshot": None, "fallback": fallback,
+            "eval_snapshot": None, "fallback": fallback, **extra,
         }
         self.registry_path.write_text(json.dumps([
             primary,
@@ -245,6 +245,19 @@ class ModelGatewayTests(unittest.TestCase):
         self.assertGreater(row[9], 0)
         self.assertGreater(row[10], 0)
         self.assertEqual(row[11:], (21, 7, "ok"))
+
+    def test_profile_sampling_reaches_ollama(self) -> None:
+        sampling = {"temperature": 0.6, "presence_penalty": 0.0}
+        with ollama_server(DIGEST) as (url, requests):
+            Gateway(self.registry("ollama", sampling=sampling), {"ollama": OllamaProvider(url)}, self.write_trace).call(self.req)
+        self.assertEqual(requests[1][1]["options"], {"num_predict": 64, "num_ctx": 4096, **sampling})
+        for bad in ({}, {"seed": 1}, {"temperature": True}, {"temperature": -1}, {"temperature": "0.6"}, [0.6]):
+            with self.subTest(sampling=bad), self.assertRaisesRegex(ValueError, "Invalid sampling"):
+                self.registry(sampling=bad)
+        entries = ModelRegistry.load().entries
+        # The profiles behind every published result keep the model's own defaults.
+        self.assertEqual({name for name, entry in entries.items() if entry.sampling is not None},
+                         {"precise_qwen35", "precise_qwen35_think"})
 
     def test_revision_mismatch_prevents_chat(self) -> None:
         actual_digest = "b" * 64
