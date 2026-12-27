@@ -24,7 +24,7 @@ def test_decode():
                 good.replace(b'"seq":0', b'"seq":0,"seq":0'), frame(version=2), frame(version=True),
                 frame(seq=False), frame(seq=-1), frame(seq=0.0), frame(extra=True), frame(body={"x": 2}),
                 frame(sim_s=-1), frame(sim_s=True), frame(sim_s=float("nan")), frame(sim_s=float("inf")),
-                frame(type="ACK"), frame(type="COMMAND", body=[]), frame(type=[]), frame(crc32=False)]:
+                frame(type="ACK"), frame(type="COMMAND", body=[]), frame(type=[]), frame(type=["COMMAND"]), frame(type=["HEARTBEAT"]), frame(type=[[]]), frame(type={}), frame(crc32=False)]:
         try:
             decode(raw)
         except ValueError:

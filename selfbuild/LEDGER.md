@@ -230,3 +230,5 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24a2 | 2 | FAIL | REJECT | withheld | no | Lint passed, true still accepted as 1. |
 | 2026-12-28 | WO24a2 | 3 | FAIL | REJECT | withheld | no | Same boolean defect. Separate numeric predicate and original decoder exam. |
 | 2026-12-28 | WO24a21 | 1 | PASS | APPROVE | accepted | yes | Exact numeric types and finite time checked. Local exam and lint passed. |
+| 2026-12-28 | WO24a22 | 1 | FAIL | REJECT | withheld | no | Set membership crashed on list-valued type. |
+| 2026-12-28 | WO24a22 | 2 | PASS | APPROVE | withheld | no | Operator found singleton arrays accepted as message types. Add singleton, nested list and dict cases. |
