@@ -160,3 +160,7 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
 - **Phần xử lý yêu cầu trên web** đã lên máy chủ nhưng hỏng ngay khi khởi động, do lệnh `serve` viết sai và chưa được kiểm thử.
   Đã sửa mã và thêm kiểm thử chạy đúng câu lệnh của dịch vụ.
 - **MU5 lỡ giờ** vì máy chạy codex tắt từ 00:53 đến 08:07 ngày 27/12. Phải bắt đầu lại.
+- **Điểm yếu với câu chữ đời thường**: hỏi thử "Pin 96 Wh, công suất 240 W, bay được bao nhiêu phút nếu giữ lại 20%?", AI hiểu
+  "giữ lại 20%" thành "dùng 20%" và trả lời 4,8 phút thay vì 19,2 phút. Chỉ là một câu, nhưng nhắc rằng điểm cao trên đề khuôn
+  mẫu chưa bảo đảm phần thi 5.
+- **Đang chạy**: thăm dò lượt 2 cho MU2b (giới hạn 24.000 token, luật từ chối viết rõ hơn). MU5 chờ codex rảnh, chậm nhất 05:35.

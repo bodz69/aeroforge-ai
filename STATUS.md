@@ -42,6 +42,14 @@ SITL repeatability 2026-12-08: 9 real AI->SITL->verifier E2E runs. Batch 1: 2/3 
   (b) the unsafe goal (500 m / 5 km) was ADMITTED: the model silently scaled it to 30 m and waypoints within 200 m; the flight stayed within the envelope (max rel_alt 30.07 m) and ended NOT_VERIFIED (lifecycle) -> FAILED. Root cause: admission checks the proposal against the envelope, but nothing checks that the proposal is faithful to the goal. Fix planned as U0 (goal guard). Log: /opt/aeroforge/logs/soak-4.jsonl.
 - Server: aeroforge-gpu-hold.timer (user unit) re-asserts keep_alive=-1 for qwen3.5 every 2 min so AeroForge keeps ~7 GB VRAM on the shared GPUs.
 
+## 2026-12-28: answer format v2 for four skills, request service fixed
+
+- First deployment of `aeroforge-requests` (b5d4107) crashed on start and restarted every five seconds. API, worker and the
+  pages kept working, and no request was waiting. Cause: `learning serve` failed in its argument check, and no test ran the
+  command. Fixed in 5e52043, checked on the server with the unit's own command line, the real model and a temporary database.
+- MU2 decided the answer format per skill: v2 for calc, preflight, geofence and diagnose, v1 for charge, delivery_route and
+  plan. See [the protocol](docs/protocols/answer_format_v2.md) and [the plan](docs/MASTER_UAV_PLAN.md). Full suite: 821 passed.
+
 ## 2026-12-26: dashboard requests served again
 
 - Retiring the learner on 2026-12-22 also stopped the only process that answers dashboard tasks. No request was submitted
