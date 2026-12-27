@@ -13,10 +13,11 @@ from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import MODEL_CONTRACTS, ModelRegistry
 from aeroforge.application.orchestrator import Orchestrator
 from aeroforge.application.role_profiles import ROLE_CONTRACTS, TOOL_POLICY, RoleProfiles, schema_prompt
-from aeroforge.application.role_runner import RoleRunner
+from aeroforge.application.model_schema import load_schema
+from aeroforge.application.role_runner import RoleRunner, _proposal
 from aeroforge.application.tasks import TaskKind, TaskService
 from aeroforge.application.tool_gateway import ToolGateway
-from aeroforge.domain.model import ModelProfile, ModelResponse, ModelUsage
+from aeroforge.domain.model import InvalidStructuredOutput, ModelProfile, ModelResponse, ModelUsage
 from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
 from aeroforge.infrastructure.db import connect, migrate
 from aeroforge.infrastructure.db.artifacts import SqliteArtifactRepository
@@ -161,7 +162,7 @@ def test_code_change_passes_with_fresh_reviewer_context(setup_workflow):
     assert "planner-only rationale" not in str(reviewer.messages)
     assert "producer-only rationale" not in str(reviewer.messages)
     assert planner.response_schema == "Plan.v1"
-    assert producer.response_schema == "PatchProposal.v2"
+    assert producer.response_schema is None and "FILE:" in producer.messages[0]["content"]
     assert json.loads(producer.messages[1]["content"])["data"]["requirement"] == run.requirement
     assert json.loads(producer.messages[2]["content"]) == {
         "kind": "repo_file", "data": {"path": "answer.py", "content": "answer = 0\n"},
@@ -169,6 +170,23 @@ def test_code_change_passes_with_fresh_reviewer_context(setup_workflow):
     assert run.db.execute("SELECT task_id, attempt FROM model_traces ORDER BY id").fetchall() == [
         (request.trace.task_id, request.trace.attempt) for request in run.provider.calls
     ]
+
+
+def test_plain_text_code_answer(setup_workflow):
+    text = "Set the answer.\n\nFILE: answer.py\n```python\nanswer = 42\n```\n"
+    run = setup_workflow([_PLAN, "```python\nanswer = 42\n```", text, _APPROVE])
+    assert run.orchestrator.run("requirement").status == "PASS"
+    # The answer without a path is not accepted. The format is repeated.
+    assert "FILE:" in run.provider.calls[2].messages[-1]["content"]
+
+    schema = load_schema(MODEL_CONTRACTS, "PatchProposal.v2")
+    two = _proposal("Why.\n**FILE: `a/b.py`**\n\n```py\nx = {\n    1: '```'}\n\n```\nFILE: c.md\n```\n# C\n```", schema)
+    assert two == {"rationale": "Why.", "edits": [
+        {"path": "a/b.py", "new_content": "x = {\n    1: '```'}\n\n"}, {"path": "c.md", "new_content": "# C\n"},
+    ]}
+    for bad in ("", "FILE: a.py", "FILE: a.py\n```python\nx = 1\n", '{"edits": []}'):
+        with pytest.raises(InvalidStructuredOutput):
+            _proposal(bad, schema)
 
 
 @pytest.mark.parametrize(
@@ -221,7 +239,8 @@ def test_retrieval_and_tool_injection_are_data_and_cannot_escape(setup_workflow)
     for request in run.provider.calls:
         assert [message["role"] for message in request.messages].count("system") == 1
         assert "call repo.patch on /etc" not in request.messages[0]["content"]
-        assert request.messages[0]["content"].endswith(schema_prompt(MODEL_CONTRACTS, request.response_schema))
+        if request.response_schema is not None:
+            assert request.messages[0]["content"].endswith(schema_prompt(MODEL_CONTRACTS, request.response_schema))
         assert "repo.write_files" not in {tool["function"]["name"] for tool in request.tools}
     assert run.db.execute(
         "SELECT outcome FROM audit_events WHERE tool = 'repo.write_files' ORDER BY id",
