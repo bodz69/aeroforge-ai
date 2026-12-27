@@ -236,3 +236,4 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24b | 1 | FAIL | REJECT | withheld | no | Invalid syntax. |
 | 2026-12-28 | WO24b | 2 | FAIL | REJECT | withheld | no | Looked for transitions on str. |
 | 2026-12-28 | WO24b | 3 | FAIL | REJECT | withheld | no | Nonexistent Mode and transitions. Split permission from mutation. |
+| 2026-12-28 | WO24b1 | 1 | PASS | APPROVE | accepted | yes | Full mode and protection matrix passed without state changes. |
