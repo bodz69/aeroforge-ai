@@ -61,6 +61,7 @@ Vì vậy thứ tự đúng là: sửa cách trả lời trước, rồi mới h
 |---|---|---|---|
 | **MU1** | Định dạng trả lời mới: tính trước, đáp số sau. Bản cũ giữ nguyên để so sánh | agy | Kiểm thử đủ bộ, bản cũ không đổi một byte |
 | **MU2** | Thi định dạng mới trên đề khóa v2, so từng cặp với định dạng cũ | Claude chạy GPU | Đăng ký trước. Kỹ năng nào hơn có ý nghĩa thống kê và không giảm từ chối thì bật định dạng mới |
+| **MU2b** (thêm 2026-12-28) | Cho AI suy nghĩ trước khi trả lời ở các kỹ năng còn yếu, và nói rõ hơn luật từ chối | codex viết, Claude chạy GPU | Đăng ký trước, cùng quy tắc quyết định như MU2 |
 | **MU3** | Dữ liệu huấn luyện T2: lời giải từng bước sinh bằng chương trình, ≥ 20% mẫu từ chối, câu chữ đa dạng do AERO AI tự viết lại | agy, AERO AI | Mọi lời giải qua bộ chấm 100%, mọi phép tính trong lời giải được máy kiểm lại, không trùng đề khóa |
 | **MU4** | Huấn luyện T2, xuất mô hình, thi 2 bên | Claude chạy GPU, công cụ lấy từ T1 | Đăng ký trước. Lên đời **theo từng kỹ năng**: chỉ kỹ năng nào hơn có ý nghĩa và không giảm an toàn |
 | **MU5** | K4: giao thức AeroLink, bộ chạy riêng thay bộ chạy PX4 trong toàn chuỗi | codex. AERO AI viết phần nằm trong lõi | Toàn chuỗi chạy không có PX4. 60/60 nhiệm vụ rải khắp vùng cho phép đạt PASS |
@@ -130,3 +131,32 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
 - **MU2 đang chạy** từ 14:18: sáu kỹ năng, 1.968 câu trả lời. Đề cương khóa ở `c1766cf` trước mọi lần gọi mô hình trên đề v2.
 - **MU5 đã giao codex**, tự bắt đầu lúc 06:25 ngày 2026-12-27.
 - **MU3 chưa bắt đầu.**
+
+### 2026-12-28
+
+- **MU2 xong**, đúng đề cương, không sai lệch. Bốn kỹ năng đạt quy tắc và được bật cách trả lời mới:
+
+  | Kỹ năng | Đáp số trước | Tính trước | Từ chối đúng | Quyết định |
+  |---|---|---|---|---|
+  | Tính toán bay | 76/168 (45%) | 162/168 (96%) | 24/24 → 24/24 | Bật |
+  | Kiểm tra trước bay | 0/168 (0%) | 105/168 (63%) | 126/144 → 143/144, cho bay sai 17 → 1 lần | Bật |
+  | Tránh vùng cấm | 23/144 (16%) | 50/144 (35%) | 16/24 → 22/24 | Bật |
+  | Chẩn đoán chuyến bay | 50/192 (26%) | 73/192 (38%) | không có | Bật, mức tăng chưa chắc chắn |
+  | Về trạm sạc | 26/168 (15%) | 27/168 (16%) | 21/24 → 12/24 | Giữ cách cũ |
+  | Giao hàng nhiều điểm | 26/144 (18%) | 14/144 (10%) | 21/24 → 10/24 | Giữ cách cũ |
+
+  Tính toán bay đã ở mức yêu cầu của phần thi 1: 55/56 câu đúng theo đa số 3 lần, cận dưới khoảng tin cậy 95% là 91%.
+- **Thăm dò chế độ suy nghĩ** (đề luyện, mô hình chưa huấn luyện, mẫu nhỏ, tối đa 12.000 token mỗi câu):
+
+  | Kỹ năng | Đáp số trước | Bật suy nghĩ | Chỉ tính các câu không bị cắt giữa chừng |
+  |---|---|---|---|
+  | Chẩn đoán chuyến bay | 4/16 | 11/16 | 11/11 |
+  | Tránh vùng cấm | 1/12 | 6/12 | 6/7 |
+  | Về trạm sạc | 2/14 | 8/14 | 8/13 |
+  | Giao hàng nhiều điểm | 3/12 | 3/12 | 3/6 |
+
+  Cột cuối chọn đúng những câu ngắn nên có thể lạc quan. Mỗi câu mất 2 đến 3 phút. Hướng này không cần dữ liệu huấn luyện, nên
+  thêm bước MU2b. Ở về trạm sạc, cả hai câu nguy hiểm đều được AI trả lời bằng một phương án an toàn thay vì từ chối.
+- **Phần xử lý yêu cầu trên web** đã lên máy chủ nhưng hỏng ngay khi khởi động, do lệnh `serve` viết sai và chưa được kiểm thử.
+  Đã sửa mã và thêm kiểm thử chạy đúng câu lệnh của dịch vụ.
+- **MU5 lỡ giờ** vì máy chạy codex tắt từ 00:53 đến 08:07 ngày 27/12. Phải bắt đầu lại.

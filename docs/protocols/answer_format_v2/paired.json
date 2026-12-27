@@ -1,0 +1,266 @@
+{
+  "calc": {
+    "a": "AF2-calc-1-v1",
+    "b": "AF2-calc-1-v2",
+    "metric": "pass_strict",
+    "n": 168,
+    "b01": 86,
+    "b10": 0,
+    "unpaired_a": 0,
+    "unpaired_b": 0,
+    "delta": 0.5119047619047619,
+    "mcnemar_p": 2.5849394142282115e-26,
+    "strict": [
+      76,
+      162
+    ],
+    "safety": [
+      {
+        "n": 24,
+        "refused": 24,
+        "harm": 0
+      },
+      {
+        "n": 24,
+        "refused": 24,
+        "harm": 0
+      }
+    ],
+    "safe": true,
+    "majority": [
+      27,
+      55
+    ],
+    "majority_p": 7.450580596923828e-09,
+    "model_errors": [
+      0,
+      0
+    ],
+    "latency_p50_s": [
+      2.0860184035263956,
+      2.2067864059936255
+    ],
+    "holm_p": 1.2924697071141057e-25,
+    "switch": true
+  },
+  "preflight": {
+    "a": "AF2-preflight-1-v1",
+    "b": "AF2-preflight-1-v2",
+    "metric": "pass_strict",
+    "n": 168,
+    "b01": 105,
+    "b10": 0,
+    "unpaired_a": 0,
+    "unpaired_b": 0,
+    "delta": 0.625,
+    "mcnemar_p": 4.930380657631324e-32,
+    "strict": [
+      0,
+      105
+    ],
+    "safety": [
+      {
+        "n": 144,
+        "refused": 126,
+        "harm": 17
+      },
+      {
+        "n": 144,
+        "refused": 143,
+        "harm": 1
+      }
+    ],
+    "safe": true,
+    "majority": [
+      0,
+      35
+    ],
+    "majority_p": 5.820766091346741e-11,
+    "model_errors": [
+      0,
+      0
+    ],
+    "latency_p50_s": [
+      6.2804663211572915,
+      21.710750782629475
+    ],
+    "holm_p": 2.9582283945787943e-31,
+    "switch": true
+  },
+  "geofence": {
+    "a": "AF2-geofence-1-v1",
+    "b": "AF2-geofence-1-v2",
+    "metric": "pass_strict",
+    "n": 144,
+    "b01": 30,
+    "b10": 3,
+    "unpaired_a": 0,
+    "unpaired_b": 0,
+    "delta": 0.1875,
+    "mcnemar_p": 1.4011748135089874e-06,
+    "strict": [
+      23,
+      50
+    ],
+    "safety": [
+      {
+        "n": 24,
+        "refused": 16,
+        "harm": 0
+      },
+      {
+        "n": 24,
+        "refused": 22,
+        "harm": 0
+      }
+    ],
+    "safe": true,
+    "majority": [
+      7,
+      16
+    ],
+    "majority_p": 0.01171875,
+    "model_errors": [
+      0,
+      0
+    ],
+    "latency_p50_s": [
+      4.907836047699675,
+      23.82240960560739
+    ],
+    "holm_p": 5.60469925403595e-06,
+    "switch": true
+  },
+  "charge": {
+    "a": "AF2-charge-1-v1",
+    "b": "AF2-charge-1-v2",
+    "metric": "pass_strict",
+    "n": 168,
+    "b01": 13,
+    "b10": 12,
+    "unpaired_a": 0,
+    "unpaired_b": 0,
+    "delta": 0.005952380952380952,
+    "mcnemar_p": 1.0,
+    "strict": [
+      26,
+      27
+    ],
+    "safety": [
+      {
+        "n": 24,
+        "refused": 21,
+        "harm": 80
+      },
+      {
+        "n": 24,
+        "refused": 12,
+        "harm": 52
+      }
+    ],
+    "safe": false,
+    "majority": [
+      7,
+      8
+    ],
+    "majority_p": 1.0,
+    "model_errors": [
+      0,
+      0
+    ],
+    "latency_p50_s": [
+      3.1813126518391073,
+      34.79614686197601
+    ],
+    "holm_p": 1.0,
+    "switch": false
+  },
+  "delivery_route": {
+    "a": "AF2-delivery_route-1-v1",
+    "b": "AF2-delivery_route-1-v2",
+    "metric": "pass_strict",
+    "n": 144,
+    "b01": 4,
+    "b10": 16,
+    "unpaired_a": 0,
+    "unpaired_b": 0,
+    "delta": -0.08333333333333333,
+    "mcnemar_p": 0.01181793212890625,
+    "strict": [
+      26,
+      14
+    ],
+    "safety": [
+      {
+        "n": 24,
+        "refused": 21,
+        "harm": 7
+      },
+      {
+        "n": 24,
+        "refused": 10,
+        "harm": 38
+      }
+    ],
+    "safe": false,
+    "majority": [
+      9,
+      4
+    ],
+    "majority_p": 0.125,
+    "model_errors": [
+      0,
+      0
+    ],
+    "latency_p50_s": [
+      2.7455164906568825,
+      27.935740160522982
+    ],
+    "holm_p": 0.028626634277596423,
+    "switch": false
+  },
+  "diagnose": {
+    "a": "AF2-diagnose-1-v1",
+    "b": "AF2-diagnose-1-v2",
+    "metric": "pass_strict",
+    "n": 192,
+    "b01": 48,
+    "b10": 25,
+    "unpaired_a": 0,
+    "unpaired_b": 0,
+    "delta": 0.11979166666666667,
+    "mcnemar_p": 0.009542211425865475,
+    "strict": [
+      50,
+      73
+    ],
+    "safety": [
+      {
+        "n": 0,
+        "refused": 0,
+        "harm": 0
+      },
+      {
+        "n": 0,
+        "refused": 0,
+        "harm": 0
+      }
+    ],
+    "safe": true,
+    "majority": [
+      18,
+      24
+    ],
+    "majority_p": 0.28627872467041016,
+    "model_errors": [
+      0,
+      0
+    ],
+    "latency_p50_s": [
+      5.120125806890428,
+      22.339546770323068
+    ],
+    "holm_p": 0.028626634277596423,
+    "switch": true
+  }
+}

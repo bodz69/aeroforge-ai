@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 
 import pytest
 
-from aeroforge.skills.registry import SKILLS, active
+from aeroforge.skills.registry import SKILLS, active, role_for
 
 from aeroforge.api import aero
 from aeroforge.api.server import ApiServer
@@ -26,6 +26,7 @@ from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import ModelRegistry
 from aeroforge.application.tasks import TaskService
+from aeroforge.application.uav_lessons import validated_uav_lessons
 from aeroforge.domain.artifact import ArtifactManifest
 from aeroforge.domain.task import TaskState
 from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
@@ -244,10 +245,24 @@ def test_diagnose_request_uses_flight_telemetry_adapter(control):
     reply = json.dumps({
         "fault": "nominal", "time_s": None, "evidence": "All normal.", "recommendation": "Keep as baseline.",
     })
+    # A lesson of the retired learner stays in the database but not in the prompt of answer format v2.
+    control.db.execute(
+        """INSERT INTO lesson_candidates
+           (lesson_id, status, claim, source_refs_json, scope, confidence, created_by, review_required, regression_suite)
+           VALUES ('ldia', 'CANDIDATE', 'Check the battery first.', '[]', 'uav:diagnose:nominal', 0.9, 'learner', 1, 'uav_ab')"""
+    )
+    control.db.execute(
+        """INSERT INTO lesson_events
+           (lesson_id, actor, actor_role, from_status, to_status, reason, evidence_refs_json, policy_sha256)
+           VALUES ('ldia', 'reviewer-test', 'reviewer', 'CANDIDATE', 'VALIDATED', 'test', '[]', 'p')"""
+    )
+    assert validated_uav_lessons(control.db, "diagnose") == [("ldia", "Check the battery first.")]
     model = gateway(control, [reply])
     served_id = serve_next_request(control, model)
     assert served_id == submitted["request_id"]
-    prompt = json.loads(model.providers["ollama"].calls[0].messages[1]["content"])
+    system, user = model.providers["ollama"].calls[0].messages
+    assert system["content"] == role_for("diagnose", answer_format="v2").instruction
+    prompt = json.loads(user["content"])
     assert prompt["input"]["telemetry_csv"].startswith("t_s,north_m,east_m,alt_m,speed_mps,battery_pct,mode,sats\n")
     assert prompt["input"]["mission"]["takeoff_alt_m"] == 10
     done = get_request(control.db, served_id)

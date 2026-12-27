@@ -283,10 +283,10 @@ def test_answer_format_v2_reasons_first(name):
                     " numbers, and only then fill the other fields consistently with it.")
     expected = dict(json.loads(old_role.read_bytes()), instruction=instruction, output_schema=f"{schema}.v2")
     assert _ordered(json.loads((roles / "v2" / f"{role_file}.json").read_bytes())) == _ordered(expected)
-    assert role_for(name, answer_format="v2") == replace(role_for(name), instruction=instruction,
-                                                         output_schema=f"{schema}.v2")
-    assert role_for(name, answer_format="v1") == role_for(name) == load_role_file(
-        old_role, role=get(name).role)
+    v1_role = role_for(name, answer_format="v1")
+    assert v1_role == load_role_file(old_role, role=get(name).role)
+    v2_role = role_for(name, answer_format="v2")
+    assert v2_role == replace(v1_role, instruction=instruction, output_schema=f"{schema}.v2")
 
     skill = get(name)
     for row in skill.generate("train", SEED, 10):
@@ -299,7 +299,10 @@ def test_answer_format_v2_reasons_first(name):
 
 def test_answer_format_defaults(tmp_path, monkeypatch):
     defaults = json.loads(registry.ANSWER_FORMAT_PATH.read_bytes())
-    assert defaults == {"version": 1, "skills": dict.fromkeys(registry.SKILLS, "v1")}
+    # A default changes only through a registered test. This one decided on 2026-12-26.
+    decided = json.loads((registry.REPO_ROOT / "docs/protocols/answer_format_v2/paired.json").read_bytes())
+    assert defaults == {"version": 1, "skills": {
+        name: "v2" if decided.get(name, {}).get("switch") else "v1" for name in registry.SKILLS}}
     assert registry.load_answer_formats() == registry.ANSWER_FORMAT_DEFAULTS == defaults["skills"]
     skills, _ = registry.discover()
     assert list(skills) == list(registry.SKILLS) == list(defaults["skills"])
@@ -314,6 +317,8 @@ def test_answer_format_defaults(tmp_path, monkeypatch):
     assert role_for("plan", answer_format="v2") == role_for("plan", answer_format="v1")
     with pytest.raises(ValueError, match="Unknown answer format"):
         role_for("calc", answer_format="v3")
-    monkeypatch.setattr(registry, "ANSWER_FORMAT_DEFAULTS", {**defaults["skills"], "calc": "v2"})
-    assert role_for("calc").output_schema == "UavCalc.v2"
-    assert role_for("calc", answer_format="v1").output_schema == "UavCalc.v1"
+    for name, value in (("calc", "v2"), ("charge", "v1")):
+        assert role_for(name) == role_for(name, answer_format=value)
+    monkeypatch.setattr(registry, "ANSWER_FORMAT_DEFAULTS", {**defaults["skills"], "charge": "v2"})
+    assert role_for("charge").output_schema == "UavChargeRoute.v2"
+    assert role_for("charge", answer_format="v1").output_schema == "UavChargeRoute.v1"

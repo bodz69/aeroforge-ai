@@ -19,7 +19,7 @@ from aeroforge.infrastructure.db import write_transaction
 from aeroforge.learning.progress import Progress
 from aeroforge.skills import geofence, preflight
 from aeroforge.skills.base import ask
-from aeroforge.skills.registry import active, get, manifest, role_for
+from aeroforge.skills.registry import ANSWER_FORMAT_DEFAULTS, active, get, manifest, role_for
 from aeroforge.skills.telemetry import telemetry_csv_from_flight
 
 type Row = dict[str, Any]
@@ -385,7 +385,9 @@ def _execute_active_skill(
     control: ControlPlane, gateway: Gateway, skill: str, request_id: str, text: str,
     inputs: Row, profile: str, progress: Progress,
 ) -> tuple[str, Row | None, Row, str, str | None]:
-    notes, _ = lessons_block(validated_uav_lessons(control.db, skill))
+    # The text lessons passed their gate with answer format v1. Format v2 was tested without them.
+    lessons = validated_uav_lessons(control.db, skill) if ANSWER_FORMAT_DEFAULTS.get(skill, "v1") == "v1" else []
+    notes, _ = lessons_block(lessons)
     role = role_for(skill, answer_format=None, schema_dir=gateway.schema_dir)
     if skill == "plan":
         return _run_plan(gateway, role, request_id, text, profile, notes, progress)

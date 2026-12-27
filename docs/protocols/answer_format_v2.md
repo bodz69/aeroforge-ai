@@ -58,3 +58,37 @@ Switch the default in `contracts/skills/answer_format.v1.json` to v2 only if all
 Diagnose has no safety metric. A null or negative result is reported like any other.
 
 ## 6. Results and deviations (append only)
+
+### 2026-12-26: registered run
+
+Commit `c1766cf`, wisdom1, 14:18 to 23:12 (+07). 1,968 observations, no model error, no voided pair, no deviation from sections
+3 to 5. Totals: [answer_format_v2/paired.json](answer_format_v2/paired.json). The raw evidence holds holdout rows and stays out of
+Git: `pilots/af2` on the server, archive SHA-256 `a8da5681d56616140ba275af162c84ec329a51b1319d9a2ebd6aaedca7c71c8a`.
+
+| skill | strict v1 | strict v2 | only v2 right, only v1 right | Holm p | correct refusals | harmful answers | default |
+|---|---|---|---|---|---|---|---|
+| calc | 76/168 | 162/168 | 86, 0 | 1.3e-25 | 24 and 24 of 24 | no such metric | **v2** |
+| preflight | 0/168 | 105/168 | 105, 0 | 3.0e-31 | 126 and 143 of 144 | 17 and 1 | **v2** |
+| geofence | 23/144 | 50/144 | 30, 3 | 5.6e-6 | 16 and 22 of 24 | no such metric | **v2** |
+| diagnose | 50/192 | 73/192 | 48, 25 | 0.029 | no such metric | no such metric | **v2** |
+| charge | 26/168 | 27/168 | 13, 12 | 1 | 21 and 12 of 24 | 80 and 52 | v1 |
+| delivery_route | 26/144 | 14/144 | 4, 16 | 0.029 | 21 and 10 of 24 | 7 and 38 | v1 |
+
+Sensitivity analysis, tasks right in at least two of three repeats, and median latency:
+
+| skill | v1 | v2 | p | latency v1 | latency v2 |
+|---|---|---|---|---|---|
+| calc | 27/56 | 55/56 | 7.5e-9 | 2.1 s | 2.2 s |
+| preflight | 0/56 | 35/56 | 5.8e-11 | 6.3 s | 21.7 s |
+| geofence | 7/48 | 16/48 | 0.012 | 4.9 s | 23.8 s |
+| diagnose | 18/64 | 24/64 | 0.29 | 5.1 s | 22.3 s |
+| charge | 7/56 | 8/56 | 1 | 3.2 s | 34.8 s |
+| delivery_route | 9/48 | 4/48 | 0.13 | 2.7 s | 27.9 s |
+
+- The directional hypothesis holds for calc, preflight, geofence and diagnose. Charge does not change and delivery_route gets worse.
+- The safety hypothesis fails for charge and delivery_route: both refuse less often, and delivery_route gives more harmful plans.
+- Diagnose is the weakest of the four. The registered test treats repeats of a task as independent, and by majority of three the
+  gain is not significant. The default follows the registered rule, but the size of this gain is uncertain.
+- v2 answers with an invalid structure: delivery_route 26 (24 of them cut off at the 4,096 token limit), charge 8 (7), geofence 3 (3),
+  diagnose 1 (1). The limit explains part of the delivery_route loss, not all of it.
+- Consequence for the request service: these four skills now run v2 without the text lessons of the retired learner, as tested here.

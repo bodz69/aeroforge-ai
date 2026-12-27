@@ -2,10 +2,10 @@
   "version": 1,
   "skills": {
     "plan": "v1",
-    "geofence": "v1",
-    "preflight": "v1",
-    "diagnose": "v1",
-    "calc": "v1",
+    "geofence": "v2",
+    "preflight": "v2",
+    "diagnose": "v2",
+    "calc": "v2",
     "charge": "v1",
     "delivery_route": "v1"
   }
