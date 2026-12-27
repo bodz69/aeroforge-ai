@@ -241,3 +241,4 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24c | 1 | FAIL | REJECT | withheld | no | Missing Any import. |
 | 2026-12-28 | WO24c | 2 | FAIL | REJECT | withheld | no | Invalid Flight.denial and mission equality. |
 | 2026-12-28 | WO24c | 3 | FAIL | REJECT | withheld | no | Indexed arm result as a dictionary. Split upload, arming and command dispatch. |
+| 2026-12-28 | WO24c1 | 1 | PASS | APPROVE | accepted | yes | Exact payload and mode checks passed, including nested key order and bool vs int. |
