@@ -3,6 +3,7 @@
 import math
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from importlib import import_module
 
 from aeroforge.application.core_admission import VEHICLES, Admitted, Row
@@ -16,6 +17,29 @@ from aeroforge.core.fc.reading import Reading
 from aeroforge.core.params import default_params
 from aeroforge.core.sim6 import Sim, Truth, Wind
 from aeroforge.core_runner.recording import Recorder
+
+
+@dataclass
+class Health:
+    capacity: float
+    remaining: float
+    fix: bool = False
+    sats: int = 0
+    gps: tuple[float, float] = (0.0, 0.0)
+
+    def update(self, readings: list[Reading], coulombs: float) -> None:
+        self.remaining -= coulombs
+        for r in readings:
+            if r.kind == "gps":
+                self.fix, self.sats = r.fix is True, r.sats or 0
+                self.gps = (r.values[0], r.values[1])
+
+    @property
+    def pct(self) -> float:
+        return 100 * self.remaining / self.capacity
+
+    def arm_inputs(self, alive: bool) -> Row:
+        return dict(GPS=self.fix, SATS=self.sats, PCT=self.pct, LINK=alive, HOME=True, IMU=True, MAG=True, BAT=True)
 
 
 def telemetry(s: Truth, mode: str, sats: int) -> Row:
@@ -56,13 +80,13 @@ def fly(exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool])
     if not hasattr(control.state, "cruise_mps"):
         raise RuntimeError("Core does not support requested cruise speed")
     flight = gate.flight
-    health = dict(GPS=True, HOME=True, IMU=True, MAG=True, BAT=True, SATS=12, PCT=100)
-    sats = 12
+    health = Health(sim.pack.capacity, sim.truth.soc * sim.pack.capacity)
+    ready_tick = math.ceil(1 / (spec["sensors"]["gps_hz"] * sim.dt))
 
     def send(kind: str, body: Row) -> None:
         raw = log.frame(kind, body)
         p = control.state.p
-        ack = link.receive(raw, log.t, health, (p[0], p[1], p[2]))
+        ack = link.receive(raw, log.t, health.arm_inputs(link.alive(log.t)), (p[0], p[1], p[2]))
         if ack is not None:
             log.frame("ACK", ack)
         if kind == "COMMAND" and (not ack or ack["result"] != "accepted"):
@@ -70,18 +94,10 @@ def fly(exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool])
 
     deadline = time.monotonic() + exp.max_duration_s
     log.event("run", "start")
-    log.sample(telemetry(sim.truth, flight.mode, sats))
+    log.sample(telemetry(sim.truth, flight.mode, health.sats))
     send("HEARTBEAT", {})
     send("COMMAND", dict(command="UPLOAD_MISSION", inputs=exp.data["inputs"]))
-    send("COMMAND", dict(command="ARM"))
-    send("COMMAND", dict(command="START"))
-    if not commands.started:
-        raise ValueError("START was not applied")
-    control.state.cruise_mps = m.cruise_speed_mps
-    log.event("MODE_ARMED", "start")
     cmd = [0.0] * sim.n
-    fix, gps = True, (0.0, 0.0)
-    remaining = sim.pack.capacity
     coast = 0
     label = None
     for _ in range(round(limit / sim.dt)):
@@ -94,21 +110,29 @@ def fly(exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool])
         sim.log.clear()
         log.t = s.t
         log.wh += s.voltage * s.current * sim.dt / 3600
-        remaining -= s.current * sim.dt
         if sim.tick % 200 == 0:
             send("HEARTBEAT", {})
         readings = [Reading(r.t, r.kind, r.values, r.sats, r.fix) for r in sim.sensors()]
+        health.update(readings, s.current * sim.dt)
+        if sim.tick < ready_tick:
+            continue
+        if sim.tick == ready_tick:
+            log.sample(telemetry(s, flight.mode, health.sats))
+            send("COMMAND", dict(command="ARM"))
+            send("COMMAND", dict(command="START"))
+            if not commands.started:
+                raise ValueError("START was not applied")
+            control.state.cruise_mps = m.cruise_speed_mps
+            log.event("MODE_ARMED", "start")
+            continue
         if coast:
             coast -= 1
             if coast % 20 == 0:
-                log.sample(telemetry(s, flight.mode, sats))
+                log.sample(telemetry(s, flight.mode, health.sats))
             if coast == 0:
                 log.event("run", "end")
                 return
             continue
-        for r in readings:
-            if r.kind == "gps":
-                fix, sats, gps = r.fix is True, r.sats or 0, (r.values[0], r.values[1])
         p, v = control.state.p, control.state.v
         target, messages = fly_step(
             gate,
@@ -117,13 +141,13 @@ def fly(exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool])
             (v[0], v[1], v[2]),
             sim.dt,
             link.alive(s.t),
-            100 * remaining / sim.pack.capacity,
-            fix,
-            gps,
+            health.pct,
+            health.fix,
+            health.gps,
         )
         new = phase(flight.mode, flight.index, flight.points, flight.home)[1]
         if label != new or messages or sim.tick % 20 == 0:
-            log.sample(telemetry(s, flight.mode, sats))
+            log.sample(telemetry(s, flight.mode, health.sats))
         for step, state in edges(label, new):
             log.event(step, state)
         for message in messages:

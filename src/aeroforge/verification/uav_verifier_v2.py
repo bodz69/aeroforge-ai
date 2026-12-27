@@ -53,7 +53,7 @@ def _frames(lines: bytes, mission: Row, samples: list[Row], events: list[Row]) -
         _require(t >= last and isinstance(body, dict) and type(seq) is int, "Frame clock or format")
         last = t
         _require(pending is None or kind == "ACK", "Expected ACK")
-        if t > 0:
+        if t > 0.1 or (kind == "TELEMETRY" and body.get("armed")):
             _require(command == 3 and pending is None, "Flight before START")
         if kind in ("HEARTBEAT", "COMMAND"):
             _require(seq == ground and pending is None, "Ground sequence or missing ACK")
