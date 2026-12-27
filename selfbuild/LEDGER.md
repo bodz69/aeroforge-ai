@@ -229,3 +229,4 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24a2 | 1 | FAIL | REJECT | withheld | no | Boolean version accepted, unused import. |
 | 2026-12-28 | WO24a2 | 2 | FAIL | REJECT | withheld | no | Lint passed, true still accepted as 1. |
 | 2026-12-28 | WO24a2 | 3 | FAIL | REJECT | withheld | no | Same boolean defect. Separate numeric predicate and original decoder exam. |
+| 2026-12-28 | WO24a21 | 1 | PASS | APPROVE | accepted | yes | Exact numeric types and finite time checked. Local exam and lint passed. |
