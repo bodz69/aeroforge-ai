@@ -47,6 +47,7 @@ SITL repeatability 2026-12-08: 9 real AI->SITL->verifier E2E runs. Batch 1: 2/3 
 - First deployment of `aeroforge-requests` (b5d4107) crashed on start and restarted every five seconds. API, worker and the
   pages kept working, and no request was waiting. Cause: `learning serve` failed in its argument check, and no test ran the
   command. Fixed in 5e52043, checked on the server with the unit's own command line, the real model and a temporary database.
+  Live since 01:08 with 5e4ee15: a calc request sent to the running service came back correct after 12 s, in format v2.
 - MU2 decided the answer format per skill: v2 for calc, preflight, geofence and diagnose, v1 for charge, delivery_route and
   plan. See [the protocol](docs/protocols/answer_format_v2.md) and [the plan](docs/MASTER_UAV_PLAN.md). Full suite: 821 passed.
 
