@@ -233,3 +233,6 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24a22 | 1 | FAIL | REJECT | withheld | no | Set membership crashed on list-valued type. |
 | 2026-12-28 | WO24a22 | 2 | PASS | APPROVE | withheld | no | Operator found singleton arrays accepted as message types. Add singleton, nested list and dict cases. |
 | 2026-12-28 | WO24a23 | 1 | PASS | APPROVE | accepted | yes | Original decoder exam and additional type probes passed, local lint clean. |
+| 2026-12-28 | WO24b | 1 | FAIL | REJECT | withheld | no | Invalid syntax. |
+| 2026-12-28 | WO24b | 2 | FAIL | REJECT | withheld | no | Looked for transitions on str. |
+| 2026-12-28 | WO24b | 3 | FAIL | REJECT | withheld | no | Nonexistent Mode and transitions. Split permission from mutation. |
