@@ -220,3 +220,6 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 
 | Date | Order | Round | Exam | Reviewer | Decision | Merged | Notes |
 |---|---|---:|---|---|---|---|---|
+| 2026-12-28 | WO24a | 1 | FAIL | REJECT | withheld | no | Non-object JSON crash, typing and lint errors. |
+| 2026-12-28 | WO24a | 2 | FAIL | REJECT | withheld | no | Unsupported loads keyword, invalid comparisons and lint. |
+| 2026-12-28 | WO24a | 3 | FAIL | REJECT | withheld | no | CRC mismatch despite clean lint. Split canonical wire/CRC from field validation, retaining original exam. |
