@@ -238,3 +238,6 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24b | 3 | FAIL | REJECT | withheld | no | Nonexistent Mode and transitions. Split permission from mutation. |
 | 2026-12-28 | WO24b1 | 1 | PASS | APPROVE | accepted | yes | Full mode and protection matrix passed without state changes. |
 | 2026-12-28 | WO24b2 | 1 | PASS | APPROVE | accepted | yes | Allowed actions latch the anchor and mode. Original exam and local lint passed. |
+| 2026-12-28 | WO24c | 1 | FAIL | REJECT | withheld | no | Missing Any import. |
+| 2026-12-28 | WO24c | 2 | FAIL | REJECT | withheld | no | Invalid Flight.denial and mission equality. |
+| 2026-12-28 | WO24c | 3 | FAIL | REJECT | withheld | no | Indexed arm result as a dictionary. Split upload, arming and command dispatch. |
