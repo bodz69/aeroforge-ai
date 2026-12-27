@@ -213,10 +213,12 @@ def test_budget_uses_local_day_and_train_only(control, line):
     assert store.get_status(db)["mode"] == "IDLE"
 
 
-def test_cli_once_with_zero_budget_does_not_wait_or_call_model(control, tmp_path, monkeypatch):
-    monkeypatch.setattr(sys, "argv", [
-        "learning", "run", "--data-dir", str(tmp_path), "--budget-per-day", "0", "--once",
-    ])
+@pytest.mark.parametrize("command", [
+    ["run", "--budget-per-day", "0"],
+    ["serve", "--min-free-vram-mb", "0"],  # As in deploy/systemd/aeroforge-requests.service.
+])
+def test_cli_once_does_not_wait_or_call_model(control, tmp_path, monkeypatch, command):
+    monkeypatch.setattr(sys, "argv", ["learning", *command, "--data-dir", str(tmp_path), "--once"])
     monkeypatch.setattr(cli, "OllamaProvider", lambda: FakeProvider([]))
     monkeypatch.setattr(Event, "wait", lambda *args: pytest.fail("--once must not sleep"))
     assert cli.main() == 0

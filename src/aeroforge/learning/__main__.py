@@ -226,7 +226,7 @@ def main() -> int:
             practice: dict[str, int] = {} if args.command == "serve" else {
                 "budget_per_day": args.budget_per_day, "flight_every": args.flight_every, "eval_every": args.eval_every,
             }
-            if min(args.pause_s, *practice.values()) < 0 or not isfinite(args.pause_s):
+            if min([args.pause_s, *practice.values()]) < 0 or not isfinite(args.pause_s):
                 parser.error("budget, pause and intervals must be finite and nonnegative")
             control = ControlPlane(db, TaskService(SqliteTaskRepository(db)), FileSystemCAS(args.data_dir))
             gateway = Gateway(registry, {"ollama": OllamaProvider()}, SqliteModelTraces(db).write)
