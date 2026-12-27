@@ -41,6 +41,16 @@ def test_receiver():
     assert receive(0, 3, 3) == dict(seq=0, result="LINK_STALE")
     assert not link.alive(3)
     assert receive(2, 3, 3, True) == dict(seq=2, result="LINK_MODE") and not calls[-1][2]
+    assert not link.alive(3)
+    assert receive(3, 3, 4) is None and link.alive(4)
+    assert not link.alive(2.99) and not link.alive(4.01)
+    assert receive(4, 4, 4, flip=1) == dict(seq=-1, result="LINK_FRAME")
+    assert not link.alive(4.01)
+    assert receive(4, 4.1, 4) == dict(seq=4, result="LINK_STALE")
+    assert receive(4, 4.1, 4.1) is None and link.alive(4.1)
+    assert receive(9, 4.1, 4.1, True) == dict(seq=9, result="LINK_MODE")
+    assert receive(8, 4.1, 4.1, True) == dict(seq=8, result="LINK_STALE")
+    assert len(calls) == 3 and health == {"LINK": False}
 
 
 if __name__ == "__main__":
