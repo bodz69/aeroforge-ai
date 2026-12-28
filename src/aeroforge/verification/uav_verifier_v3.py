@@ -615,7 +615,8 @@ def evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
         and manifest["runner_sha256"]
         == v1._object(POLICY.read_bytes())["runner_sha256"]
         and type(manifest["fencing_token"]) is int
-        and manifest["fencing_token"] > 0,
+        and manifest["fencing_token"] > 0
+        and v1._number(manifest["host_wait_s"], "host wait") >= 0,
         "Manifest or truth binding",
     )
     telemetry, events = [
@@ -648,7 +649,11 @@ def evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
     require(
         edge(events, "run") == 0
         and edge(events, "run", "end") == end
-        and all(tick(a["sim_s"]) <= tick(b["sim_s"]) for a, b in pairwise(events))
+        and events[0]["step"] == events[-1]["step"] == "run"
+        and all(
+            tick(a["sim_s"]) <= tick(b["sim_s"]) and a["wall_time"] <= b["wall_time"]
+            for a, b in pairwise(events)
+        )
         and all(
             v1._event(dict(r, monotonic_s=r["sim_s"])).state != "error" for r in events
         ),
@@ -668,15 +673,16 @@ def evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
         edge(events, "MODE_LAND"),
         edge(events, "MODE_DISARMED"),
     )
-    require(
-        0 < start < land < off == end - 200
+    report.check(
+        "landing_and_coast",
+        0 < start < land < off == end - 400
         and bool(ticks[0][5])
         and bool(ticks[off][5])
         and bool(ticks[-1][5])
         and ticks[-1][6] <= 0.1
         and not telemetry[-1]["armed"]
         and samples[off]["core_mode"] == "DISARMED",
-        "Landing or coast",
+        f"Final rotor speed {ticks[-1][6]} rad/s after {(end - off) / 400} s",
     )
     require(
         all(tick(a["sim_s"]) < tick(b["sim_s"]) for a, b in pairwise(targets))
@@ -690,6 +696,7 @@ def evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
     inj = trigger(data, incident, ticks, targets, route)
     changed = incident.get("kind") == "NEW_ZONE"
     if not changed:
+        require(manifest["host_wait_s"] == 0, "Unexpected host wait")
         require(len(raw) == len(ARTIFACTS), "Unexpected mailbox")
     zones = data["zones"]
     peak = radius = speed = 0.0

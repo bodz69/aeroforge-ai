@@ -202,7 +202,8 @@ def fly(
         label = new
         if flight.mode == "DISARMED":
             cmd = [0.0] * sim.n
-            coast = round(0.5 / sim.dt)
+            # K3 records one second of zero command for the slower hexa rotors.
+            coast = round(1.0 / sim.dt)
         else:
             cmd = control.step(readings, target, sim.dt)
     raise TimeoutError("Simulated deadline expired")

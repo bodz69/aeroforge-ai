@@ -62,6 +62,7 @@ def test_k3_on_admitted_mission(tmp_path, kind):
         "smoke",
         inputs,
         zones=[dict(north_m=10, east_m=10, radius_m=3)],
+        vehicle="hexa_x_8kg" if kind == "BATTERY_DROP" else "quad_x_2kg",
         start=85,
         incident=dict(kind=kind, seed=1) if kind else None,
     )
