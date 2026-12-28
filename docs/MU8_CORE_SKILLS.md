@@ -62,3 +62,21 @@ Splits `train`, `dev` and `holdout` with their own seeds. 48 rows per skill in t
 The settings page (MU10b) shows registry v2, checks a set with the same rules and flies it in simulation before anything counts as applied. It starts after step a.
 
 A further round of fine-tuning (T3 in the plan) is not part of this page.
+
+## Amendment MU8d · before bank generation
+
+From trimmed hover at 10 m, measure sim6 truth relative to the starting point at 400 Hz.
+The final value is the commanded displacement, never a noisy last sample. Count the first
+sample after the last excursion beyond 5%. Average absolute command changes over motors and
+elapsed time after settling. Reject divergence (ground contact or excursion beyond four
+step magnitudes) or clipping on more than 400 of 1600 ticks (any motor within .001 of a rail).
+Require all three seeds 11, 22, 33. The vertical speed limiter and barometer left zero
+passing vertical cells at one second. Keep 2 m and use 3 seconds for altitude only.
+
+Equal log spacing including endpoints, nominal inertia. Counts out of 64.
+
+| Loop | Fast × slow | Motor limit /s | 30 ms | 45 ms | 80 ms |
+|---|---|---:|---:|---:|---:|
+| roll | 3–60 × 1–14 | .76 | 20 | 17 | 12 |
+| pitch | 3–60 × 1–14 | .76 | 20 | 17 | 12 |
+| altitude | 2–10 × .8–5 | 1.25 | 19 | 18 | 18 |
