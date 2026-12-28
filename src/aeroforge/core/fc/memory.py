@@ -20,6 +20,9 @@ Attributes:
         vi: Velocity integral list.
         ri: Body rate integral list.
         initialized: Initialization flag, initially False.
+        cruise_mps: Cruise speed in m/s (historical K2/K3 caller).
+        leg_start: Horizontal planned start point.
+        leg_end: Horizontal planned end point.
     """
 
     def __init__(self) -> None:
@@ -30,3 +33,6 @@ Attributes:
         self.vi: list[float] = [0.0, 0.0, 0.0]
         self.ri: list[float] = [0.0, 0.0, 0.0]
         self.initialized: bool = False
+        self.cruise_mps: float | None = None
+        self.leg_start: tuple[float, float] = (0.0, 0.0)
+        self.leg_end: tuple[float, float] = (0.0, 0.0)

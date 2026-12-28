@@ -258,3 +258,6 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24d | 1 | FAIL | REJECT | withheld | no | src/aeroforge/core/fc/link.py:48: error: Name "consume_sequence" already defined on line 41  [no-redef] |
 | 2026-12-28 | WO24d | 2 | FAIL | REJECT | withheld | no | AssertionError |
 | 2026-12-28 | WO24d | 3 | FAIL | REJECT | withheld | no | AssertionError |
+| 2026-12-28 | WO25a | 1 | FAIL | REJECT | withheld | no | src/aeroforge/core/fc/memory.py:39: error: unmatched '}'  [syntax] |
+| 2026-12-28 | WO25a | 2 | FAIL | REJECT | withheld | no | src/aeroforge/core/fc/memory.py:39: error: unmatched '}'  [syntax] |
+| 2026-12-28 | WO25a | 3 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
