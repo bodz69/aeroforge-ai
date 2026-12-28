@@ -1,4 +1,4 @@
-"""AFP v1. Only the fixed operators below interpret registry data."""
+"""AFP v2. Only the fixed operators below interpret registry data."""
 
 import hashlib
 import json
@@ -38,7 +38,7 @@ def verified_json(name: str) -> Row:
 
 @cache
 def _registry() -> Row:
-    return verified_json("params.v1.json")
+    return verified_json("params.v2.json")
 
 
 @cache

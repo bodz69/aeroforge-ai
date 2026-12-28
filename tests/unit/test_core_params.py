@@ -11,40 +11,35 @@ from aeroforge.core import params, vehicle
 
 ROOT = params.CONTRACTS
 QUAD = ROOT / "vehicles/quad_x_2kg.json"
-SITE = {"max_obstacle_m": 40, "ceiling_m": 100, "radius_m": 200}
-REGISTRY = json.loads((ROOT / "params.v1.json").read_bytes())
+SITE = {"ceiling_m": 40, "radius_m": 300}
+REGISTRY = json.loads((ROOT / "params.v2.json").read_bytes())
 ACTIONS = ["NONE", "WARN", "HOLD", "RTL", "LAND"]
 
 # Each pair overrides defaults with an accepted and a rejected configuration.
 CASES: dict[str, tuple[params.Row, params.Row]] = {
-    "BAT_THR_ORDER": ({"BAT_LOW_PCT": 16}, {"BAT_LOW_PCT": 15}),
-    "BAT_CELL_COUNT": ({}, {"BAT_CELLS": 5}),
-    "BAT_FULL_CHEM": ({}, {"BAT_FULL_V": 4.1}),
-    "BAT_EMPTY_CHEM": ({}, {"BAT_EMPTY_V": 3}),
-    "RTL_CLEARANCE": ({"RTL_MARGIN_M": 10}, {"RTL_MARGIN_M": 11}),
-    "RTL_CEILING": ({"RTL_ALT_M": 95}, {"RTL_ALT_M": 96}),
-    "GF_SITE_RADIUS": ({}, {"GF_RADIUS_M": 201}),
-    "NAV_CRUISE_LIMIT": ({"NAV_CRUISE_MPS": 10}, {"NAV_CRUISE_MPS": 11}),
-    "NAV_HSPEED_LIMIT": ({"NAV_MAX_HSPEED_MPS": 16}, {"NAV_MAX_HSPEED_MPS": 17}),
-    "NAV_CLIMB_LIMIT": ({"NAV_CLIMB_MPS": 5}, {"NAV_CLIMB_MPS": 6}),
-    "NAV_DESCENT_LIMIT": ({"NAV_DESCENT_MPS": 3}, {"NAV_DESCENT_MPS": 4}),
-    "NAV_TILT_LIMIT": ({"NAV_TILT_DEG": 40}, {"NAV_TILT_DEG": 41}),
-    "MOT_SPIN_ORDER": ({"MOT_SPIN_ARM": 0.06}, {"MOT_SPIN_ARM": 0.05}),
     "FS_LINK_REQUIRED": ({"FS_LINK_ACTION": "HOLD"}, {"FS_LINK_ACTION": "WARN"}),
     "FS_BAT_REQUIRED": ({"FS_BAT_ACTION": "RTL"}, {"FS_BAT_ACTION": "HOLD"}),
-    "GF_RESPONSE": ({"GF_ACTION": "HOLD"}, {"GF_ACTION": "WARN"}),
-    "NAV_TAKEOFF_CEILING": ({"NAV_TAKEOFF_ALT_M": 99}, {"NAV_TAKEOFF_ALT_M": 100}),
-    "NAV_ACCEPT_RANGE": ({"NAV_ACCEPT_RADIUS_M": 199}, {"NAV_ACCEPT_RADIUS_M": 200}),
-    "RTL_SPEED_LIMIT": ({"RTL_SPEED_MPS": 10}, {"RTL_SPEED_MPS": 11}),
+    "GF_RESPONSE": ({"FS_FENCE_ACTION": "HOLD"}, {"FS_FENCE_ACTION": "WARN"}),
+    "GF_SITE_RADIUS": ({}, {"GF_RADIUS_M": 301}),
+    "GF_SITE_CEILING": ({"GF_CEILING_M": 40}, {"GF_CEILING_M": 41}),
+    "BAT_ARM_ORDER": ({"BAT_LOW_PCT": 29}, {"BAT_LOW_PCT": 30}),
+    "NAV_CLIMB_LIMIT": ({"NAV_CLIMB_MPS": 5}, {"NAV_CLIMB_MPS": 6}),
+    "NAV_DESCENT_LIMIT": ({"NAV_DESCENT_MPS": 3}, {"NAV_DESCENT_MPS": 4}),
+    "CASCADE_ROLL": ({"ATT_ROLL_P": 11}, {"ATT_ROLL_P": 12}),
+    "CASCADE_PITCH": ({"ATT_PITCH_P": 11}, {"ATT_PITCH_P": 12}),
+    "CASCADE_YAW": ({"ATT_YAW_P": 11}, {"ATT_YAW_P": 12}),
+    "CASCADE_SIDE": ({"POS_SIDE_P": 1.9}, {"POS_SIDE_P": 2}),
+    "CASCADE_ALONG": ({"POS_ALONG_P": 1.9}, {"POS_ALONG_P": 2}),
+    "CASCADE_DOWN": ({"POS_D_P": 1.2}, {"POS_D_P": 1.3}),
 }
 
 
 def test_registry() -> None:
     rows = REGISTRY["params"]
     names = set(params.default_params())
-    assert len(names) == len(rows) and 80 <= len(names) <= 120
+    assert len(names) == len(rows) and 50 <= len(names) <= 120
     assert {p["group"] for p in rows} == set(
-        "BAT FS GF RTL NAV ARM RATE ATT POS VEL MOT EST LINK".split()
+        "BAT FS GF NAV ARM RATE ATT POS VEL MOT EST".split()
     )
     for p in rows:
         name = p["name"]
@@ -98,45 +93,28 @@ def test_constraint(rule: str) -> None:
     assert issue.id == rule and issue.severity == "error"
 
 
-def test_conditions_and_chemistry() -> None:
+def test_condition_and_chemistry() -> None:
     spec = vehicle.load(QUAD)
-    assert not params.check(
-        {
-            "GF_ENABLE": False,
-            "GF_ACTION": "NONE",
-            "GF_CEILING_ENABLE": False,
-            "RTL_ALT_M": 100,
-        },
-        spec,
-        SITE,
-    )
-    assert params.check({"GF_ACTION": "NONE"}, spec, SITE)[0].id == "GF_RESPONSE"
-    assert (
-        params.check({"NAV_ACCEPT_RADIUS_M": 0}, spec, SITE)[0].id == "NAV_ACCEPT_RANGE"
-    )
-    spec["battery"]["chemistry"] = "lion"
-    assert params.check({}, spec, SITE)[0].id == "BAT_EMPTY_CHEM"
-    assert not params.check({"BAT_EMPTY_V": 3}, spec, SITE)
-    assert (
-        params.check({"BAT_EMPTY_V": 3, "BAT_FULL_V": 4}, spec, SITE)[0].id
-        == "BAT_FULL_CHEM"
-    )
+    assert not params.check({"GF_ENABLE": False, "FS_FENCE_ACTION": "NONE"}, spec, SITE)
+    assert params.check({"FS_FENCE_ACTION": "NONE"}, spec, SITE)[0].id == "GF_RESPONSE"
+    old = json.loads((ROOT / "params.v1.json").read_bytes())
+    assert REGISTRY["chemistry"] == old["chemistry"], "sim6 batteries stay as they were"
 
 
 @pytest.mark.parametrize(
     "name,value,code",
     [
         ("UNKNOWN", 1, "unknown_param"),
-        ("BAT_CELLS", True, "wrong_type"),
-        ("BAT_CELLS", 6.0, "wrong_type"),
+        ("ARM_MIN_SATS", True, "wrong_type"),
+        ("ARM_MIN_SATS", 8.0, "wrong_type"),
         ("GF_ENABLE", 1, "wrong_type"),
-        ("BAT_FULL_V", float("nan"), "wrong_type"),
-        ("BAT_FULL_V", float("inf"), "wrong_type"),
-        ("BAT_FULL_V", False, "wrong_type"),
-        ("GF_ACTION", 1, "wrong_type"),
-        ("GF_ACTION", "STOP", "not_in_enum"),
-        ("BAT_CELLS", 0, "below_min"),
-        ("BAT_CELLS", 33, "above_max"),
+        ("GF_RADIUS_M", float("nan"), "wrong_type"),
+        ("GF_RADIUS_M", float("inf"), "wrong_type"),
+        ("GF_RADIUS_M", False, "wrong_type"),
+        ("FS_FENCE_ACTION", 1, "wrong_type"),
+        ("FS_FENCE_ACTION", "STOP", "not_in_enum"),
+        ("ARM_MIN_SATS", 3, "below_min"),
+        ("ARM_MIN_SATS", 41, "above_max"),
     ],
 )
 def test_invalid(name: str, value: object, code: str) -> None:
@@ -155,13 +133,19 @@ def test_determinism_and_helpers() -> None:
         "b": (2, None),
         "c": (None, 1),
     }
-    assert "BAT_CELLS" in params.search("NỐI TIẾP", "vi")
-    assert "BAT_CELLS" in params.search("series cell", "en")
-    assert params.describe("BAT_CELLS", "vi") == params.meta("BAT_CELLS")["desc_vi"]
-    params.meta("GF_ACTION")["values"].clear()
-    assert params.validate("GF_ACTION", "RTL") == []
+    assert "NAV_CLIMB_MPS" in params.search("TỐC ĐỘ LEO", "vi")
+    assert "NAV_CLIMB_MPS" in params.search("climb speed", "en")
+    assert params.describe("GF_RADIUS_M", "vi") == params.meta("GF_RADIUS_M")["desc_vi"]
+    params.meta("FS_FENCE_ACTION")["values"].clear()
+    assert params.validate("FS_FENCE_ACTION", "RTL") == []
     for site in ({}, SITE | {"radius_m": True}, SITE | {"radius_m": float("nan")}):
         assert params.check({}, spec, site)[0].id == "invalid_context"
+
+
+def test_messages_v2() -> None:
+    old, new = (params.verified_json(f"messages.v{v}.json")["messages"] for v in (1, 2))
+    assert set(new) - set(old) == {"FS_FENCE", "CLEAR_FENCE"} and {k: new[k] for k in old} == old
+    assert all(row["vi"] and row["en"] for row in new.values())
 
 
 def test_manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -169,8 +153,10 @@ def test_manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     files = json.loads(raw)["files"]
     assert set(files) == {
         "params.v1.json",
+        "params.v2.json",
         "AVS.v1.schema.json",
         "messages.v1.json",
+        "messages.v2.json",
         "vehicles/quad_x_2kg.json",
         "vehicles/hexa_x_8kg.json",
     }
@@ -178,8 +164,8 @@ def test_manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         data = (ROOT / name).read_bytes()
         assert entry == {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
     (tmp_path / "MANIFEST.json").write_bytes(raw)
-    (tmp_path / "params.v1.json").write_bytes(
-        (ROOT / "params.v1.json").read_bytes().replace(b"BAT_LOW_PCT", b"BAT_BAD_PCT")
+    (tmp_path / "params.v2.json").write_bytes(
+        (ROOT / "params.v2.json").read_bytes().replace(b"BAT_LOW_PCT", b"BAT_BAD_PCT")
     )
     monkeypatch.setattr(params, "CONTRACTS", tmp_path)
     params._index.cache_clear()
@@ -206,7 +192,7 @@ def test_cli(tmp_path: Path) -> None:
     ]
     overrides.write_text("{}")
     assert json.loads(subprocess.check_output(args)) == []
-    overrides.write_text('{"GF_ACTION":"NONE"}')
+    overrides.write_text('{"FS_FENCE_ACTION":"NONE"}')
     result = subprocess.run(args, capture_output=True)
     assert (
         result.returncode == 1 and json.loads(result.stdout)[0]["id"] == "GF_RESPONSE"

@@ -222,7 +222,7 @@ def _examine(directory: Path) -> None:
 
     p = json.loads(POLICY.read_bytes())
     ids = contract("messages.v1.json")["messages"]
-    afp = {x["name"]: x["default"] for x in contract("params.v1.json")["params"]}
+    afp = {x["name"]: x["default"] for x in contract("params.v2.json")["params"]}
     case, events, faults = read("case"), read("events"), read("faults")
     config = afp | {"GF_RADIUS_M": p["radius_m"]}
     if case["kind"] != "ARM":

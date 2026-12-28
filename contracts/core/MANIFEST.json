@@ -19,6 +19,14 @@
     "messages.v1.json": {
       "size": 4975,
       "sha256": "1c91ca86f927e964b838e744d56a83e08c22ae79bdd40f5705e092cfcaa25857"
+    },
+    "params.v2.json": {
+      "size": 22688,
+      "sha256": "fa240aed2d286607c723b61491b87a6d97a98cef50131ca961cf42593d10108e"
+    },
+    "messages.v2.json": {
+      "size": 5240,
+      "sha256": "17c4f26977aff583970d47c860e01c86e1d8c180b5b553e6ca5ef5348fa82312"
     }
   }
 }

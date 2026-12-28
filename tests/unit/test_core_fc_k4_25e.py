@@ -11,8 +11,8 @@ def test_drag_memory():
     assert a.drag == [0., 0.]
     a.drag[1] = 3.
     zero = [0., 0., 0.]
-    assert vars(b) == dict(q=(1., 0., 0., 0.), previous=(0., 0., 0.), p=zero, v=zero, vi=zero, ri=zero, initialized=False,
-                           cruise_mps=None, leg_start=(0., 0.), leg_end=(0., 0.), drag=[0., 0.])
+    assert {k: v for k, v in vars(b).items() if k != "params"} == dict(q=(1., 0., 0., 0.), previous=(0., 0., 0.), p=zero, v=zero, vi=zero, ri=zero, initialized=False,
+                                                                        cruise_mps=None, leg_start=(0., 0.), leg_end=(0., 0.), drag=[0., 0.])
 
 
 if __name__ == "__main__":
