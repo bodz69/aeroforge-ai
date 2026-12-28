@@ -15,7 +15,7 @@ def test_accel_weight():
         s = Memory()
         s.params = {**s.params, **new}
         q = s.q
-        for gyro, accel in [((0.2, -0.1, 0.3), (1., 2., -9.)), ((0., 0.3, 0.), (-1., 0.5, -10.))]:
+        for gyro, accel in [((0.2, -0.1, 0.3), (1., 2., -9.55)), ((0., 0.3, 0.), (-1., 0.5, -9.74))]:
             q = complementary(q, gyro, accel, 0.05, gain)
             inertial(s, gyro, accel, 0.05)
             assert math.dist(s.q, q) < 1e-12

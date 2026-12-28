@@ -12,7 +12,7 @@ def test_receiver():
     calls = []
 
     class Probe:
-        def apply(self, body, now, health, position):
+        def apply(self, body, now, health, position, velocity=(0., 0., 0.)):
             calls.append((body, now, health["LINK"], position))
             return "LINK_MODE"
 

@@ -25,6 +25,10 @@ CASES: dict[str, tuple[params.Row, params.Row]] = {
     "BAT_ARM_ORDER": ({"BAT_LOW_PCT": 29}, {"BAT_LOW_PCT": 30}),
     "NAV_CLIMB_LIMIT": ({"NAV_CLIMB_MPS": 5}, {"NAV_CLIMB_MPS": 6}),
     "NAV_DESCENT_LIMIT": ({"NAV_DESCENT_MPS": 3}, {"NAV_DESCENT_MPS": 4}),
+    "NAV_BRAKE_LIMIT": (
+        {"NAV_BRAKE_MPS2": 5, "NAV_ACCEL_MPS2": 5},
+        {"NAV_BRAKE_MPS2": 6, "NAV_ACCEL_MPS2": 5},
+    ),
     "CASCADE_ROLL": ({"ATT_ROLL_P": 11}, {"ATT_ROLL_P": 12}),
     "CASCADE_PITCH": ({"ATT_PITCH_P": 11}, {"ATT_PITCH_P": 12}),
     "CASCADE_YAW": ({"ATT_YAW_P": 11}, {"ATT_YAW_P": 12}),

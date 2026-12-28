@@ -108,3 +108,22 @@ MU7 is done when one complete run of a fresh practice bank reaches 95 % in both 
 * Some admitted routes cannot host NEW_ZONE. For example a 10 m out-and-back cannot put a centre 25 m from home, and eight existing zones fill the receiver. Plan the trigger and centre together before launch. Try up to 256 seeds spaced by 1000, keeping parity. Require an outbound mission leg where HOLD is legal, a clear return, and the specified distance both along the route and in a straight line. Allow 1 m extra for sampling and tracking when placing the centre. Even seeds try interior sixteenths of the legs, nearest the midpoint first. Record the selected seed and circle. A full receiver or exhausted search is an explicit setup error, never a successful incident. The campaign draws only geometrically eligible cases before flying.
 * The mailbox uses one final command with latency_s and, for REROUTE, waypoints. Round elapsed time up to the next integration tick. At the 180 s host limit record a timeout RTL and simulate 180 s of HOLD. Test the reserve at dispatch using the latest measurements and the K4 prediction for remaining legs and descent, omitting the completed climb. Keep the host wait separate.
 * The scripted campaign uses one K4 Latin stream from 760301, paired across the ten vehicle and incident combinations. For each two consecutive admitted cases per group, the first has a known circle across the direct return from the planned trigger and the second has a clear direct return. Test placement before flight, with no replacement of flown cases. Report all failures, including K3 braking failures at high cruise speed.
+
+## Amendment 2 · the planned stop · 2026-12-28, before the scripted campaign
+
+The [smoke flights](MU7A_SMOKE.json) of core.k5.0 passed 12 of 20, without a violation. The other 8 failed for one reason. At 6 to 10 m/s the vehicle turned home, or back to the place of the fault, before it had stopped. It came up to 4.7 m off the checked lines, the limit is 2 m. K3 flew at 3 m/s and could not show this.
+
+**Rule for the core** (orders WO29d–l, written by AERO AI). When a HOLD, RTL or LAND begins above 3.5 m/s, whoever ordered it, the vehicle first flies to its stop point. That is the place where a steady deceleration of 6 m/s² ends: position + velocity × speed / 12, from the estimate on board. The deceleration is the new parameter `NAV_BRAKE_MPS2`. HOLD and LAND keep the stop point as their place. RTL flies to it first, and the way home of section 4 is chosen from there. At 3.5 m/s or less nothing changes.
+
+**A steadier attitude estimate** (WO29a–c). The rule needs a good speed. Hard acceleration used to mislead the accelerometer correction, so that without GPS the speed error reached 0.9 m/s after 2 s. Two parameters correct this: the accelerometer may turn the attitude only while its reading differs from gravity by at most 0.3 m/s² (`EST_ACCEL_GATE_MPS2`), and the speed of the GPS turns it as well (`EST_GPS_TILT_WEIGHT`).
+
+**Verifier v3.** It computes the stop point itself, from the sample the vehicle reported when the action began.
+
+* RTL: the targets are the stop point, if there is one, and then the shortest free way home from it.
+* HOLD and LAND: the place is the stop point. The reported position is within 1.5 m of the truth, the tolerance K3 has for the place it keeps.
+* The braking radius of 4 m from K3 cannot hold at high speed: with its largest acceleration of 8 m/s² the vehicle needs 6.25 m from 10 m/s. The limit is now the larger of 4 m and v² / 12 + 2 m, with the true speed at the start of the action.
+* Everything else stands: 2 m around the admitted route or the chosen way home, reaction times, landing, zones, altitude and speed.
+
+**New routes start at the hover place.** After the HOLD of section 5 the vehicle goes on for up to 8 m. `request-1.json` therefore gives its stop point as the position, and the rule of step 3 measures the new route from there. A development flight had lost its route because the ground still planned from the place where the HOLD was sent. The verifier recomputes the place, and at the reply the vehicle must be within 1 m of it. The margin of 2 m covers the hover.
+
+**Fresh cases.** The smoke flights are the first cases of the campaign stream 760301 and were used to develop this rule. The scripted campaign therefore draws its 200 cases from stream 761301, which nothing has flown yet. All 200 must pass.

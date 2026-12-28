@@ -6,7 +6,7 @@ Written on 2026-12-28, before any code of this step. Simulation only. MU8 is mil
 
 Registry v1 lists 95 parameters. Core.k4.9 reads about 16 of them; every gain is a constant in the code. An AI that sets parameters without effect learns nothing, and a settings page would mislead its user.
 
-Registry v2 (`contracts/core/params.v2.json`) keeps only what the vehicle really uses: 55 parameters, each with the file that reads it, 14 rules between them. The defaults are the constants of core.k4.9. Orders WO28a–t, written by AERO AI, wire them. Two conditions for the release core.k5.0:
+Registry v2 (`contracts/core/params.v2.json`) keeps only what the vehicle really uses: 58 parameters, each with the file that reads it, 15 rules between them. Orders WO28a–t, written by AERO AI, wire the first 55, whose defaults are the constants of core.k4.9. The other three belong to the planned stop and the attitude estimate of core.k5.1 (WO29a–l). Two conditions for the release core.k5.0:
 
 * with default parameters 120 development flights keep every number of core.k4.9;
 * changing any single parameter changes what the vehicle does (`tests/integration/test_core_params_effect.py`).
@@ -18,7 +18,7 @@ New in the core is the fence (`GF_…`, `FS_FENCE_…`). Its default of 300 m an
 | Skill | Input | Answer | How it is graded |
 |---|---|---|---|
 | `param_setup` | vehicle, site, current values, wishes of the operator in everyday words | APPLY with changes, or REFUSE | rules of the registry hold, every wish is met, nothing else has changed |
-| `param_audit` | all 55 values, vehicle, site | list of broken rules and values out of range, empty if none | same set as `core.params.check` |
+| `param_audit` | all 58 values, vehicle, site | list of broken rules and values out of range, empty if none | same set as `core.params.check` |
 | `prearm` | health of the vehicle and the messages of the core | cause and action per message, or REFUSE | same set as the table of causes |
 | `pid_tune` | vehicle with a changed inertia and motor lag, gains, measured step response as a table | new gains for one loop | flown on sim6 |
 | `log_review` | `vehicle_log.csv` of MU7, section 6 | label, second, evidence | label right, time within 3 s |
