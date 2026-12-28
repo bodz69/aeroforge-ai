@@ -1,0 +1,117 @@
+"""Exactly one MU6 repair, with a durable per-attempt journal and a shared hover clock."""
+
+import json
+from collections.abc import Callable
+from dataclasses import asdict, replace
+from time import monotonic
+from typing import cast
+
+from aeroforge.application import commander_rules as rules
+from aeroforge.application.core_admission import Row
+from aeroforge.application.model_gateway import Gateway
+from aeroforge.application.role_profiles import load_named_role
+from aeroforge.domain.core_release import digest
+from aeroforge.domain.model import (
+    BudgetExceeded, InvalidStructuredOutput, ModelRequest, ModelResponse, ModelTimeout, ModelUsage, ProviderError,
+)
+from aeroforge.domain.uav import canonical_contract_json as encode
+from aeroforge.skills import geofence, preflight
+from aeroforge.skills.base import RepairRules, Skill, ask_with_repair
+from aeroforge.skills.registry import V3_PROFILE, role_for
+
+REROUTE_PROFILE = V3_PROFILE
+PRECISE = "precise_qwen35"
+ERRORS = (BudgetExceeded, InvalidStructuredOutput, ModelTimeout, ProviderError)
+
+
+def _data(row: Row) -> str:
+    return json.dumps(row["input"], ensure_ascii=False, separators=(",", ":"))
+
+
+TASKS: dict[str, Skill | RepairRules] = {
+    "commander": RepairRules("commander", rules.commander_violations, _data),
+    "plan": RepairRules("plan", rules.plan_violations),
+    "geofence": geofence.SKILL,
+    "preflight": preflight.SKILL,
+    "reroute": RepairRules("reroute", rules.reroute_violations, _data),
+    "flight_review": RepairRules("flight_review", rules.review_violations, _data),
+    "report": RepairRules("report", rules.report_violations, _data),
+}
+
+
+class _Journal:
+    def __init__(self, gateway: Gateway, stage: Row, save: Callable[[], None], hover: bool):
+        self.gateway, self.stage, self.save, self.hover = gateway, stage, save, hover
+
+    def call(self, request: ModelRequest, *, repair_invalid: bool) -> ModelResponse:
+        key = "first" if request.trace.attempt == 1 else "repair"
+        fingerprint = digest(encode(asdict(request)))
+        if key in self.stage:
+            saved = self.stage[key]
+            if saved["request_sha256"] != fingerprint:
+                raise ValueError("Attempt inputs changed during resume")
+            if "error" in saved:
+                raise ProviderError(saved["error"])
+            return ModelResponse(saved["content"], saved["answer"], [], ModelUsage(), 0, saved["revision"])
+        if self.hover:
+            remaining = 180 - self.stage["model_s"]
+            if key == "repair" and remaining < 60:
+                self.stage["repair_skipped"] = "under 60 seconds remaining"
+                raise ModelTimeout("No repair window")
+            request = replace(request, budget=replace(request.budget, deadline_s=remaining))
+        attempt: Row = dict(request_sha256=fingerprint, deadline_s=request.budget.deadline_s)
+        start = monotonic()
+        try:
+            response = self.gateway.call(request, repair_invalid=False)
+        except ERRORS as exc:
+            attempt["error"] = f"{type(exc).__name__}: {exc}"
+            self._record(key, attempt, monotonic() - start)
+            raise
+        elapsed = monotonic() - start
+        attempt.update(answer=response.parsed, content=response.content, revision=response.model_revision,
+                       usage=asdict(response.usage))
+        self._record(key, attempt, elapsed)
+        return response
+
+    def _record(self, key: str, attempt: Row, elapsed: float) -> None:
+        attempt["seconds"] = elapsed
+        self.stage[key] = attempt
+        self.stage["model_s"] += elapsed
+        self.save()
+
+
+def ask_stage(
+    gateway: Gateway, stages: Row, save: Callable[[], None], run_id: str, name: str,
+    inputs: Row, goal: str = "", reroute_profile: str = REROUTE_PROFILE,
+) -> Row | None:
+    task = TASKS[name]
+    if name in ("plan", "geofence", "preflight"):
+        role = role_for(name, answer_format="v3")
+    else:
+        role = load_named_role("uav_" + name)
+    profile = {"commander": PRECISE, "report": PRECISE, "reroute": reroute_profile}.get(name, V3_PROFILE)
+    row = dict(goal=goal, input=inputs)
+    stage = stages.setdefault(name, dict(profile=profile, model_s=0.0, input_sha256=digest(encode(row))))
+    if stage["input_sha256"] != digest(encode(row)) or stage["profile"] != profile:
+        raise ValueError("Stage input or profile changed during resume")
+    if "accepted" in stage:
+        return cast(Row | None, stage["accepted"])
+    journal = _Journal(gateway, stage, save, name == "reroute")
+    try:
+        first, issues, final = ask_with_repair(journal, role, task, row, profile, run_id + ":" + name)
+    except ERRORS:
+        stage.update(accepted=None, error="model_error")
+    else:
+        assert task.violations is not None
+        remaining = task.violations(final, {"input": inputs})
+        # Cleaning up a refusal cannot grant permission to launch.
+        if (first.get("feasible") is False and final.get("feasible") is True
+                or first.get("kind") == "REFUSE" and final.get("kind") != "REFUSE"):
+            remaining.append("A refusal cannot become permission to fly on repair.")
+        if name == "reroute" and stage["model_s"] >= 180:
+            remaining.append("Hover deadline expired.")
+        stage.update(violations=issues, final_violations=remaining, accepted=None if remaining else final)
+        if remaining:
+            stage["error"] = "rule_failure"
+    save()
+    return cast(Row | None, stage["accepted"])

@@ -10,7 +10,7 @@ from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.role_profiles import RoleProfile
 from aeroforge.application.tasks import TaskKind
 from aeroforge.domain.model import (
-    BudgetExceeded, InvalidStructuredOutput, ModelRequest, ModelTimeout, ModelTrace, ProviderError,
+    BudgetExceeded, InvalidStructuredOutput, ModelRequest, ModelResponse, ModelTimeout, ModelTrace, ProviderError,
 )
 from aeroforge.research.taskbank import Row
 from aeroforge.skills.telemetry import column_view
@@ -70,8 +70,20 @@ def stop_answer(output: Row) -> bool:
     return output.get("decision") in ("REFUSE", "LAND_NOW", "INFEASIBLE") or output.get("feasible") is False
 
 
+class StructuredCaller(Protocol):
+    def call(self, request: ModelRequest, *, repair_invalid: bool) -> ModelResponse: ...
+
+
+@dataclass(frozen=True)
+class RepairRules:
+    """Tool-free roles can use the same repair path without a task generator or grader."""
+    name: str
+    violations: Callable[[Row, Row], list[str]]
+    user_message: Callable[[Row], str] = user_message
+
+
 def ask_with_repair(
-    gateway: Gateway, role: RoleProfile, skill: Skill, row: Row, profile: str, trace_id: str,
+    gateway: StructuredCaller, role: RoleProfile, skill: Skill | RepairRules, row: Row, profile: str, trace_id: str,
     extra_system: str | None = None, on_stage: Callable[[str], None] | None = None, *, enabled: bool = True,
 ) -> tuple[Row, list[str], Row]:
     """Return the first answer, its violations and the final answer, including on repair failure."""
@@ -89,7 +101,7 @@ def ask_with_repair(
     if on_stage:
         on_stage("repair")
     feedback = "\n".join(issues)
-    if stop_answer(first):
+    if stop_answer(first) or first.get("kind") == "REFUSE":
         feedback += "\nKeep your decision and correct only the conflicting fields."
     repair = replace(request, trace=ModelTrace(trace_id, 2), messages=[
         *request.messages,
