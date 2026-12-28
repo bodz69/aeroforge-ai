@@ -17,7 +17,7 @@ class Link:
             return False
         return 0 <= now - self.heartbeat_s <= 1
 
-    def receive(self, raw: bytes, now: float, health: dict[str, Any], position: tuple[float, float, float]) -> dict[str, Any] | None:
+    def receive(self, raw: bytes, now: float, health: dict[str, Any], position: tuple[float, float, float], velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> dict[str, Any] | None:
         try:
             frame = decode(raw)
         except ValueError:
@@ -33,4 +33,4 @@ class Link:
             return None
 
         copy = {**health, "LINK": self.alive(now)}
-        return {"seq": frame["seq"], "result": self.commands.apply(frame["body"], now, copy, position)}
+        return {"seq": frame["seq"], "result": self.commands.apply(frame["body"], now, copy, position, velocity)}
