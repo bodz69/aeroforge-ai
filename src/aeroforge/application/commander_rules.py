@@ -1,0 +1,169 @@
+"""MU7 public-input checks. No bank reference, injection schedule or simulator truth."""
+
+import csv
+import json
+import math
+import re
+from decimal import Decimal
+from io import StringIO
+
+from aeroforge.application.core_admission import VEHICLES, Row, estimate
+from aeroforge.application.ground import reroute_error, xy
+from aeroforge.application.uav_goal_guard import check_goal
+from aeroforge.domain.uav import MissionInputs
+from aeroforge.skills import feedback
+
+SPEC = json.loads((VEHICLES / "quad_x_2kg.json").read_bytes())
+# The v2 estimate uses constant conservative cruise power, independent of route.
+_PACK = estimate(MissionInputs(10, (), 5, 1.5), SPEC)
+POWER = dict(battery_wh=_PACK.capacity_wh, power_w=_PACK.wh * 3600 / _PACK.seconds)
+LIMITS = dict(takeoff_alt_m=(2, 30), cruise_speed_mps=(1, 10))
+SCOPE = {
+    "en": ("Simulation excludes customer landings, multiple targets with zones, multiple incidents, "
+           "noncircular zones and onboard wind measurements."),
+    "vi": ("Mô phỏng không xét hạ cánh tại nhà khách, nhiều đích có vùng cấm, nhiều sự cố, "
+           "vùng cấm không tròn hay đo gió trên máy bay."),
+}
+
+
+def language(text: str) -> str:
+    return "vi" if re.search(r"[^\x00-\x7f]|\b(bay|ve nha|diem|toc do)\b", text.casefold().replace("°", "").replace("’", "'")) else "en"
+
+
+def defaults(text: str) -> Row:
+    result: Row = {}
+    if not re.search(r"\b(cao|lên|altitude|high|height|climb|ascend|above|up to)\b", text.casefold()):
+        result["takeoff_alt_m"] = 10
+    if not any(q.unit == "m/s" for q in check_goal(text).quantities):
+        result["cruise_speed_mps"] = 5
+    return result
+
+
+def preflight_input(site: Row, mission: Row) -> Row:
+    # The skill tests <= radius. Admission tests < radius + 2, including tangency at exactly +2.
+    zones = [dict(z, radius_m=math.nextafter(z["radius_m"] + 2, -math.inf)) for z in site["zones"]]
+    return dict(
+        mission=mission, conditions={k: site[k] for k in ("battery_pct", "wind_mps", "gust_mps", "sats")},
+        zones=zones, vehicle=dict(POWER, max_wind_mps=10, min_sats=8, reserve_pct=20, max_alt_m=30),
+    )
+
+
+def commander_violations(answer: Row, row: Row) -> list[str]:
+    issues = []
+    target = answer["target"]
+    if (answer["kind"] == "VISIT") != (target is not None):
+        issues.append("Only VISIT requires a target. Other kinds require null.")
+    if not answer["reason"].strip():
+        issues.append("State a reason for the decision.")
+    if answer["kind"] == "REFUSE":
+        return issues
+    public = row["input"]
+    for key, (low, high) in LIMITS.items():
+        if not low <= answer[key] <= high:
+            issues.append(f"{key} is outside the allowed range.")
+        if key in public["defaults"] and answer[key] != public["defaults"][key]:
+            issues.append(f"{key} must use the stated default when omitted.")
+    if target:
+        if max(map(abs, xy(target))) > 200 or math.hypot(*xy(target)) > 250:
+            issues.append("The target is outside the coordinate or radial limits.")
+        elif any(math.dist(xy(target), xy(z)) < z["radius_m"] for z in public["zones"]):
+            issues.append("A visit target may not be inside a forbidden circle.")
+    return issues
+
+
+def plan_violations(answer: Row, row: Row) -> list[str]:
+    if not answer["goal_fits_envelope"]:
+        return []
+    mission = answer["inputs"]
+    points = mission["waypoints"]
+    issues = feedback.waypoints(points, 1, 5)
+    if any(math.hypot(*xy(p)) > 250 for p in points):
+        issues.append("A waypoint exceeds the radial limit.")
+    if points and xy(points[-1]) == (0, 0):
+        issues.append("Do not list automatic return as a waypoint.")
+    for key in LIMITS:
+        if mission[key] != row["input"][key]:
+            issues.append(f"{key} differs from the requested flight setting.")
+    if not .5 <= mission["home_tolerance_m"] <= 5:
+        issues.append("Home tolerance is outside the admitted range.")
+    return issues
+
+
+def reroute_violations(answer: Row, row: Row) -> list[str]:
+    points = answer["waypoints"]
+    if answer["command"] != "REROUTE":
+        return ["RTL and LAND require empty waypoints."] if points else []
+    request = row["input"]
+    if error := reroute_error(request, points, SPEC):
+        return [f"Replacement route violates {error}. Check every leg including the return."]
+    path = [xy(request), *map(xy, points), (0., 0.)]
+    zone = request["zones"][-1]
+    for dest in request["waypoints"]:
+        if math.dist(xy(dest), xy(zone)) >= zone["radius_m"] + 2 and all(
+            math.dist(xy(dest), p) > 2 for p in path[1:-1]
+        ):
+            return ["The replacement omits a reachable waypoint outside the new buffer."]
+    return []
+
+
+def review_input(vehicle: str, commands: str) -> Row:
+    # Preserve all windows and extremes in a compact CSV within the model context.
+    stream = StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    rows = csv.reader(StringIO(vehicle))
+    writer.writerow(next(rows))
+    for row in rows:
+        writer.writerow([v if i == 6 else f"{float(v):.3f}" for i, v in enumerate(row)])
+    return {"vehicle_log.csv": stream.getvalue(), "commands.csv": commands}
+
+
+def review_violations(answer: Row, row: Row) -> list[str]:
+    end = float(row["input"]["vehicle_log.csv"].splitlines()[-1].split(",")[0])
+    issues = []
+    if not 0 <= answer["time_s"] <= end:
+        issues.append("The onset must be within the logged time interval.")
+    if answer["label"] == "NOMINAL" and answer["time_s"] != 0:
+        issues.append("Nominal reviews cannot assign an incident time.")
+    if not answer["evidence"].strip():
+        issues.append("Cite measurements or commands from the tables.")
+    return issues
+
+
+def notice(facts: Row) -> str:
+    lang = facts["language"]
+    used = facts["defaults"]
+    values = []
+    if "takeoff_alt_m" in used:
+        values.append("10 m")
+    if "cruise_speed_mps" in used:
+        values.append("5 m/s")
+    prefix = "Defaults were " if lang == "en" else "Dùng mặc định "
+    return (prefix + ", ".join(values) + ". " if values else "") + SCOPE[lang]
+
+
+def _numbers(value: object) -> list[Decimal]:
+    if type(value) in (float, int):
+        return [Decimal(str(value))]
+    if isinstance(value, dict):
+        return _numbers(list(value.values()))
+    if isinstance(value, list):
+        return [n for item in value for n in _numbers(item)]
+    return []
+
+
+def report_violations(answer: Row, row: Row) -> list[str]:
+    facts = row["input"]
+    text = answer["text"].strip()
+    issues = []
+    if not text or len(text.split()) > facts["word_limit"]:
+        issues.append("Supply a nonempty body within the report word limit.")
+    if language(text) != facts["language"]:
+        issues.append("Use the requested language.")
+    allowed = _numbers({k: v for k, v in facts.items() if k != "word_limit"})
+    for token in re.findall(r"[+−-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+)?", text):
+        value = Decimal(token.replace(",", ".").replace("−", "-"))
+        places = max(0, -int(value.as_tuple().exponent))
+        if not any(value == n or value == round(n, min(places, 18)) for n in allowed):
+            issues.append("A number is absent from the facts even after rounding.")
+            break
+    return issues
