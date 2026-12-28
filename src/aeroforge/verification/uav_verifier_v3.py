@@ -554,6 +554,14 @@ def reaction(
         paths.extend(pairwise(home))
         points = [r["point"] for r in after if r["mode"] == "RTL"]
         planned = home if moving else home[1:]
+        # A vehicle that is already at the first corner goes straight on to the next one.
+        corner = [*planned[0], exp.inputs.takeoff_alt_m]
+        if (
+            not moving
+            and len(points) + 1 == len(planned)
+            and math.dist([*ticks[start][:2], ticks[start][4]], corner) <= 2
+        ):
+            del planned[0]
         require(
             len(points) == len(planned)
             and all(

@@ -162,3 +162,21 @@ Flown at `918db2a`, release core.k5.1, stream 762301, eight workers on wisdom1. 
 | NEW_ZONE | 20/20 | 20/20 |
 
 This accepts the body: flight core, runner, ground rules and verifier under one incident per flight. The pilot of the NEW_ZONE flights was a script. What the AI does in its place is measured by the practice bank of section 8.
+
+## Endurance run · 2026-12-28, after campaign 02
+
+2,000 development flights at `faf717d`, core.k5.1, ten new streams (920301, 930301, … 1010301) with 200 flights each, eight workers. Not an acceptance campaign. No violation. Verifier v3 passed 1,995 flights and rejected 5, all LINK_LOSS and all with the same message, "Incorrect RTL targets":
+
+| Stream | Draw | Vehicle | Cruise speed |
+|---|---|---|---:|
+| 970301 | 18-0047 | both | 3.9 m/s |
+| 990301 | 00-0003 | both | 9.9 m/s |
+| 1000301 | 18-0044 | hexa_x_8kg | 7.7 m/s |
+
+## Amendment 4 · a return that begins at a corner · 2026-12-28, after campaign 02
+
+In all five flights the return began right after a corner. The vehicle had passed it and was still less than 0.9 m from it, and the shortest free way home led back over this corner. Within 0.9 m a corner counts as reached. So the vehicle turned to the next corner at once, and this one never became a target. The verifier asked for it.
+
+The vehicles were right and the rule too strict. The first corner of the way home may now be missing if there is no stop point and the true position is within 2 m of this corner when the return begins. That is the distance at which the verifier lets a mission go on to its next corner. Everything else stands: the other corners in their order, and 2 m around the whole way home, which still contains this corner.
+
+All five draws pass when they are flown again. Campaign 02 passed the stricter rule, so its acceptance stands. The core does not change.

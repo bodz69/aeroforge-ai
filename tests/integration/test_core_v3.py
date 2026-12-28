@@ -116,6 +116,28 @@ def test_planned_stop_at_speed(tmp_path, kind, mode):
     tamper(out, contract, "ground_truth.json", shift)
 
 
+def test_return_that_begins_at_a_corner(tmp_path):
+    """The way home leads back over a corner the vehicle has not left yet. It is no target of its own."""
+    points = [dict(north_m=n, east_m=e) for n, e in [(20, 0), (20, 20), (0, 41)]]
+    data = proposal(
+        "smoke",
+        dict(takeoff_alt_m=5, cruise_speed_mps=3, home_tolerance_m=2, waypoints=points),
+        zones=[dict(north_m=10, east_m=10, radius_m=3)],
+        incident=dict(kind="LINK_LOSS", seed=1),
+    )
+    out, contract = run(tmp_path, data)
+    truth = json.loads((out / "ground_truth.json").read_bytes())
+    back = [t["point"][:2] for t in truth["targets"] if t["mode"] == "RTL"]
+    assert back == [[20, 0], [0, 0]]
+
+    def skip(b):
+        truth = json.loads(b)
+        truth["targets"].remove(next(t for t in truth["targets"] if t["mode"] == "RTL"))
+        return canonical_contract_json(truth)
+
+    tamper(out, contract, "ground_truth.json", skip)
+
+
 def test_zone_hover_and_resealed_mailbox(tmp_path):
     from aeroforge.core_runner_v3.recording import publish
 
