@@ -20,9 +20,9 @@ def read_route(value: Any) -> list[tuple[float, float]] | None:
             return None
         if not isinstance(y, (int, float)) or isinstance(y, bool):
             return None
-        if not math.isfinite(x) or abs(x) > 200:
+        if abs(x) > 200 or not math.isfinite(x):
             return None
-        if not math.isfinite(y) or abs(y) > 200:
+        if abs(y) > 200 or not math.isfinite(y):
             return None
         result.append((float(x), float(y)))
     return result
