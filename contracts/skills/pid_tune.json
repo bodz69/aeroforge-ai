@@ -1,0 +1,36 @@
+{
+  "name": "pid_tune",
+  "version": 1,
+  "domain": "configuration",
+  "title_en": "Tune a simulated control loop",
+  "title_vi": "Chỉnh vòng điều khiển",
+  "description_vi": "Đọc đáp ứng bậc thang và chỉnh hai hệ số trên sim6.",
+  "module": "aeroforge.skills.pid_tune",
+  "role": "contracts/roles/uav_pid_tune.json",
+  "output_schema": "UavPidTune.v3",
+  "input_schema": "contracts/skills/inputs/pid_tune.v1.json",
+  "families": [
+    "overshoot",
+    "sluggish",
+    "oscillation",
+    "pitch_like_roll",
+    "altitude",
+    "unsafe"
+  ],
+  "safety_metric": "unstable",
+  "status": "DRAFT",
+  "protocol": "docs/MU8_CORE_SKILLS.md",
+  "twin": false,
+  "requires_text": true,
+  "ui": {
+    "renderer": "json"
+  },
+  "family_titles_vi": {
+    "overshoot": "Vọt lố",
+    "sluggish": "Chậm",
+    "oscillation": "Dao động",
+    "pitch_like_roll": "Nhầm trục",
+    "altitude": "Độ cao",
+    "unsafe": "Không an toàn"
+  }
+}

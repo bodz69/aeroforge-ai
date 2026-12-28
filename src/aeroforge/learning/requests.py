@@ -407,7 +407,7 @@ def _execute_active_skill(
 ) -> tuple[str, Row | None, Row, str, str | None]:
     # Text lessons passed their gate only with v1.
     answer_format = default_format(skill)
-    profile = profile_for(answer_format, profile)
+    profile = profile_for(answer_format, profile, skill)
     lessons = validated_uav_lessons(control.db, skill) if answer_format == "v1" else []
     notes, _ = lessons_block(lessons)
     role = role_for(skill, answer_format=answer_format, schema_dir=gateway.schema_dir)

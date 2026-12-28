@@ -22,7 +22,7 @@ from aeroforge.research.grader import VERSION, grade
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import plan
 from aeroforge.skills.base import Skill, ask, ask_with_repair
-from aeroforge.skills.registry import REASONS_FIRST, AnswerFormat, default_format, get, profile_for, role_for
+from aeroforge.skills.registry import REASONS_FIRST, SHEET_SKILLS, AnswerFormat, default_format, get, profile_for, role_for
 
 type StageCallback = Callable[[str, str, str | None], None]
 type Planner = Callable[..., PlanOutcome]
@@ -191,12 +191,12 @@ def run(
     if condition == "system" and get(skill).violations is None:
         raise ValueError(f"No repair rules for {skill}")
     if answer_format is None:
-        answer_format = default_format(skill) if condition == "system" else "v1"
+        answer_format = default_format(skill) if condition == "system" or skill in SHEET_SKILLS else "v1"
     if answer_format == "v2" and skill in REASONS_FIRST:
         raise ValueError(f"{skill} already reasons first and has no answer format {answer_format}")
     if answer_format == "v3" and lessons is not None:
         raise ValueError("Answer format v3 does not use lessons")
-    profile = profile_for(answer_format, profile)
+    profile = profile_for(answer_format, profile, skill)
     registry = ModelRegistry.load()
     if profile not in registry.entries:
         raise ValueError(f"Unknown model profile: {profile}")

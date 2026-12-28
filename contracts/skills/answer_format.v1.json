@@ -7,6 +7,7 @@
     "diagnose": "v2",
     "calc": "v2",
     "charge": "v1",
-    "delivery_route": "v1"
+    "delivery_route": "v1",
+    "pid_tune": "v3"
   }
 }

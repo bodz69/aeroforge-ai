@@ -302,7 +302,7 @@ def test_answer_format_defaults(tmp_path, monkeypatch):
     # A default changes only through a registered test. This one decided on 2026-12-26.
     decided = json.loads((registry.REPO_ROOT / "docs/protocols/answer_format_v2/paired.json").read_bytes())
     assert defaults == {"version": 1, "skills": {
-        name: "v2" if decided.get(name, {}).get("switch") else "v1" for name in registry.SKILLS}}
+        name: "v3" if name in registry.SHEET_SKILLS else "v2" if decided.get(name, {}).get("switch") else "v1" for name in registry.SKILLS}}
     assert registry.load_answer_formats() == registry.ANSWER_FORMAT_DEFAULTS == defaults["skills"]
     skills, _ = registry.discover()
     assert list(skills) == list(registry.SKILLS) == list(defaults["skills"])
@@ -328,12 +328,12 @@ def test_v3_roles_show_the_decoding_schema():
     from aeroforge.application.role_profiles import schema_prompt
 
     texts = json.loads((registry.ROLES_V3_DIR / "texts.json").read_bytes())
-    assert texts.keys() == registry.V3_SKILLS == {"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"}
+    assert texts.keys() == registry.V3_SKILLS == registry.SHEET_SKILLS | {"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"}
     for name, text in texts.items():
         path = registry.manifest(name).role_path()
         expected = json.loads(path.read_bytes())
         expected["instruction"] += text + "\n" + schema_prompt(registry.MODEL_CONTRACTS, expected["output_schema"])
-        expected["budget"].update(max_output_tokens=24000, deadline_s=600)
+        expected["budget"].update(max_output_tokens=8192 if name in registry.SHEET_SKILLS else 24000, deadline_s=600)
         assert json.loads((registry.ROLES_V3_DIR / path.name).read_bytes()) == expected
         assert role_for(name, answer_format="v3").instruction == expected["instruction"]
     for fmt in ("v1", "v2"):

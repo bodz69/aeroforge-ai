@@ -3,7 +3,7 @@ from hashlib import sha256
 
 import pytest
 
-from aeroforge.skills.registry import V3_SKILLS, get
+from aeroforge.skills.registry import get
 from scripts import gate_bank
 
 
@@ -11,7 +11,7 @@ def test_frozen_mu2b_manifest():
     folder = gate_bank.BANK / "gate" / "mu2b"
     manifest = json.loads((folder / "MANIFEST.json").read_bytes())
     assert manifest["first_seed"] == 20261228 and manifest["per_family"] == 8
-    sizes = {f"{s}.jsonl": 8 * len(get(s).families) + (8 if s == "plan" else 0) for s in V3_SKILLS}
+    sizes = {f"{s}.jsonl": 8 * len(get(s).families) + (8 if s == "plan" else 0) for s in gate_bank.SKILLS}
     sizes.update({f"{s}_unsafe.jsonl": 16 for s in ("geofence", "charge", "delivery_route")})
     assert sizes == {name: entry["rows"] for name, entry in manifest["files"].items()}
     for name, entry in manifest["files"].items():

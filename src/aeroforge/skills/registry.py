@@ -25,7 +25,8 @@ ANSWER_FORMAT_PATH = SKILLS_DIR / "answer_format.v1.json"
 ROLES_V2_DIR = MODEL_CONTRACTS.parent / "roles" / "v2"
 ANSWER_FORMATS: tuple[AnswerFormat, ...] = ("v1", "v2", "v3")
 ROLES_V3_DIR = MODEL_CONTRACTS.parent / "roles" / "v3"
-V3_SKILLS = frozenset({"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"})
+SHEET_SKILLS = frozenset({"pid_tune"})
+V3_SKILLS = SHEET_SKILLS | frozenset({"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"})
 V3_PROFILE = "precise_qwen35_think"
 # Skills whose v1 answer already reasons first have no v2 role.
 REASONS_FIRST: frozenset[str] = frozenset({"plan"})
@@ -268,7 +269,9 @@ def default_format(name: str) -> AnswerFormat:
     return ANSWER_FORMAT_DEFAULTS.get(name, "v1")
 
 
-def profile_for(answer_format: AnswerFormat, profile: str) -> str:
+def profile_for(answer_format: AnswerFormat, profile: str, skill: str = "") -> str:
+    if skill in SHEET_SKILLS:
+        return "precise_qwen35"
     return V3_PROFILE if answer_format == "v3" else profile
 
 
@@ -279,6 +282,8 @@ def role_for(
     spec = get(name)
     item = manifest(name)
     selected = default_format(name) if answer_format is None else answer_format
+    if name in SHEET_SKILLS and selected != "v3":
+        raise ValueError(f"Unknown answer format {selected!r} for {name}")
     if selected not in ANSWER_FORMATS or (selected == "v3" and name not in V3_SKILLS):
         raise ValueError(f"Unknown answer format {selected!r} for {name}")
     path = item.role_path()

@@ -1,0 +1,63 @@
+{
+  "type": "object",
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "properties": {
+        "request": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "response": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lag": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "request",
+        "response",
+        "lag",
+        "gains"
+      ],
+      "additionalProperties": false
+    },
+    "loop": {
+      "type": "string",
+      "enum": [
+        "roll",
+        "pitch",
+        "altitude",
+        "REFUSE"
+      ]
+    },
+    "fast": {
+      "type": "number"
+    },
+    "slow": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "sheet",
+    "loop",
+    "fast",
+    "slow"
+  ],
+  "additionalProperties": false
+}

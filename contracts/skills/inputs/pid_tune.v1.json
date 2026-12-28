@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "properties": {
+    "vehicle": {
+      "type": "string",
+      "enum": [
+        "quad_x_2kg"
+      ]
+    },
+    "inertia_scale": {
+      "type": "number",
+      "minimum": 0.7,
+      "maximum": 1.3
+    },
+    "axis": {
+      "type": "string",
+      "enum": [
+        "roll",
+        "pitch",
+        "altitude"
+      ]
+    },
+    "gains": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "step.csv": {
+      "type": "string",
+      "pattern": "^t_s,target,measured"
+    }
+  },
+  "required": [
+    "vehicle",
+    "inertia_scale",
+    "axis",
+    "gains",
+    "step.csv"
+  ],
+  "additionalProperties": false
+}

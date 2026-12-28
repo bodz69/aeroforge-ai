@@ -160,11 +160,11 @@ def _write_fake_skill(
 
 
 def test_manifest_discovery_status_sets_and_unimportable_module_warning(tmp_path: Path, caplog):
-    assert list(registry.SKILLS) == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route"]
+    assert list(registry.SKILLS) == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route", "pid_tune"]
     assert list(registry.active()) == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route"]
     assert registry.manifest("charge").status == "ACTIVE"
     assert registry.manifest("delivery_route").status == "ACTIVE"
-    assert set(registry.research_eligible()) == set(registry.SKILLS)
+    assert set(registry.research_eligible()) == set(registry.SKILLS) - {"pid_tune"}
     assert registry.manifest("plan").domain == "planning"
     assert registry.manifest("geofence").domain == "safety"
     assert registry.manifest("preflight").domain == "safety"
