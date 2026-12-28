@@ -1,0 +1,362 @@
+{
+  "type": "object",
+  "required": [
+    "version",
+    "seq",
+    "sim_s",
+    "type",
+    "body",
+    "crc32"
+  ],
+  "properties": {
+    "version": {
+      "enum": [
+        1
+      ]
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sim_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "type": {
+      "enum": [
+        "HEARTBEAT",
+        "COMMAND",
+        "ACK",
+        "TELEMETRY",
+        "EVENT"
+      ]
+    },
+    "body": {
+      "type": "object"
+    },
+    "crc32": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    }
+  },
+  "additionalProperties": false,
+  "description": "UTF-8 JSON line. CRC-32 (zlib) of sorted compact JSON without crc32, ensure_ascii=false, finite numbers, unique keys. Sequence starts at zero per sender. Commands and heartbeats expire after 1 simulated second. ACK refers to ground seq. Use seq -1 in the body of a LINK_FRAME denial if the request cannot be decoded. Frames are canonical on the wire.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "HEARTBEAT"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "type": "object",
+            "required": [],
+            "properties": {},
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "COMMAND"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "command",
+                  "inputs"
+                ],
+                "properties": {
+                  "command": {
+                    "enum": [
+                      "UPLOAD_MISSION"
+                    ]
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "required": [
+                      "takeoff_alt_m",
+                      "waypoints",
+                      "cruise_speed_mps",
+                      "home_tolerance_m"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "takeoff_alt_m": {
+                        "type": "number",
+                        "minimum": 2,
+                        "maximum": 30
+                      },
+                      "waypoints": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "north_m",
+                            "east_m"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "north_m": {
+                              "type": "number",
+                              "minimum": -200,
+                              "maximum": 200
+                            },
+                            "east_m": {
+                              "type": "number",
+                              "minimum": -200,
+                              "maximum": 200
+                            }
+                          }
+                        }
+                      },
+                      "cruise_speed_mps": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 10
+                      },
+                      "home_tolerance_m": {
+                        "type": "number",
+                        "minimum": 0.5,
+                        "maximum": 5
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "command"
+                ],
+                "properties": {
+                  "command": {
+                    "enum": [
+                      "ARM",
+                      "START",
+                      "HOLD",
+                      "RTL",
+                      "LAND"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "command",
+                  "zones"
+                ],
+                "properties": {
+                  "command": {
+                    "enum": [
+                      "SET_ZONES"
+                    ]
+                  },
+                  "zones": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "north_m",
+                        "east_m",
+                        "radius_m"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "north_m": {
+                          "type": "number",
+                          "minimum": -10000,
+                          "maximum": 10000
+                        },
+                        "east_m": {
+                          "type": "number",
+                          "minimum": -10000,
+                          "maximum": 10000
+                        },
+                        "radius_m": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 10000
+                        }
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "command",
+                  "waypoints"
+                ],
+                "properties": {
+                  "command": {
+                    "enum": [
+                      "REROUTE"
+                    ]
+                  },
+                  "waypoints": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "north_m",
+                        "east_m"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "north_m": {
+                          "type": "number",
+                          "minimum": -200,
+                          "maximum": 200
+                        },
+                        "east_m": {
+                          "type": "number",
+                          "minimum": -200,
+                          "maximum": 200
+                        }
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ACK"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "type": "object",
+            "required": [
+              "seq",
+              "result"
+            ],
+            "properties": {
+              "seq": {
+                "type": "integer",
+                "minimum": -1
+              },
+              "result": {
+                "enum": [
+                  "accepted",
+                  "ARM_GPS",
+                  "ARM_HOME",
+                  "ARM_IMU",
+                  "ARM_MAG",
+                  "ARM_LINK",
+                  "ARM_BAT",
+                  "ARM_MIN_SATS",
+                  "ARM_MIN_PCT",
+                  "FS_LINK",
+                  "CLEAR_LINK",
+                  "FS_BAT",
+                  "CLEAR_BAT",
+                  "FS_GPS",
+                  "CLEAR_GPS",
+                  "FS_NAV",
+                  "CLEAR_NAV",
+                  "ACTION_NONE",
+                  "ACTION_WARN",
+                  "ACTION_HOLD",
+                  "ACTION_RTL",
+                  "ACTION_LAND",
+                  "MODE_DISARMED",
+                  "MODE_ARMED",
+                  "MODE_TAKEOFF",
+                  "MODE_MISSION",
+                  "MODE_NAV",
+                  "MODE_HOLD",
+                  "MODE_RTL",
+                  "MODE_LAND",
+                  "LINK_FRAME",
+                  "LINK_STALE",
+                  "LINK_MODE",
+                  "LINK_MISSION",
+                  "LINK_PROTECTED"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TELEMETRY"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "required": [
+              "sim_s",
+              "north",
+              "east",
+              "rel_alt",
+              "armed",
+              "flight_mode"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "EVENT"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "required": [
+              "sim_s",
+              "step",
+              "state"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

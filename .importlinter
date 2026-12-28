@@ -97,3 +97,23 @@ source_modules =
 forbidden_modules =
     aeroforge.uav_runner
     aeroforge.infrastructure.ssh_remote_executor
+
+[importlinter:contract:mu7-examiner]
+name = MU7 examiner is independent of ground, pipeline, runner and flight stack
+type = forbidden
+source_modules =
+    aeroforge.verification.uav_verifier_v3
+forbidden_modules =
+    aeroforge.core
+    aeroforge.core_runner
+    aeroforge.core_runner_v3
+    aeroforge.application.uav_pipeline
+    aeroforge.application.ground
+
+[importlinter:contract:mu7-injection]
+name = Incident placement cannot use ground rules
+type = forbidden
+source_modules =
+    aeroforge.core_runner_v3.incidents
+forbidden_modules =
+    aeroforge.application.ground
