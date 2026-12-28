@@ -8,7 +8,7 @@ def level(q: Quat, residual: tuple[float, float], gain: float) -> Quat:
 
     Args:
         q: The current attitude quaternion (w, x, y, z).
-        residual: The speed error north and east (residual[0] is east, residual[1] is north).
+        residual: The speed error in m/s (residual[0] is north, residual[1] is east).
         gain: The gain for the correction.
 
     Returns:
