@@ -245,4 +245,14 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
   Khi rà soát, Claude tìm ra một lỗi mà bài thi của chính mình bỏ sót (so chiều dài đường về thiếu đoạn đầu và đoạn cuối) và một chỗ số nguyên cực lớn làm dừng phần mềm.
   AI đã sửa cả hai. Không có vùng cấm thì 120 chuyến bay thử cho kết quả giống hệt bản cũ.
 - **Hai bài báo** được bổ sung hạn chế: khuôn trả lời chưa bao giờ cho AI xem, và thông số mặc định của mô hình phạt lặp chữ số.
-
+- **Hôm nay có một lỗi của Claude**: lúc 10:27 Claude đổi thời hạn giữ việc của một ví dụ mẫu từ 1 giây lên 30 giây và đẩy lên hai kho mã khi một kiểm thử đang hỏng, vì
+  lệnh rút gọn màn hình che mất báo lỗi. Hai phút sau đã sửa bằng thời hạn 4 giây (`24b13ea`), đủ bộ 900/900 đạt.
+- **Lõi bay nghe theo tham số** (bản `core.k5.0`): rà soát thấy lõi chỉ đọc khoảng 16 trong 95 tham số của danh mục cũ, còn mọi hệ số điều khiển là hằng số trong mã. AI đặt
+  tham số mà máy bay không đổi thì không học được gì. Danh mục mới (`contracts/core/params.v2.json`) có 55 tham số và 14 luật, thêm hàng rào ảo quanh nhà. AERO AI viết cả 20 đề
+  WO28a–t, 18 đề đạt ngay lượt đầu. Với tham số mặc định, 120 chuyến bay thử cho kết quả giống hệt bản `core.k4.9` và 338/338 tình huống K3 đạt (bay thử, chưa phải bay
+  nghiệm thu). Một bài kiểm tra mới chứng minh đổi bất kỳ tham số nào thì máy bay cũng làm khác đi.
+- **MU8, thiết kế chốt trước khi viết mã** (`docs/MU8_CORE_SKILLS.md`): sáu kỹ năng trông nom máy bay (đặt tham số, rà soát tham số, kiểm tra trước cất cánh, chỉnh PID, đọc nhật ký,
+  thiết kế phản ứng sự cố). Hai kỹ năng cuối được chấm bằng cách bay thật trong mô phỏng.
+- **MU2b, mã và giao thức xong** (codex, 10:36 đến 10:44, `91fb070`), bộ đề riêng 352 câu và 48 câu nguy hiểm đã khóa. Chưa gọi mô hình lần nào. Còn chờ chốt lời dặn và cách chọn chữ.
+- **Cách chọn chữ khi suy nghĩ** (đề luyện, cùng 14 câu về trạm sạc): thông số gốc của mô hình đúng 8/14, thông số "chính xác" đúng 5/14 (p = 0,38, chỉ để thăm dò). Bản "chính xác" hay
+  kẹt trong vòng lặp "Wait, …" (6 trong 42 câu, bản gốc 1 trong 17).

@@ -47,6 +47,10 @@ Private development flights compared control laws before the orders were given t
 
 Release `core.k4.9` prepares the mission commander ([MU7](MU7_COMMANDER.md), section 4). The vehicle can be told circles it must not enter (`SET_ZONES`). Every protective or operator return then takes the shortest of three ways home that keeps out of them: straight, back over the flown corners, or on over the remaining corners. If none is free it lands on the spot. During an operator hold `REROUTE` replaces the remaining waypoints (WO27a–q). Campaign flights send neither command, and with no zones the return is the straight line as before. On 120 private development missions (seed 880301) both releases gave the same numbers in every flight. No population, seed, criterion or threshold changes. Campaign 02 flies the whole matrix with the release that is current then.
 
+## Amendment 5 · 2026-12-28 · after campaign 01, before campaign 02
+
+Release `core.k5.0` reads its settings from [registry v2](../contracts/core/params.v2.json) (55 parameters) instead of constants in the code (WO28a–t). The defaults are the constants of `core.k4.9`. On the same 120 private development missions (seed 880301) both releases gave the same numbers in every flight, and the 338 K3 cases pass in a development run. `tests/integration/test_core_params_effect.py` shows for every parameter that a changed value changes what the vehicle does. New on board is a fence around home (`GF_…`, `FS_FENCE_…`). Its defaults, 300 m and 35 m, lie outside every admitted mission, so it never acts in a campaign flight. Campaign contracts carry no parameters. No population, seed, criterion or threshold changes.
+
 ## Campaign 01 · 2026-12-28
 
 Flown at `fc5e4c1`, release `core.k4.8`, eight workers on wisdom1. **Not accepted**: every flight passed, one of the twenty spoken goals did not reach the simulator. The [complete summary](K4_CAMPAIGN_01.json) lists every run and the archive digests.
