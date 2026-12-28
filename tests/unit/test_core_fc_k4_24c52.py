@@ -41,7 +41,7 @@ def test_commands():
     assert send("START") == "accepted" and c.started
     assert send("START") == "LINK_MODE"
     g.flight.mode = "MISSION"
-    for cmd in ("DISARM", "SET_PARAM", "CLEAR_FS", "ARM", "START", "RTL", "UPLOAD_MISSION"):
+    for cmd in ("DISARM", "SET_PARAM", "CLEAR_FS", "ARM", "START", "UPLOAD_MISSION"):
         assert send(cmd) == "LINK_MODE" and g.flight.mode == "MISSION"
     for cmd in ("HOLD", "RTL", "LAND"):
         assert send(cmd, invalid=0) == "LINK_MODE" and g.flight.mode == "MISSION"

@@ -25,3 +25,11 @@ The review of f4d0559 found that independent per-axis limits cut across unequal-
 Research and practice score the frozen plan task with v1 admission, including all 40 safe dev references. Live proposals and worker execution use v2, including learner-requested flights.
 
 Before ARM, observe one GPS period at zero motor command. Use the latest fix and satellite count (missing means no fix and zero), pack state of charge followed by integrated measured current for percent, and the receiver's actual heartbeat age for link health, also used by the pilot. HOME, IMU, MAG and BAT remain true for this fixed-origin, calibrated, healthy-pack simulation. BAT denotes hardware health, independent of the charge threshold. Preserve the pre-arm observation in elapsed time and energy. No fault injection is added to the v2 contract.
+
+## Amendment 2 · 2026-12-28 · before any K4 flights
+
+The review of the link modules found that operator commands reused the latch of the protective actions. HOLD landed by itself after 6 s and then refused every other command, and RTL was never accepted in flight. No campaign flight sends operator commands, so no population or criterion changes. New rules, built as WO26a–d:
+
+* HOLD keeps the position at which it was accepted, without a time limit, until another command or a protective action. RTL is accepted directly from takeoff, mission and hold. LAND lands at the current position.
+* While a protective action (HOLD, RTL or LAND) runs, only LAND is accepted. A protective action always takes over an operator command and keeps its own K3 behaviour, including the 6 s limit of a protective hold. WARN does not lock the operator out.
+* An operator RTL flies straight home. Whoever sends it has to check the no-fly zones on that line, because only the admitted route has been checked.
