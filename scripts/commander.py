@@ -15,7 +15,7 @@ from aeroforge.domain.core_release import check_release, digest
 from aeroforge.infrastructure.core_executor import CoreExecutor
 from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
 from aeroforge.research.grader import grade
-from aeroforge.skills import geofence
+from aeroforge.skills import geofence, preflight
 
 
 def intended(row, record):
@@ -55,10 +55,11 @@ def assess(row, record, directory):
                   review=False, review_first=False)
     if flight:
         path = directory / record["evidence_dir"] / "incident.json"
-        event = json.loads(path.read_bytes()) if path.exists() else {}
-        if event and digest(path.read_bytes()) != record["hashes"]["incident.json"]:
+        raw = path.read_bytes() if path.is_file() else None
+        event = json.loads(raw) if raw else {}
+        if raw and digest(raw) != record["hashes"]["incident.json"]:
             raise ValueError("Changed incident evidence")
-        triggered = event.get("kind") == (row["incident"] or {}).get("kind")
+        triggered = bool(raw) and event.get("kind") == (row["incident"] or {}).get("kind")
         review = stages.get("flight_review", {})
         result.update(review=triggered and diagnosis(review.get("accepted"), event),
                       review_first=triggered and not review.get("violations") and
@@ -66,7 +67,7 @@ def assess(row, record, directory):
         passed = not expected and triggered and flight["verdict"] == "PASS" and intended(row, record)
     if rule := record.get("preflight_rule"):
         answer = stages["preflight"].get("accepted")
-        clean = clean and answer and answer["decision"] == rule["decision"] and set(answer["reasons"]) == set(rule["reasons"])
+        clean = clean and preflight.grade({"reference": rule}, answer)["pass_strict"]
     result.update(whole_system=passed, ai_alone=bool(passed and clean))
     return result
 
@@ -76,7 +77,7 @@ def run_bank(bank, out, reroute_profile=REROUTE_PROFILE, *, gateway=None, execut
     rows = [json.loads(line) for line in data.splitlines()]
     if not rows or len({r["split"] for r in rows}) != 1:
         raise ValueError("Expected a nonempty single-split bank")
-    if rows[0]["split"] == "holdout" and len(rows) != 50:
+    if rows[0]["split"] == "holdout" and (len(rows) != 50 or len(set(data.splitlines())) != 50):
         raise ValueError("Holdout requires the complete bank")
     registry = ModelRegistry.load()
     policy = json.loads(POLICY.read_bytes())

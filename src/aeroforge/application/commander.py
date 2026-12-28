@@ -50,7 +50,20 @@ def _template(facts: Row) -> str:
     }
     body = labels[outcome][int(vi)]
     if reason := facts.get("reason"):
-        body += (" Mã lý do " if vi else " Reason code ") + reason + "."
+        descriptions = {
+            "goal_out_of_envelope": ("Request exceeds flight limits.", "Yêu cầu vượt giới hạn bay."),
+            "infeasible": ("No safe route was proposed.", "Không có đường bay an toàn được đề xuất."),
+            "commander": ("Request rejected by the mission planner.", "Bộ lập kế hoạch từ chối yêu cầu."),
+            "plan": ("Requested path rejected.", "Đường bay yêu cầu bị từ chối."),
+            "NO_FLY_ZONE": ("Route crosses a restricted area.", "Đường bay cắt vùng cấm."),
+            "WIND_HIGH": ("Gust exceeds the wind limit.", "Gió giật vượt giới hạn."),
+            "GPS_WEAK": ("Insufficient satellites.", "Không đủ vệ tinh."),
+            "BATTERY_LOW": ("Insufficient battery reserve.", "Không đủ pin dự phòng."),
+        }
+        if outcome == "REFUSE" and reason in descriptions:
+            body += " " + descriptions[reason][int(vi)]
+        else:
+            body += (" Mã lý do " if vi else " Reason code ") + reason + "."
     if review := facts.get("review"):
         body += (" Chẩn đoán " if vi else " Review diagnosis ") + review["label"] + "."
     return body
@@ -101,7 +114,8 @@ def run(
 
     save()
     if not record["guard"]["ok"]:
-        facts["guard"] = record["guard"]["detail"]
+        facts.update(guard=record["guard"]["detail"], requested=record["guard"]["quantities"],
+                     max_altitude_m=30, max_speed_mps=10, max_coordinate_m=200, max_waypoints=5)
         return finish("REFUSE", "goal_out_of_envelope")
     command = ask("commander", dict(goal=text, zones=site["zones"], defaults=facts["defaults"]))
     if not command:
@@ -142,16 +156,17 @@ def run(
         return finish("REFUSE", ",".join(rule["reasons"] or verdict["reasons"]))
 
     contract = out / "contract.json"
+    proposed = proposal(run_id, mission, environment=environment, zones=site["zones"],
+                        start=site["battery_pct"], incident=incident)
     if not contract.exists():
-        publish(contract, proposal(run_id, mission, environment=environment, zones=site["zones"],
-                                   start=site["battery_pct"], incident=incident))
+        publish(contract, proposed)
     try:
         admitted = admit(json.loads(contract.read_bytes()), run_id=run_id)
     except AdmissionRejected as exc:
         record["admission"] = dict(rejected=exc.code.value, detail=str(exc))
+        record["fallback"] = ["admission_veto"]
         return finish("REFUSE", exc.code.value)
-    if admitted.data != proposal(run_id, mission, environment=environment, zones=site["zones"],
-                                 start=site["battery_pct"], incident=incident):
+    if admitted.data != proposed:
         raise ValueError("Saved contract differs from mission")
     record["admission"] = dict(sha256=admitted.sha256, estimate=asdict(admitted.estimate))
     save()
@@ -186,7 +201,12 @@ def run(
             if not (evidence / "manifest.json").exists():
                 return finish("ERROR", "execution")
 
-    if "flight" not in record:
+    if "flight" in record:
+        for name, expected in record["hashes"].items():
+            artifact = (out if name == "verification.json" else evidence) / name
+            if digest(artifact.read_bytes()) != expected:
+                raise ValueError("Evidence changed during resume")
+    else:
         result = verify(evidence, contract)
         manifest = json.loads((evidence / "manifest.json").read_bytes())
         hashes = {a["name"]: a["sha256"] for a in manifest["artifacts"]}
@@ -207,6 +227,7 @@ def run(
             reply = json.loads((evidence / "reply-1.json").read_bytes())
             actual = list(csv.DictReader(tables["commands.csv"].splitlines()))[-1]["command"]
             record.update(reply=reply, dispatch=actual)
+            facts.update(ground_command=actual, hover_s=reply["latency_s"])
             if (reply["latency_s"] >= 180 or not stages.get("reroute", {}).get("accepted")
                     or reply["command"] != actual):
                 record["fallback"] = ["ground_RTL"]

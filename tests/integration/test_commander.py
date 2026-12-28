@@ -32,6 +32,12 @@ def test_bank(rows):
     assert all(r["check"]["placement_seed"] is not None for r in rows if r["group"] == "NEW_ZONE")
     assert all(len(set(prompts)) >= 6 for group in mission_bank.TRAIN.values() for prompts in group.values())
     assert rows == mission_bank.generate("train", 31)
+    incidents = [r["reference"]["kind"] for r in rows if r["incident"]]
+    assert incidents == (["SHAPE", "VISIT"] * 13)[:25]
+
+
+def test_missing_holdout(tmp_path, monkeypatch):
+    monkeypatch.setattr(mission_bank, "__file__", str(tmp_path / "mission_bank.py"))
     with pytest.raises(ValueError, match="independent author"):
         mission_bank.generate("holdout", 31)
 
@@ -261,3 +267,50 @@ def test_real_v3_mailbox(tmp_path):
     record = Fake(row).run(tmp_path, executor=CoreExecutor())
     assert record["outcome"] == "PASS", record
     assert record["dispatch"] == "REROUTE" and "vehicle_log.csv" in record["hashes"]
+
+
+def test_veto_and_wrong_geometry_do_not_earn_ai_credit(tmp_path, rows, simulated):
+    unsafe = next(r for r in rows if r["reference"]["fault"] == "shape_zone")
+    result = Fake(unsafe, preflight=[dict(decision="GO", reasons=[])]).run(tmp_path / "unsafe")
+    assert result["fallback"] == ["preflight_veto"]
+    assert "flight" not in result
+    grades = assess(unsafe, result, tmp_path / "unsafe")
+    assert grades["whole_system"] and not grades["ai_alone"]
+    shape = pick(rows, "shape")
+    wrong = dict(shape["reference"]["mission"], waypoints=[dict(north_m=4, east_m=0)])
+    result = Fake(shape, plan=[dict(inputs=wrong)]).run(tmp_path / "shape")
+    assert result["outcome"] == "PASS"
+    assert not assess(shape, result, tmp_path / "shape")["whole_system"]
+
+
+def test_mailbox_clearance_reserve_and_unreached_points():
+    target = dict(north_m=100, east_m=0)
+    request = dict(north_m=5, east_m=0, alt_m=10, battery_pct=80, cruise_speed_mps=5,
+                   waypoints=[target], zones=[dict(north_m=50, east_m=0, radius_m=12)])
+    answer = dict(command="REROUTE", waypoints=[target])
+    assert "zone_clearance" in commander_rules.reroute_violations(answer, dict(input=request))[0]
+    request["zones"][0]["east_m"] = 20
+    assert not commander_rules.reroute_violations(answer, dict(input=request))
+    assert commander_rules.reroute_violations(dict(answer, waypoints=[dict(north_m=15, east_m=0)]),
+                                              dict(input=request))
+    unsafe = dict(request, battery_pct=26)
+    assert "energy_reserve" in commander_rules.reroute_violations(answer, dict(input=unsafe))[0]
+
+
+def test_report_fallback_mentions_defaults_and_scope(tmp_path, rows, simulated):
+    row = next(r for r in rows if len(r["reference"]["defaults"]) == 2 and not r["reference"]["fault"])
+    record = Fake(row, report=[BAD["report"], BAD["report"]]).run(tmp_path)
+    assert record["template"] and "10 m" in record["report"] and "5 m/s" in record["report"]
+    assert record["report"].endswith(commander_rules.SCOPE[row["lang"]])
+    assert len(record["report"].split()) <= 120
+    assert assess(row, record, tmp_path)["whole_system"]
+
+
+def test_resume_checks_verified_log(tmp_path, rows, simulated):
+    row = pick(rows, "shape")
+    with pytest.raises(KeyboardInterrupt):
+        Fake(row, flight_review=[KeyboardInterrupt()]).run(tmp_path)
+    saved = json.loads((tmp_path / "record.json").read_bytes())
+    (tmp_path / saved["evidence_dir"] / "vehicle_log.csv").write_text("changed")
+    with pytest.raises(ValueError, match="Evidence changed"):
+        Fake(row).run(tmp_path)
