@@ -21,6 +21,9 @@ are the same weights with temperature 0.6 and no presence penalty, the vendor's 
 of its answer, which before was only enforced while decoding. Exams, sandbox, reviewer and acceptance do not change. Keep this break in mind
 when you compare first-round pass rates across milestones.
 
+Later the same day, from WO25b on: the code role hands in whole files as plain text instead of JSON, a failed exam shows the compared values,
+and from round 2 the AI thinks before it writes. If two rounds fail with the same error, the next one starts without the rejected patch.
+
 ## Running exams with lint
 
 Use `--lint` with every work order, listing all Python files the AI may edit.

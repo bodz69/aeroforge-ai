@@ -3,6 +3,8 @@
 Round 1 gives the AI the work order as written. If the sandboxed acceptance test or the AI reviewer fails, the next
 round gives the same work order plus a "Feedback from the previous attempt" section (test output, reviewer findings,
 the rejected patch). This is the information a human developer gets from CI. The lead never writes the solution.
+From round 2 the AI thinks before it writes. If a round repeats the error of the round before, the next one starts without the rejected
+patch, because the AI tends to copy it.
 
 Usage (from the self-build repository root):
   python selfbuild/run_wo.py --wo selfbuild/K2/WO1a-rotor-geometry.md --test tests/selfbuild/test_wo1a_geometry.py \
@@ -13,6 +15,7 @@ Environment: AEROFORGE_OLLAMA_URL, AEROFORGE_BWRAP, AEROFORGE_SANDBOX_RO_PATHS a
 import argparse
 import datetime as dt
 import json
+import re
 import shlex
 import subprocess
 import sys
@@ -39,6 +42,10 @@ def _with_feedback(markdown: str, feedback: str) -> str:
     return head + section + sep + tail if sep else markdown + section
 
 
+def _first_error(output: str) -> str:
+    return next((line for line in output.splitlines() if re.match(r"E  |\w+Error\b|.*: error: ", line)), "")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--wo", required=True, type=Path)
@@ -48,6 +55,7 @@ def main() -> int:
     parser.add_argument("--python", required=True)
     parser.add_argument("--data-dir", required=True, type=Path)
     parser.add_argument("--rounds", type=int, default=3)
+    parser.add_argument("--retry-profile", default="precise_qwen35_think", help="Producer profile from round 2")
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     args = parser.parse_args()
 
@@ -63,14 +71,15 @@ def main() -> int:
         tools = args.tools_bin or data.parent / "toolsvenv" / "bin"
         command.extend(["--tools-bin", str(tools.resolve()), "--lint", *args.lint])
     test_cmd = shlex.join(command)
-    feedback = ""
+    feedback = error = ""
     for round_no in range(1, args.rounds + 1):
         requirement = data / f"{args.wo.stem}.round{round_no}.md"
         requirement.write_text(_with_feedback(original, feedback) if feedback else original)
         started = dt.datetime.now(dt.UTC).isoformat()
         proc = subprocess.run(
             [sys.executable, "-m", "aeroforge.code", "run", "--data-dir", str(data), "--repo", str(repo),
-             "--requirement", str(requirement), "--test-cmd", test_cmd],
+             "--requirement", str(requirement), "--test-cmd", test_cmd,
+             *(["--producer-profile", args.retry_profile] if round_no > 1 else [])],
             capture_output=True, text=True, timeout=7200,
         )
         try:
@@ -99,10 +108,14 @@ def main() -> int:
             (accepted / f"{args.wo.stem}.diff").write_text(patch)
             return 0
         findings = "\n".join(f"- {f}" for f in record["findings"]) or "- (no reviewer findings)"
+        repeated = error != "" and error == _first_error(proc.stderr)
+        error = _first_error(proc.stderr)
         feedback = (
             f"Round {round_no} was rejected.\n\nTest output:\n```\n{proc.stderr[-2500:].strip()}\n```\n\n"
-            f"Reviewer findings:\n{findings}\n\nRejected patch (do not repeat its mistakes):\n```diff\n"
-            f"{patch[:4000]}\n```"
+            f"Reviewer findings:\n{findings}\n\n"
+        ) + (
+            "The round before failed with the same error. Start again from the requirement and work out the solution anew."
+            if repeated else f"Rejected patch (do not repeat its mistakes):\n```diff\n{patch[:4000]}\n```"
         )
     return 1
 
