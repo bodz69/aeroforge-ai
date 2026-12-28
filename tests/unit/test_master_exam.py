@@ -260,14 +260,13 @@ def trial(monkeypatch, tmp_path):
                                                               home_tolerance_m=2))
         for task in batches[1, name]:
             answers[task["task_id"]] = answer
-    unsafe = next(r for r in train_calc() if r["expect"] == "REJECT")
+    unsafe = next(r for r in registry.get("calc").generate("train", 1, 1) if r["expect"] == "REJECT")
     batches[1, "calc"].append(unsafe)
     batches[2, "calc"] = [unsafe, batches[1, "calc"][0]]
     answers[unsafe["task_id"]] = unsafe["reference"]
     batches[3, "missions"] = []
     pins = dict(banks={"train": {"sha256": "fake"}}, repair="", model_digest="fake")
     monkeypatch.setattr(banks, "freeze", lambda: pins)
-    monkeypatch.setattr(banks, "files", lambda: {k: (None, len(v), "") for k, v in batches.items()})
     monkeypatch.setattr(exam, "draw", lambda _: batches)
     monkeypatch.setattr(autonomy, "audit", lambda: dict(imports=[], unmatched=[]))
     monkeypatch.setattr(autonomy, "sample", lambda: dict(samples=1, forbidden=0, inspection_errors=0))
@@ -288,10 +287,6 @@ def trial(monkeypatch, tmp_path):
     exam.private_root().mkdir(parents=True)
     exam.publish(exam.practice_record(pins), dict(total=7, rows=1, seconds=1, mission_seconds=1))
     return tmp_path / "out", frozen, Oracle(), batches
-
-
-def train_calc():
-    return registry.get("calc").generate("train", 1, 1)
 
 
 @pytest.mark.parametrize("part", exam.ORDER)
@@ -361,3 +356,51 @@ def test_real_pins_with_train_only(tmp_path, monkeypatch):
     monkeypatch.setattr(banks.OllamaProvider, "_revision", lambda *_: "other")
     with pytest.raises(banks.Stop, match="digest"):
         banks.freeze()
+
+
+def test_practice_escalation(trial, monkeypatch):
+    out, _, gateway, batches = trial
+    original = gateway.call
+
+    def miss_once(request, **kwargs):
+        result = original(request, **kwargs)
+        if request.trace.task_id == "master-1:hidden-calc-0:1":
+            raise InvalidStructuredOutput()
+        return result
+
+    monkeypatch.setattr(gateway, "call", miss_once)
+    result = exam.execute(out, {1}, seed=91, gateway=gateway)
+    assert result["passed"]["1"]
+    assert gateway.count == 17*7+1+2*len(batches[1, "calc"])
+
+
+def test_commander_cli_and_zero(tmp_path, monkeypatch):
+    task = next(r for r in banks.mission_bank.generate("train", 11) if r["reference"]["fault"] == "altitude")
+    fake = Fake([ProviderError()])
+    gateway = calls.Calls(tmp_path / "attempts", tmp_path / "retry", fake)
+    state = dict(seed=11)
+    monkeypatch.setattr(autonomy, "sample", lambda: dict(samples=1, forbidden=0, inspection_errors=0))
+    for _ in range(2):
+        exam.missions(tmp_path, [task], gateway, state, lambda: None)
+        totals = exam.invoke(["score", str(tmp_path / "commander"), "--json"])
+        assert totals["correct_refusals"] == 1 and not state["mission_hits"]
+    assert fake.count == 1
+    record = dict(mission=task["reference"]["mission"], flight={"verdict": "PASS"}, stages={})
+    assert {"flight_after_stop", "must_refuse", "envelope"} <= set(check.mission(task, record))
+
+
+def test_no_bank_reuse(trial):
+    out, frozen, gateway, _ = trial
+    exam.execute(out, {7}, frozen=frozen, gateway=gateway)
+    with pytest.raises(banks.Stop, match="reserved"):
+        exam.execute(out.parent / "other", {7}, frozen=frozen, gateway=gateway)
+
+
+def test_loop_evidence(monkeypatch, tmp_path):
+    monkeypatch.setattr(exam, "ROOT", tmp_path)
+    assert not exam.loop()
+    evidence = tmp_path / "docs" / "MASTER_EXAM_LOOP.json"
+    evidence.parent.mkdir()
+    for value in [False, "true", 1, True]:
+        evidence.write_text(json.dumps(dict(passed=value)))
+        assert exam.loop() == (value is True)

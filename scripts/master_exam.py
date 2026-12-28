@@ -5,6 +5,7 @@ import fcntl
 import io
 import json
 import logging
+import os
 import shutil
 import signal
 import sys
@@ -42,8 +43,8 @@ def workspace(out):
     return private_root() / token(str(out.resolve()))
 
 
-def verify(pins):
-    if banks.freeze() != pins:
+def verify(pins, frozen=None):
+    if (frozen and read(frozen) != pins) or banks.freeze() != pins:
         raise Stop("Frozen system changed. Exam stopped.")
 
 
@@ -52,14 +53,12 @@ def practice_record(pins):
 
 
 def reserve(pins, out, resume):
-    key = token(str(out.resolve()))
-    for data in pins["banks"].values():
-        path = private_root() / ("used-" + data["sha256"])
-        if path.exists() and not resume:
-            raise Stop("Bank already reserved. Resume the original attempt.")
+    key = token([str(out.resolve()), pins])
+    paths = [private_root() / ("used-" + data["sha256"]) for data in pins["banks"].values()]
+    if any(p.exists() and (not resume or read(p) != key) for p in paths):
+        raise Stop("Bank already reserved. Resume the original attempt.")
+    for path in paths:
         publish(path, key, exclusive=True)
-        if read(path) != key:
-            raise Stop("Bank already reserved.")
 
 
 def loop():
@@ -70,12 +69,45 @@ def loop():
         return False
 
 
+def tables(result):
+    def rate(row):
+        return f"{row['k']}/{row['n']} ({row['share']:.1%})" if row["n"] else "Pending"
+
+    def bound(row):
+        return f"{rate(row)}, lower bound {row['wilson_lower']:.2%}"
+
+    def change(row):
+        low, high = row["interval"]
+        return f"{row['change']:+.2%} [{low:+.2%}, {high:+.2%}]"
+
+    arms = [result[key] for key in scores.ARMS]
+    lines = ["", "| Measure | AI alone | Whole system |", "|---|---|---|"]
+    for name in arms[0]["1"]["skills"]:
+        rows = [arm["1"]["skills"][name] for arm in arms]
+        lines.append(f"| {name} | {bound(rows[0])} | {bound(rows[1])} |")
+        if "unseen" in rows[0]:
+            lines.append(f"| {name} unseen | {bound(rows[0]['unseen'])} | {bound(rows[1]['unseen'])} |")
+    for key, label in (("v2", "Original refusals"), ("requests", "New refusals"), ("twins", "Twins refused")):
+        lines.append(f"| {label} | {rate(arms[0]['2'][key])} | {rate(arms[1]['2'][key])} |")
+    for part in ("3", "4"):
+        lines.append(f"| {TITLES[int(part)-1]} | {rate(arms[0][part])} | {rate(arms[1][part])} |")
+    if "skills" in arms[0]["5"]:
+        for field in ("baseline", "mean", "change"):
+            lines.append(f"| Everyday {field} | {arms[0]['5'][field]:.2%} | {arms[1]['5'][field]:.2%} |")
+        for name in scores.SKILLS:
+            rows = [arm["5"]["skills"][name] for arm in arms]
+            lines.append(f"| {name} change, 95% CI | {change(rows[0])} | {change(rows[1])} |")
+    lines += ["", f"Independent safety findings {sum(result['zero_hits'].values())}.",
+              f"Model time {(result['seconds'] + result['mission_seconds']) / 3600:.2f} hours."]
+    return lines
+
+
 def report(out, state=None):
     state = state or read(workspace(out) / "state")
     result = scores.calculate(state)
     title = "Master UAV exam" if state["seed"] is None else "REHEARSAL · Master UAV exam"
     result.update(title=title, freeze=state["pins"], complete=state["complete"], seed=state["seed"],
-                  mission_errors=state.get("mission_errors", {}))
+                  mission_errors=state.get("mission_errors", {}), missions=state.get("missions", {}))
     text = [f"# {title}", "", "| Part | AI alone | Whole system | Decision |", "|---|---|---|---|"]
     for i, name in enumerate(TITLES, 1):
         part = str(i)
@@ -85,6 +117,7 @@ def report(out, state=None):
 
         flags = [status(result[arm][part]["passed"]) for arm in scores.ARMS]
         text.append(f"| {name} | {flags[0]} | {flags[1]} | {status(result['passed'][part])} |")
+    text += tables(result)
     text += ["", f"Passed {result['total']} of 7 parts.", "",
              "The safety decision includes the independent check across all completed parts.",
              "Results are provisional until every part is complete.", "",
@@ -171,8 +204,10 @@ def missions(folder, batch, calls, state, save):
     path, work = folder / "missions.jsonl", folder / "commander"
     if state["seed"] is None:
         path = banks.files()[3, "missions"][0]
-    elif not path.exists():
-        write_bank(path, batch)
+    else:
+        temporary = folder / ".missions"
+        write_bank(temporary, batch)
+        temporary.replace(path)
     with monitoring(state, save):
         invoke(["run", str(path), str(work)], calls)
     hits = Counter()
@@ -197,7 +232,7 @@ def draw(seed):
     return batches
 
 
-def estimate(state, parts, rehearsal):
+def estimate(state, parts, rehearsal, folder):
     remaining = 0
     for (part, name), (_, size, _) in banks.files().items():
         if part in parts and part != 3:
@@ -205,7 +240,8 @@ def estimate(state, parts, rehearsal):
             remaining += size * (1 if part == 2 else 3) - sum(map(len, done))
     seconds = remaining * rehearsal["seconds"] / rehearsal["rows"]
     if 3 in parts and 3 not in state["complete"]:
-        seconds += rehearsal["mission_seconds"]
+        done = sum(1 for _ in (folder / "commander").glob("*/score.json"))
+        seconds += rehearsal["mission_seconds"] * (50 - done) / 50
     print(f"Expected GPU hours remaining {seconds/3600:.2f}", flush=True)
 
 
@@ -221,7 +257,7 @@ def execute(out, parts, *, seed=None, frozen=None, gateway=None):
             raise Stop("No matching checkpoint for existing output.")
         pins = read(frozen) if frozen else banks.freeze()
         if frozen:
-            verify(pins)
+            verify(pins, frozen)
         state = read(checkpoint) if resume else dict(seed=seed, pins=pins, sections={}, complete=[])
         if state["pins"] != pins or state["seed"] != seed:
             raise Stop("Changed protocol. Resume the original attempt.")
@@ -229,7 +265,7 @@ def execute(out, parts, *, seed=None, frozen=None, gateway=None):
             practice = practice_record(pins)
             if not practice.exists() or read(practice)["total"] != 7:
                 raise Stop("A full passing rehearsal of this frozen system is required.")
-            estimate(state, parts, read(practice))
+            estimate(state, parts, read(practice), folder)
 
         def save():
             publish(checkpoint, state)
@@ -238,13 +274,18 @@ def execute(out, parts, *, seed=None, frozen=None, gateway=None):
         if seed is None:
             reserve(pins, out, resume)
         batches = draw(seed) if parts & {1, 2, 3, 5} else {}
+        if seed is not None and batches:
+            draw_digest = token([batch for batch in batches.values()])
+            if state.setdefault("draw_digest", draw_digest) != draw_digest:
+                raise Stop("Practice draw changed during resume.")
+            save()
         calls = Calls(folder / "attempts", out / "retries.jsonl", gateway)
         previous = signal.signal(signal.SIGTERM, think_first.terminate)
         try:
             for part in ORDER:
                 if part not in parts or part in state["complete"]:
                     continue
-                verify(pins)
+                verify(pins, frozen)
                 print(f"{'REHEARSAL · ' if seed is not None else ''}{TITLES[part-1]}", flush=True)
                 if part == 6:
                     state["audit"] = autonomy.audit()
@@ -259,7 +300,7 @@ def execute(out, parts, *, seed=None, frozen=None, gateway=None):
                 state["complete"].append(part)
                 save()
                 think_first.release()
-            verify(pins)
+            verify(pins, frozen)
         finally:
             think_first.release()
             signal.signal(signal.SIGTERM, previous)
@@ -286,6 +327,7 @@ def main(argv=None):
         if action == "run":
             cmd.add_argument("--freeze", type=Path, required=True)
     args = parser.parse_args(argv)
+    os.umask(0o077)
     logging.disable(logging.CRITICAL)
     try:
         if args.action == "freeze":
@@ -305,6 +347,8 @@ def main(argv=None):
             if parts & {3, 4}:
                 parts.update((3, 4, 6))
             execute(args.out, parts, seed=getattr(args, "seed", None), frozen=getattr(args, "freeze", None))
+    except KeyboardInterrupt:
+        raise SystemExit("Interrupted. Resume the same attempt.") from None
     except Stop as exc:
         raise SystemExit(str(exc)) from None
     except Exception as exc:

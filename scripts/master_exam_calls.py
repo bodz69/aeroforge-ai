@@ -32,6 +32,8 @@ class Provider(OllamaProvider):
 
 
 def offline(error):
+    if str(error).lower() == "server not reachable":
+        return True
     cause = error.__cause__
     if isinstance(cause, URLError):
         cause = cause.reason

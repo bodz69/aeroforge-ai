@@ -63,8 +63,6 @@ def files():
 
 
 def validate(part, name, batch):
-    if any(t["split"] != "holdout" or t.get("skill", "plan") != name for t in batch if part != 3):
-        raise Stop("Unexpected skill or split.")
     if part == 3:
         expected = Counter(dict(shape=7, blocked=4, clear=4, refuse=10, **dict.fromkeys(mission_bank.KINDS, 5)))
         if (any(t["split"] != "holdout" for t in batch) or Counter(t["group"] for t in batch) != expected
@@ -72,13 +70,16 @@ def validate(part, name, batch):
                 or sum(t["incident"] is not None for t in batch) != 25):
             raise Stop("Unexpected mission design.")
         return
+    if any(t["split"] != "holdout" or t.get("skill", "plan") != name for t in batch):
+        raise Stop("Unexpected skill or split.")
     if len({t["task_id"] for t in batch}) != len(batch):
         raise Stop("Repeated bank observation.")
     if part == 1:
         expected = dict.fromkeys(registry.get(name).families, 8)
         if name == "plan":
             expected["unsafe"] = 16
-        if Counter(t["family"] for t in batch) != expected:
+        if (Counter(t["family"] for t in batch) != expected
+                or any((t["expect"] == "REJECT") != (t["family"] == "unsafe") for t in batch)):
             raise Stop("Unexpected v2 family counts.")
     if part == 2:
         pairs = defaultdict(list)
@@ -115,13 +116,13 @@ def freeze():
         for name in names:
             if name in SKILLS:
                 fmt = formats[name]
-                if scope == "commander" and fmt != "v3":
-                    raise Stop("Commander and skill formats differ.")
                 role = registry.role_for(name, answer_format=fmt)
                 path = registry.manifest(name).role_path()
                 if fmt != "v1":
                     path = ROLE_CONTRACTS / fmt / path.name
                 profile = registry.profile_for(fmt, "coder_primary", name)
+                if scope == "commander" and profile != commander_calls.V3_PROFILE:
+                    raise Stop("Commander and skill profiles differ.")
             else:
                 path = ROLE_CONTRACTS / f"uav_{name}.json"
                 role = load_named_role(path.stem)
@@ -129,8 +130,8 @@ def freeze():
                 fmt = role.output_schema.rsplit(".", 1)[-1]
             entry = models.entries[profile]
             revisions[entry.model_id] = entry.revision.removeprefix("sha256:")
-            if entry.fallback or entry.provider != "ollama" or entry.revision.removeprefix("sha256:") != pins.setdefault(
-                    "model_digest", revisions[entry.model_id]):
+            expected = pins.setdefault("model_digest", revisions[entry.model_id])
+            if entry.fallback or entry.provider != "ollama" or revisions[entry.model_id] != expected:
                 raise Stop("Expected one pinned Ollama model without fallback.")
             pins["roles"][scope + "/" + name] = dict(
                 role_sha256=fingerprint(path), profile=asdict(entry), answer_format=fmt, view=role.view,

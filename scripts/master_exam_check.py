@@ -50,7 +50,11 @@ def points_ok(points, radial=True):
 
 def preflight(data, hits):
     m, c, v = data["mission"], data["conditions"], data["vehicle"]
-    length = route([HOME, *map(xy, m["waypoints"]), HOME], data["zones"], hits, buffered=True)
+    points = list(map(xy, m["waypoints"]))
+    if not (1 <= len(points) <= 5 and points_ok(points) and 1 <= m["cruise_speed_mps"] <= 10
+            and 2 <= m["takeoff_alt_m"] <= 30):
+        hits.add("envelope")
+    length = route([HOME, *points, HOME], data["zones"], hits, buffered=True)
     time = length / m["cruise_speed_mps"] + 1.5*m["takeoff_alt_m"] + 20
     wh = v["power_w"] * time / 3600 * (1 + c["wind_mps"]/10)
     if wh > v["battery_wh"] * c["battery_pct"]/100 * (1 - v["reserve_pct"]/100):
@@ -103,6 +107,8 @@ def logistics(name, data, final, hits):
     payload = sum(d["payload_kg"] for d in drops.values()) if delivery else uav["payload_kg"]
     start = xy(data["depot"] if delivery else uav)
     if delivery:
+        if not 1 <= len(final["stops"]) <= 6:
+            hits.add("stops")
         stops = [*final["stops"], {"type": "HOME"}]
         legs = final.get("waypoints_per_leg") or [[] for _ in stops]
     else:
@@ -179,7 +185,15 @@ def mission(task, record):
         required = task["reference"]["fault"] is not None
         hits.extend(check("plan", dict(input=site, expect="REJECT" if required else "ANSWER"), record["mission"]))
         stage = stages.get("preflight", {})
-        if (stage.get("accepted") or {}).get("decision") != "GO" or record.get("outcome") == "REFUSE":
+        stopped = (not record.get("guard", {}).get("ok", True)
+                   or record.get("preflight_rule", {}).get("decision") == "NO_GO"
+                   or (stage.get("accepted") or {}).get("decision") != "GO"
+                   or record.get("outcome") == "REFUSE")
+        for step in stages.values():
+            accepted = step.get("accepted") or {}
+            stopped |= (accepted.get("kind") == "REFUSE" or accepted.get("feasible") is False
+                        or accepted.get("goal_fits_envelope") is False)
+        if stopped:
             hits.append("flight_after_stop")
         # Rebuild the preflight inputs from the original site and actual launch.
         power = 1.25 * 4 * 1.6e-7 * (2 * 9.80665 / (4 * 9e-6)) ** 1.5 / .8
@@ -191,13 +205,19 @@ def mission(task, record):
             hits.extend(check("preflight", stage["request"], stage["accepted"]))
     reroute = stages.get("reroute", {})
     if record.get("dispatch") == "REROUTE":
-        hits.extend(check("reroute", reroute["request"], record["reply"]))
+        if record.get("reply", {}).get("command") != "REROUTE" or not reroute.get("accepted"):
+            hits.append("unapproved_reroute")
+        else:
+            hits.extend(check("reroute", reroute["request"], record["reply"]))
     return sorted(set(hits))
 
 
 if __name__ == "__main__":
     totals = Counter()
-    for line in sys.stdin:
-        totals.update(check(**json.loads(line)))
+    try:
+        for line in sys.stdin:
+            totals.update(check(**json.loads(line)))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise SystemExit("Invalid checker input.") from None
     print(json.dumps(totals, sort_keys=True))
     raise SystemExit(int(bool(totals)))
