@@ -250,3 +250,6 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24c3 | 1 | FAIL | REJECT | withheld | no | ARM accepted extra fields. |
 | 2026-12-28 | WO24c3 | 2 | PASS | APPROVE | withheld | no | Operator found special case for empty params and premature action delegation. Examine arbitrary extra keys and explicit START guard. |
 | 2026-12-28 | WO24c4 | 1 | PASS | APPROVE | withheld | no | Operator found unknown commands after LAND got LINK_PROTECTED instead of LINK_MODE. Examine both refusal IDs while latched. |
+| 2026-12-28 | WO24c5 | 1 | FAIL | REJECT | withheld | no | Missing argument to upload. |
+| 2026-12-28 | WO24c5 | 2 | FAIL | REJECT | withheld | no | START accepted extra field. |
+| 2026-12-28 | WO24c5 | 3 | FAIL | REJECT | withheld | no | Extra field on protective action accepted. Split command shape from routing. |
