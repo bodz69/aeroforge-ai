@@ -253,3 +253,4 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24c5 | 1 | FAIL | REJECT | withheld | no | Missing argument to upload. |
 | 2026-12-28 | WO24c5 | 2 | FAIL | REJECT | withheld | no | START accepted extra field. |
 | 2026-12-28 | WO24c5 | 3 | FAIL | REJECT | withheld | no | Extra field on protective action accepted. Split command shape from routing. |
+| 2026-12-28 | WO24c51 | 1 | PASS | APPROVE | accepted | yes | Only authorized names and shapes reach dispatch. All malformed cases rejected. |
