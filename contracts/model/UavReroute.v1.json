@@ -1,15 +1,70 @@
 {
   "type": "object",
   "required": [
-    "analysis",
-    "waypoints",
-    "command"
+    "sheet",
+    "reason",
+    "command",
+    "waypoints"
   ],
   "additionalProperties": false,
   "properties": {
-    "analysis": {
+    "sheet": {
+      "type": "object",
+      "required": [
+        "kept",
+        "legs",
+        "zones",
+        "bends",
+        "decision",
+        "route"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kept": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "legs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bends": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decision": {
+          "type": "string"
+        },
+        "route": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "reason": {
       "type": "string",
       "minLength": 1
+    },
+    "command": {
+      "type": "string",
+      "enum": [
+        "REROUTE",
+        "RTL"
+      ]
     },
     "waypoints": {
       "type": "array",
@@ -29,14 +84,6 @@
           }
         }
       }
-    },
-    "command": {
-      "type": "string",
-      "enum": [
-        "REROUTE",
-        "RTL",
-        "LAND"
-      ]
     }
   }
 }

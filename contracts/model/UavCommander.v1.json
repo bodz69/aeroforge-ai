@@ -1,7 +1,7 @@
 {
   "type": "object",
   "required": [
-    "analysis",
+    "sheet",
     "target",
     "takeoff_alt_m",
     "cruise_speed_mps",
@@ -10,9 +10,35 @@
   ],
   "additionalProperties": false,
   "properties": {
-    "analysis": {
-      "type": "string",
-      "minLength": 1
+    "sheet": {
+      "type": "object",
+      "required": [
+        "request",
+        "directions",
+        "limits",
+        "decision"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "request": {
+          "type": "string"
+        },
+        "directions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decision": {
+          "type": "string"
+        }
+      }
     },
     "target": {
       "type": [

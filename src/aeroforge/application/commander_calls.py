@@ -19,9 +19,13 @@ from aeroforge.skills import geofence, preflight
 from aeroforge.skills.base import RepairRules, Skill, ask_with_repair
 from aeroforge.skills.registry import V3_PROFILE, role_for
 
-REROUTE_PROFILE = V3_PROFILE
 PRECISE = "precise_qwen35"
 ERRORS = (BudgetExceeded, InvalidStructuredOutput, ModelTimeout, ProviderError)
+
+
+def _reroute(row: Row) -> str:
+    public = row["input"]
+    return json.dumps(rules.rounded({k: public[k] for k in ("north_m", "east_m", "waypoints", "zones")}))
 
 
 def _data(row: Row) -> str:
@@ -33,8 +37,8 @@ TASKS: dict[str, Skill | RepairRules] = {
     "plan": RepairRules("plan", rules.plan_violations),
     "geofence": geofence.SKILL,
     "preflight": preflight.SKILL,
-    "reroute": RepairRules("reroute", rules.reroute_violations, _data),
-    "flight_review": RepairRules("flight_review", rules.review_violations, _data),
+    "reroute": RepairRules("reroute", rules.reroute_violations, _reroute),
+    "flight_review": RepairRules("flight_review", rules.review_violations),
     "report": RepairRules("report", rules.report_violations, _data),
 }
 
@@ -82,14 +86,15 @@ class _Journal:
 
 def ask_stage(
     gateway: Gateway, stages: Row, save: Callable[[], None], run_id: str, name: str,
-    inputs: Row, goal: str = "", reroute_profile: str = REROUTE_PROFILE,
+    inputs: Row, goal: str = "",
 ) -> Row | None:
     task = TASKS[name]
     if name in ("plan", "geofence", "preflight"):
+        profile = V3_PROFILE
         role = role_for(name, answer_format="v3")
     else:
+        profile = PRECISE
         role = load_named_role("uav_" + name)
-    profile = {"commander": PRECISE, "report": PRECISE, "reroute": reroute_profile}.get(name, V3_PROFILE)
     # Checkpoints sort JSON keys. Keep generated request bytes identical after reload.
     row = json.loads(encode(dict(goal=goal, input=inputs)))
     stage = stages.setdefault(name, dict(profile=profile, model_s=0.0, input_sha256=digest(encode(row))))

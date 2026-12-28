@@ -34,8 +34,10 @@ def by_column(name: str, csv_text: str) -> str:
     values = {key: [row[i] or "unknown" for row in rows] for i, key in enumerate(header)}
     label = values.pop("t_s")
     times = [float(t) for t in label]
-    step = min((b - a for a, b in pairwise(times)), default=1.0)
-    if "north_m" in values and "east_m" in values:
+    # The last window in a v3 flight can be partial.
+    intervals = [b - a for a, b in pairwise(times)]
+    step = intervals[0] if name == "vehicle_log" and intervals else min(intervals, default=1.0)
+    if name != "vehicle_log" and "north_m" in values and "east_m" in values:
         both = zip(values.pop("north_m"), values.pop("east_m"), strict=True)
         values["position (north_m,east_m)"] = [f"({n},{e})" for n, e in both]
     lines = [f"{name}, {len(rows)} rows, one every {step:g} s:"]
@@ -54,7 +56,7 @@ def column_view(message: str) -> str:
     """Move every log out of the JSON message and show it by column."""
     data = json.loads(message)
     inputs = data["input"]
-    logs = [k for k, v in inputs.items() if isinstance(v, str) and v.startswith("t_s,")]
+    logs = [k for k, v in inputs.items() if k != "commands.csv" and isinstance(v, str) and v.startswith("t_s,")]
     tables = [by_column(k.removesuffix("csv").rstrip("._"), inputs.pop(k)) for k in logs]
     return "\n".join([json.dumps(data, ensure_ascii=False), *tables])
 

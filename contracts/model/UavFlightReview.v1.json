@@ -1,19 +1,55 @@
 {
   "type": "object",
   "required": [
-    "analysis",
-    "time_s",
+    "sheet",
     "evidence",
-    "label"
+    "label",
+    "time_s"
   ],
   "additionalProperties": false,
   "properties": {
-    "analysis": {
-      "type": "string",
-      "minLength": 1
-    },
-    "time_s": {
-      "type": "number"
+    "sheet": {
+      "type": "object",
+      "required": [
+        "link_age_s",
+        "sats",
+        "gps_error_m",
+        "battery_pct",
+        "commands"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "link_age_s": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gps_error_m": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "battery_pct": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     },
     "evidence": {
       "type": "string",
@@ -29,6 +65,9 @@
         "GPS_GLITCH",
         "AIRSPACE_CHANGE"
       ]
+    },
+    "time_s": {
+      "type": "number"
     }
   }
 }

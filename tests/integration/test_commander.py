@@ -14,7 +14,7 @@ from aeroforge.infrastructure.core_executor import CoreExecutor
 from aeroforge.skills import preflight
 from aeroforge.skills.registry import V3_PROFILE
 from aeroforge.verification.uav_verifier_v3 import Result
-from scripts import mission_bank
+from scripts import build_commander_roles as roles, mission_bank, work_sheets
 from scripts.commander import assess, diagnosis, run_bank, score
 
 
@@ -43,11 +43,11 @@ def test_missing_holdout(tmp_path, monkeypatch):
 
 
 def test_roles():
-    for name, decision in (("commander", "kind"), ("reroute", "command"), ("flight_review", "label"), ("report", "text")):
+    for name, decision in (("commander", "kind"), ("reroute", "waypoints"), ("flight_review", "time_s"), ("report", "text")):
         role = load_named_role("uav_" + name)
         assert role.instruction.endswith(schema_prompt(MODEL_CONTRACTS, role.output_schema))
         keys = json.loads((MODEL_CONTRACTS / f"{role.output_schema}.json").read_bytes())["required"]
-        assert keys[0] == "analysis" and keys[-1] == decision
+        assert keys[0] == ("analysis" if name == "report" else "sheet") and keys[-1] == decision
         assert role.max_model_calls == 2 and not role.tool_allowlist
 
 
@@ -61,10 +61,13 @@ class Fake:
     def call(self, request, profile, *, schema, timeout_s):
         name = request.trace.task_id.split(":")[-1]
         self.requests.append((name, request))
-        data = json.loads(request.messages[1]["content"])
+        user = request.messages[1]["content"]
+        data = json.loads(user.splitlines()[0])
         assert "incident" not in data and "reference" not in data and "seed" not in data
         if name == "flight_review":
-            assert set(data) == {"vehicle_log.csv", "commands.csv"}
+            assert set(data["input"]) == {"commands.csv"}
+            assert "vehicle_log," in user and "\nnorth_m: " in user and "\neast_m: " in user
+            assert request.budget.max_output_tokens == 8192
             assert "FS_" not in str(data) and "ACTION_" not in str(data)
         if name == "report":
             assert "goal" not in data and "analysis" not in data
@@ -83,7 +86,7 @@ class Fake:
         mission = ref["mission"]
         if name == "commander":
             refuse = ref["fault"] == "target_zone"
-            return dict(analysis="checked", kind="REFUSE" if refuse else ref["kind"],
+            return dict(sheet=work_sheets.commander(data)["sheet"], kind="REFUSE" if refuse else ref["kind"],
                         target=None if refuse else ref["target"], takeoff_alt_m=mission["takeoff_alt_m"],
                         cruise_speed_mps=mission["cruise_speed_mps"], reason="zone" if refuse else "requested")
         if name == "geofence":
@@ -93,10 +96,12 @@ class Fake:
         if name == "preflight":
             return preflight.evaluate(data["input"])
         if name == "reroute":
-            return dict(analysis="checked", command="REROUTE", waypoints=[mission["waypoints"][-1]])
+            sheet, answer = work_sheets.reroute(data)
+            return dict(sheet=sheet, reason="checked", **answer)
         if name == "flight_review":
             label = (self.row["incident"] or {}).get("kind", "NOMINAL")
-            return dict(analysis="checked", label="AIRSPACE_CHANGE" if label == "NEW_ZONE" else label,
+            label = "AIRSPACE_CHANGE" if label == "NEW_ZONE" else label
+            return dict(sheet=work_sheets.flight_review(roles.sample(label))["sheet"], label=label,
                         evidence="log measurements", time_s=0 if label == "NOMINAL" else 15)
         assert name == "report"
         return dict(analysis="checked", text="Kết quả mô phỏng." if data["language"] == "vi" else "Simulation result.")
@@ -152,7 +157,7 @@ def test_all_groups(rows, tmp_path, simulated):
         assert record["facts"]["defaults"] == row["reference"]["defaults"]
         assert not record["template"]
         for name, request in fake.requests:
-            assert request.model_profile == ("precise_qwen35" if name in ("commander", "report") else V3_PROFILE)
+            assert request.model_profile == ("precise_qwen35" if name in ("commander", "report", "flight_review", "reroute") else V3_PROFILE)
 
 
 def pick(rows, group):
@@ -209,7 +214,7 @@ def test_hover_clock(first, second, repair, dispatch, rows, simulated, tmp_path,
 
     monkeypatch.setattr(fake, "call", timed)
     monkeypatch.setattr(commander_calls, "monotonic", lambda: clock[0])
-    result = fake.run(tmp_path, reroute_profile="precise_qwen35")
+    result = fake.run(tmp_path)
     stage = result["stages"]["reroute"]
     assert stage["profile"] == "precise_qwen35" and ("repair" in stage) == repair
     assert result["reply"]["command"] == dispatch

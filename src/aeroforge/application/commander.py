@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile, mkdtemp
 from time import monotonic
 
 from aeroforge.application import commander_rules as rules
-from aeroforge.application.commander_calls import REROUTE_PROFILE, ask_stage
+from aeroforge.application.commander_calls import ask_stage
 from aeroforge.application.core_admission import Row
 from aeroforge.application.core_admission_v3 import admit, proposal
 from aeroforge.application.model_gateway import Gateway
@@ -72,14 +72,13 @@ def _template(facts: Row) -> str:
 def run(
     gateway: Gateway, site: Row, text: str, *, out: Path, executor: RemoteExecutor,
     environment: Row | None = None, incident: Row | None = None,
-    reroute_profile: str = REROUTE_PROFILE,
 ) -> Row:
     """Resume one mission in out. The two simulator-only arguments never enter model messages."""
     out.mkdir(parents=True, exist_ok=True)
     path = out / "record.json"
     if environment is None:
         environment = dict(north_mps=site["wind_mps"], east_mps=0, seed=0, gust_sigma_mps=.35, gust_tau_s=2)
-    identity = digest(encode([text, site, environment, incident, reroute_profile]))
+    identity = digest(encode([text, site, environment, incident]))
     record: Row = json.loads(path.read_bytes()) if path.exists() else dict(
         id=identity, stages={}, guard=asdict(check_goal(text)), fallback=[], model_s=0.,
     )
@@ -95,7 +94,7 @@ def run(
         publish(path, record)
 
     def ask(name: str, inputs: Row, goal: str = "") -> Row | None:
-        return ask_stage(gateway, stages, save, run_id, name, inputs, goal, reroute_profile)
+        return ask_stage(gateway, stages, save, run_id, name, inputs, goal)
 
     facts: Row = dict(language=rules.language(text), defaults=rules.defaults(text))
 
@@ -184,7 +183,7 @@ def run(
             if not request.exists() or reply.exists():
                 return
             public = json.loads(request.read_bytes())
-            decision = ask("reroute", dict(public, **rules.POWER))
+            decision = ask("reroute", public)
             latency = min(180., stages["reroute"]["model_s"])
             message: Row = dict(command="RTL", latency_s=latency)
             if decision and latency < 180:

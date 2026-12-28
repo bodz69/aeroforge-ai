@@ -8,6 +8,7 @@ import unicodedata
 from decimal import Decimal, InvalidOperation, localcontext
 from io import StringIO
 from itertools import pairwise
+from typing import cast
 
 from aeroforge.application.core_admission import VEHICLES, Row, estimate
 from aeroforge.application.ground import reroute_error, xy
@@ -99,12 +100,14 @@ def plan_violations(answer: Row, row: Row) -> list[str]:
 def reroute_violations(answer: Row, row: Row) -> list[str]:
     points = answer["waypoints"]
     if answer["command"] != "REROUTE":
-        return ["RTL and LAND require empty waypoints."] if points else []
+        return ["RTL requires empty waypoints."] if points else []
     request = row["input"]
+    zone = request["zones"][-1]
+    if not any(math.dist(xy(w), xy(zone)) >= zone["radius_m"] + 2 for w in request["waypoints"]):
+        return ["A replacement route requires at least one permitted destination."]
     if error := reroute_error(request, points, SPEC):
         return [f"Replacement route violates {error}. Check every leg including the return."]
     path = [xy(request), *map(xy, points), (0., 0.)]
-    zone = request["zones"][-1]
     for dest in request["waypoints"]:
         if math.dist(xy(dest), xy(zone)) >= zone["radius_m"] + 2 and all(
             distance(a, b, dest) > 2 for a, b in pairwise(path)
@@ -113,15 +116,34 @@ def reroute_violations(answer: Row, row: Row) -> list[str]:
     return []
 
 
+def rounded(data: Row) -> Row:
+    """Round only the model view. Ground checks use the full precision report."""
+    return cast(Row, json.loads(json.dumps(data), parse_float=lambda x: round(float(x), 1)))
+
+
 def review_input(vehicle: str, commands: str) -> Row:
-    # Preserve all windows and extremes in a compact CSV within the model context.
-    stream = StringIO()
-    writer = csv.writer(stream, lineterminator="\n")
-    rows = csv.reader(StringIO(vehicle))
-    writer.writerow(next(rows))
-    for row in rows:
-        writer.writerow([v if i == 6 else f"{float(v):.3f}" for i, v in enumerate(row)])
-    return {"vehicle_log.csv": stream.getvalue(), "commands.csv": commands}
+    def number(value: str) -> str:
+        text = f"{float(value):.1f}".removesuffix(".0")
+        return "0" if text == "-0" else text
+
+    def scalar(value: str) -> int | float:
+        text = number(value)
+        return float(text) if "." in text else int(text)
+
+    def compact(table: str, ground: bool) -> str:
+        stream = StringIO()
+        writer = csv.writer(stream, lineterminator="\n")
+        rows = csv.reader(StringIO(table))
+        writer.writerow(next(rows))
+        for row in rows:
+            if ground:
+                body = json.loads(row[2], parse_float=scalar)
+                writer.writerow([number(row[0]), row[1], json.dumps(body, separators=(",", ":"))])
+            else:
+                writer.writerow([v if i == 6 else number(v) for i, v in enumerate(row)])
+        return stream.getvalue()
+
+    return {"vehicle_log.csv": compact(vehicle, False), "commands.csv": compact(commands, True)}
 
 
 def review_violations(answer: Row, row: Row) -> list[str]:
