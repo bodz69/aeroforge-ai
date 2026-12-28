@@ -110,6 +110,7 @@ def test_answer_formats(tmp_path, monkeypatch, name):
         assert schemas.pop() == json.dumps(json.loads(schema))
         protocols.append(json.loads((tmp_path / answer_format / "prereg.json").read_bytes()))
     v1, v2 = protocols
+    assert "thinking" not in v1 and "thinking" not in v2
     assert v2.keys() - v1.keys() == {"answer_format", "output_schema_sha256"} and v1.keys() < v2.keys()
     assert (v2["answer_format"], v2["output_schema_sha256"]) == ("v2", hashlib.sha256(schema).hexdigest())
 
@@ -118,3 +119,32 @@ def test_answer_formats(tmp_path, monkeypatch, name):
         runner.run(tmp_path, "v1", bank, "test", 1, "coder_primary", skill=name, answer_format="v2")
     with pytest.raises(ValueError, match="already reasons first"):
         runner.run(tmp_path, "plan", bank, "test", 1, "coder_primary", answer_format="v2")
+
+
+def test_cli_thinking_profile_and_preregistration(tmp_path, monkeypatch):
+    from aeroforge.application.model_registry import ModelRegistry
+    from aeroforge.skills import registry
+
+    bank = tmp_path / "train.jsonl"
+    task = get("preflight").generate("train", 72, 1)[0]
+    write_bank(bank, [task])
+    provider = FakeProvider([json.dumps(task["reference"])])
+    monkeypatch.setattr(runner, "OllamaProvider", lambda: provider)
+    assert main(["run", "--skill", "preflight", "--root", str(tmp_path), "--exp-id", "think",
+                 "--tasks", str(bank), "--condition", "test", "--repeats", "1",
+                 "--profile", "coder_primary", "--answer-format", "v3"]) == 0
+    call, = provider.calls
+    role = role_for("preflight", answer_format="v3")
+    assert call.budget == role.model_budget
+    assert call.messages[0]["content"] == role.instruction
+    protocol = json.loads((tmp_path / "think/prereg.json").read_bytes())
+    assert protocol["profile"] == call.model_profile == registry.V3_PROFILE
+    profile = ModelRegistry.load().entries[registry.V3_PROFILE]
+    assert protocol["thinking"] is profile.thinking is True
+    assert protocol["sampling"] == (profile.sampling or "ollama model defaults, no temperature override")
+    assert protocol["answer_format"] == "v3"
+    assert protocol["role_instruction_sha256"] == hashlib.sha256(role.instruction.encode()).hexdigest()
+    schema = (MODEL_CONTRACTS / f"{role.output_schema}.json").read_bytes()
+    assert protocol["output_schema_sha256"] == hashlib.sha256(schema).hexdigest()
+    with pytest.raises(ValueError, match="does not use lessons"):
+        runner.run(tmp_path, "lessons", bank, "test", 1, "coder_primary", lessons=bank, answer_format="v3")

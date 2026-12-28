@@ -322,3 +322,20 @@ def test_answer_format_defaults(tmp_path, monkeypatch):
     monkeypatch.setattr(registry, "ANSWER_FORMAT_DEFAULTS", {**defaults["skills"], "charge": "v2"})
     assert role_for("charge").output_schema == "UavChargeRoute.v2"
     assert role_for("charge", answer_format="v1").output_schema == "UavChargeRoute.v1"
+
+
+def test_v3_roles_show_the_decoding_schema():
+    from aeroforge.application.role_profiles import schema_prompt
+
+    texts = json.loads((registry.ROLES_V3_DIR / "texts.json").read_bytes())
+    assert texts.keys() == registry.V3_SKILLS == {"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"}
+    for name, text in texts.items():
+        path = registry.manifest(name).role_path()
+        expected = json.loads(path.read_bytes())
+        expected["instruction"] += text + "\n" + schema_prompt(registry.MODEL_CONTRACTS, expected["output_schema"])
+        expected["budget"].update(max_output_tokens=24000, deadline_s=600)
+        assert json.loads((registry.ROLES_V3_DIR / path.name).read_bytes()) == expected
+        assert role_for(name, answer_format="v3").instruction == expected["instruction"]
+    for fmt in ("v1", "v2"):
+        assert registry.profile_for(fmt, "caller") == "caller"
+    assert registry.profile_for("v3", "caller") == registry.V3_PROFILE
