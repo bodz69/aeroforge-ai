@@ -34,10 +34,21 @@ SEED = 762301
 HOME = (0.0, 0.0)
 
 
+def outside(p, zones):
+    """The skill plans 3 m from a circle, but a waypoint 2 m from it still has to be flown."""
+    for z in zones:
+        if (d := math.dist(p, xy(z))) < z["radius_m"] + 3:
+            k = (z["radius_m"] + 4) / d
+            return tuple(c + (x - c) * k for x, c in zip(p, xy(z), strict=True))
+    return p
+
+
 def detour(a, b, zones):
     # The skill minimizes distance, which can cost too many command slots.
     # Prefer a single visible bend when possible, then use its full polyline.
-    bends, _ = shortest_path(a, b, zones)
+    start, goal = outside(a, zones), outside(b, zones)
+    bends, _ = shortest_path(start, goal, zones)
+    bends = [start][: start != a] + bends + [goal][: goal != b]
     if len(bends) < 2:
         return bends
     options = []
@@ -118,6 +129,13 @@ def placement(inputs, seed, blocked):
     placed = Incident(inputs, dict(kind="NEW_ZONE", seed=fault.seed), zones)
     if placed.seed != fault.seed:
         raise ValueError("Shifted trigger")
+    left = [p for p in placed.route[i + 1 : -1] if math.dist(p, xy(placed.zone)) >= 14]
+    blocked_legs = sum(
+        not clear(a, b, [*zones, placed.zone]) for a, b in pairwise([here, *left, HOME])
+    )
+    # Every blocked leg takes at least one more point, and a REROUTE has five.
+    if len(left) + blocked_legs > 5:
+        raise ValueError("No complete route with five points")
     return zones, placed.seed
 
 

@@ -1,11 +1,17 @@
 import math
 from collections import Counter
 
+import pytest
+
+import scripts.k4_incidents as campaign
 from aeroforge.application.ground import remaining_clear, xy
 from scripts.k4_incidents import HOME, Incident, answer, clear, population
 
 
-def test_matched_draws_and_scripted_routes():
+# 762301 has a waypoint 2.7 m from the new circle, 910301 a draw that needs six points.
+@pytest.mark.parametrize("seed", [campaign.SEED, 762301, 910301])
+def test_matched_draws_and_scripted_routes(seed, monkeypatch):
+    monkeypatch.setattr(campaign, "SEED", seed)
     data = list(population(20))
     assert len({d["experiment_id"] for d in data}) == 200
     groups = Counter()
@@ -18,10 +24,15 @@ def test_matched_draws_and_scripted_routes():
         )
         groups[d["simulator"]["vehicle_id"], f.kind, clear(here, HOME, d["zones"])] += 1
         assert 1 <= len(d["zones"]) <= 3
-        if f.zone:
+        # The vehicle hovers up to 9 m further on.
+        for ahead in (0, 3, 6, 9) if f.zone else ():
+            s = min(mark + ahead, f.lengths[i + 1])
+            place = f.interpolate(
+                i, (s - f.lengths[i]) / (f.lengths[i + 1] - f.lengths[i])
+            )
             request = dict(
-                north_m=here[0],
-                east_m=here[1],
+                north_m=place[0],
+                east_m=place[1],
                 waypoints=d["inputs"]["waypoints"][i:],
                 zones=d["zones"] + [f.zone],
             )

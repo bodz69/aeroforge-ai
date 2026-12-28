@@ -138,4 +138,11 @@ The failed flight is `16-0026-hexa_x_8kg-BATTERY_DROP`. It drifted 4.31 m from t
 
 The vehicle could not have stopped earlier, so the limit of amendment 2 was wrong. Its 2 m on top of the braking distance leave no time to turn the thrust around. K3 has that time in its rule: 4 m at 3 m/s, where braking at 6 m/s² takes only 0.75 m. The limit now keeps the margin of K3 and adds nothing but the longer braking distance: **4 m + (v² − 9) / 12** above 3 m/s, 4 m below. At 3 m/s it is exactly the rule of K3, at 10 m/s it is 11.6 m.
 
-Only this limit changes. The core stays core.k5.1. Campaign 01 remains not accepted. Campaign 02 draws 200 new cases from stream 762301, which nothing has flown yet, after two development sets of 200 flights from other streams. All 200 must pass.
+**The scripted pilot** that plays the AI in the campaign had two gaps, both found on the ground before any flight of stream 762301.
+
+* It gave up on a waypoint between 2 and 3 m from a circle, because the planner of the plan skill keeps 3 m. Such a waypoint has to be flown, so the pilot now plans to a point 4 m from the circle and goes on from there.
+* `REROUTE` has at most five points. A draw whose new circle leaves more than five, counting every free waypoint and one bend for every blocked leg, has no correct answer. It is not eligible, like the draws of amendment 1. No draw of stream 762301 is affected.
+
+On 37 streams with 14,800 requests, the vehicle hovering 0 to 9 m past the trigger, every answer is now right.
+
+Only the limit and the pilot change. The core stays core.k5.1. Campaign 01 remains not accepted. Campaign 02 draws 200 new cases from stream 762301, which nothing has flown yet, after two development sets of 200 flights from other streams. All 200 must pass.
