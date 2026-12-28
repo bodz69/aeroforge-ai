@@ -3,6 +3,8 @@ from aeroforge.core.fc.gate import Gate
 
 def guidance(g: Gate, now: float, position: tuple[float, float, float],
               velocity: tuple[float, float, float], dt: float) -> tuple[float, float, float]:
+    if g.hold is True and g.flight.mode == "HOLD" and g.action != "HOLD":
+        return g.anchor
     if g.action == "HOLD" and g.flight.mode == "HOLD":
         elapsed = now - g.started
         if elapsed < 6.0:
