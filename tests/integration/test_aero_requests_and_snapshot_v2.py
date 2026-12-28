@@ -478,3 +478,18 @@ def test_live_repair_gate_evidence_progress_and_final_admission(control, monkeyp
     assert [s["status"] for s in stages if s["id"] == "repair"] == (
         ["error" if result == "invalid" else "done"] if result else []
     )
+
+
+def test_live_cleanup_cannot_turn_infeasible_into_a_flight(control, monkeypatch):
+    monkeypatch.setenv("AEROFORGE_REPAIR_SKILLS", "geofence")
+    inputs = {**_valid_geofence_input(), "zones": []}
+    submitted = submit_request(control, {"skill": "geofence", "input": inputs}, submitted_by="test")
+    first = {"feasible": False, "takeoff_alt_m": 10, "cruise_speed_mps": 5,
+             "waypoints": [inputs["target"]], "rationale": "Declined"}
+    final = {**first, "feasible": True, "rationale": "Direct"}
+    assert SKILLS["geofence"].safety_check(final, {"input": inputs})
+    model = gateway(control, [json.dumps(first), json.dumps(final)])
+    serve_next_request(control, model)
+    request = get_request(control.db, submitted["request_id"])
+    assert request["status"] == "REJECTED"
+    assert request["output"]["output_first"] == first and request["output"]["repair_used"]

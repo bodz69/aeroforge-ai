@@ -19,7 +19,7 @@ from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db import write_transaction
 from aeroforge.learning.progress import Progress
 from aeroforge.skills import geofence, preflight
-from aeroforge.skills.base import ask, ask_with_repair
+from aeroforge.skills.base import ask, ask_with_repair, stop_answer
 from aeroforge.skills.registry import active, default_format, get, manifest, profile_for, role_for
 from aeroforge.skills.telemetry import telemetry_csv_from_flight
 
@@ -300,8 +300,10 @@ def _run_non_plan(
             output = {**final, "output_first": first, "violations": issues, "repair_used": used}
             if used and final is first:
                 progress("repair", "error", "Giữ câu trả lời đầu tiên")
-            if used and spec.violations(final, task_row):
-                detail = "Câu trả lời vẫn vi phạm quy tắc sau lần sửa"
+            reversal = stop_answer(first) and not stop_answer(final)
+            if used and (reversal or spec.violations(final, task_row)):
+                detail = ("Không thể chuyển từ từ chối sang bay khi sửa câu trả lời" if reversal else
+                          "Câu trả lời vẫn vi phạm quy tắc sau lần sửa")
                 progress("admission", "error", detail)
                 return "REJECTED", output, {"status": "REJECTED", "detail": detail}, detail, detail
         else:

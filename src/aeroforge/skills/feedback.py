@@ -45,5 +45,5 @@ def estimates(output: Row, **measured: float) -> list[str]:
     for key, value in measured.items():
         tolerance = 2 if key == "est_arrival_soc_pct" else .05 * value
         if not within(output.get(key), value, 0, tolerance + 1e-10):
-            issues.append(f"Recompute {key} because it does not match your own route.")
+            issues.append(f"{key} does not match your own route, so recompute it.")
     return issues

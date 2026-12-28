@@ -63,6 +63,10 @@ def ask(
     return cast(Row, response.parsed)
 
 
+def stop_answer(output: Row) -> bool:
+    return output.get("decision") in ("REFUSE", "LAND_NOW", "INFEASIBLE") or output.get("feasible") is False
+
+
 def ask_with_repair(
     gateway: Gateway, role: RoleProfile, skill: Skill, row: Row, profile: str, trace_id: str,
     extra_system: str | None = None, on_stage: Callable[[str], None] | None = None, *, enabled: bool = True,
@@ -82,7 +86,7 @@ def ask_with_repair(
     if on_stage:
         on_stage("repair")
     feedback = "\n".join(issues)
-    if first.get("decision") in ("REFUSE", "LAND_NOW", "INFEASIBLE") or first.get("feasible") is False:
+    if stop_answer(first):
         feedback += "\nKeep your decision and correct only the conflicting fields."
     repair = replace(request, trace=ModelTrace(trace_id, 2), messages=[
         *request.messages,
