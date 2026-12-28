@@ -1,5 +1,5 @@
 {
-  "id": "core.k5.0-dev0",
+  "id": "core.k5.0",
   "files": [
     {
       "path": "contracts/core/AVS.v1.schema.json",
@@ -83,7 +83,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/baro_update.py",
-      "sha256": "ab4eb9baac56d97149ced871384a91c33e43a412a4ea26c2d3118007bd560692"
+      "sha256": "4e5636ab194be1f9ea7ca2b9a5d5912ee9dadd44bac8baf6d7b30f419987f485"
     },
     {
       "path": "src/aeroforge/core/fc/complementary.py",
@@ -95,7 +95,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/controller.py",
-      "sha256": "acd51702062c0a0287b9f8ed40efef53644d01dd3684869c7975308ec22016ee"
+      "sha256": "4c2a52da4746d27ef66302f8a9aeed29bfe50d946969785b976b8c2f71298326"
     },
     {
       "path": "src/aeroforge/core/fc/correction.py",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/demand.py",
-      "sha256": "531a3924917b225cded24bb2b3c115c427ac975c9370a2d9a493ca7d3e4acf9d"
+      "sha256": "d63acf72fa1b88dca52848c01bf8ba1709e6a7a23bfb025d01edf3ae60d13e71"
     },
     {
       "path": "src/aeroforge/core/fc/drag.py",
@@ -130,12 +130,16 @@
       "sha256": "19f849dbba798729ac7f4b7068623ebd509215dca495caeb75e0b5381e5fc47e"
     },
     {
+      "path": "src/aeroforge/core/fc/fence.py",
+      "sha256": "64af4fb874744d50b40854f527a7fbc114f4b5deba42fdad88ab037ddd577cde"
+    },
+    {
       "path": "src/aeroforge/core/fc/flight.py",
-      "sha256": "9adca979fb1ed36f7d131df13f6302e1f70fbd13e5b99f90c11f7dcfdddc6718"
+      "sha256": "04bb9e4ea1cfa6c16e8f3afc958fa7fb74c58ffd4a80e00acc6394bf0cdf7017"
     },
     {
       "path": "src/aeroforge/core/fc/flight_state.py",
-      "sha256": "4ce7fceace8464ea06e6bd32b954298cc125a4d742ae95a4c1c7df6926e71dc3"
+      "sha256": "d681fd8c1eccd6db5631ede37aaee2cd866911673b973d225f490c3be3bda3c7"
     },
     {
       "path": "src/aeroforge/core/fc/frame.py",
@@ -143,7 +147,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/gate.py",
-      "sha256": "4f266a0c49f6985ca354b596de8ba31a2ceab7467e0b26af453dc14257dca497"
+      "sha256": "eb2d25ed22f8f0bd1295d739909a835f63437f725ec24dfb0b9ef59053bb88bc"
     },
     {
       "path": "src/aeroforge/core/fc/geometry.py",
@@ -151,19 +155,19 @@
     },
     {
       "path": "src/aeroforge/core/fc/go_home.py",
-      "sha256": "cb7b7bf2a4aab75041d10288e2739db6196be310430ccbcaaa80c745159def39"
+      "sha256": "37c3b876be80883a3ac684e89c884e2b1e26268125abdffad3898d54c56501ad"
     },
     {
       "path": "src/aeroforge/core/fc/gps_axis.py",
-      "sha256": "bcdfa08fcc5125fa9157f25dc108dd9da3877217d4980f9b2003c50d9acf5f7a"
+      "sha256": "430d16529d45cf446f53b07b4abf05700f2fd3d8556b16d9e60bc2078ef7c241"
     },
     {
       "path": "src/aeroforge/core/fc/guidance.py",
-      "sha256": "963ed7f8802b0fa2fcdb5bef1d209cd0ee13be0e7dfe82b95a4fbad85f740699"
+      "sha256": "622b274b9e68c6b2d5ed46168f0e06bf626367945a50bfb0198309fe3d1e65d8"
     },
     {
       "path": "src/aeroforge/core/fc/hazards.py",
-      "sha256": "6c06bc2728159d17077c22593a734cc7d8c929fa994ac79eb5b31b2bf047c219"
+      "sha256": "943b9336ac0b68c0cc5b334cf8a8f753bf821d899ce4d06becfca0319ef016c8"
     },
     {
       "path": "src/aeroforge/core/fc/horizontal.py",
@@ -175,11 +179,11 @@
     },
     {
       "path": "src/aeroforge/core/fc/inertial.py",
-      "sha256": "a29bf3d614ac396220ff635a5bd1cdf05414638d9a0988b5a5f754c920f5542d"
+      "sha256": "1f56581c905529cf1f339924010d936ed2b397c16e28209f354cdc5dec1bdd31"
     },
     {
       "path": "src/aeroforge/core/fc/inner.py",
-      "sha256": "350b4c2e4055564481112186478044b618b10c0ddd0802a43960b4eaf512a50d"
+      "sha256": "2e9ee1270ffd96458d2bbce5757f53731eef9adc4efd89bfea835814037252d4"
     },
     {
       "path": "src/aeroforge/core/fc/leg_distance.py",
@@ -255,7 +259,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/memory.py",
-      "sha256": "5622d00a49c48d66b4ac6e3b64e87a24d726296f06c6711989f77a6b989f5ced"
+      "sha256": "5e5e9a43c62df0385a6dd0319a06acc47e45f7e813aa283b104d0b5f840db9a7"
     },
     {
       "path": "src/aeroforge/core/fc/mission.py",
@@ -275,7 +279,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/monitor.py",
-      "sha256": "68497ca327ae0fd5e2dbbf9f0da56f52d0253ee607ad2c1144bee4d723d91742"
+      "sha256": "445ce0fef451d3716e6dbb2d4596a25e78a567e19f8126958281062ca3cefacb"
     },
     {
       "path": "src/aeroforge/core/fc/motors.py",
@@ -291,7 +295,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/path_clear.py",
-      "sha256": "87f749a9c34d698b9525a0c056d4ff79622ccedfad782e76f0237bcb39efce07"
+      "sha256": "d467985d5b035c22d1e05d579999de2231fcdbcd0a2f47d26b22c96b276ee87f"
     },
     {
       "path": "src/aeroforge/core/fc/phase.py",
@@ -315,7 +319,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/progress.py",
-      "sha256": "f625b630ad5116ee6f5726a5b3b24fbd37129e1c3706ba570072e5cda909892c"
+      "sha256": "63136194c94f6faa01d2146e767aaafb3de02e03a740b1d62b781b9dc5d14b28"
     },
     {
       "path": "src/aeroforge/core/fc/pulse.py",
@@ -347,7 +351,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/steer.py",
-      "sha256": "02ed6b2ee02bbdcbde77a9c7a181afd407cc3fd1b1b8a3ae08c96367bc6ba739"
+      "sha256": "0f237bc8add1088c8b5f0964db9edd620eeaf89f193da143ae2869badb7756d3"
     },
     {
       "path": "src/aeroforge/core/fc/thrust.py",
@@ -355,7 +359,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/track.py",
-      "sha256": "c2dfaab6b0a9b3be060e6269fec42b6bf806ed6aa1f3c501c5fbd9a309ab2180"
+      "sha256": "b17e359043b2942bc67ab85114777a1fbaa0ba7337af2b5dac4119282a50924c"
     },
     {
       "path": "src/aeroforge/core/fc/transition.py",
@@ -379,7 +383,7 @@
     },
     {
       "path": "src/aeroforge/core/fc/way_home.py",
-      "sha256": "a177a365cf6ce835b6b1ec698221b4d7df0f2801738533d0e81572935d8b445a"
+      "sha256": "e3ac59467d5baf3513861786c6890ffc5e7b7456d28c2b6ae329c60251122580"
     },
     {
       "path": "src/aeroforge/core/params.py",
@@ -446,5 +450,5 @@
       "sha256": "3eb43472fdebb4d72f0687791e1400e0d523a57e0b41f25824f78201a7e87d21"
     }
   ],
-  "sha256": "dc6d7c1e7044a605625d87ea556052975de6524bb848905c33ab3370b531781c"
+  "sha256": "dafec58c10592b68a9617da0d487c8b0964228815501ab09e2fbaa0a4c8cc456"
 }
