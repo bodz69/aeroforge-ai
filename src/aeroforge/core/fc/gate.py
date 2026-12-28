@@ -17,6 +17,7 @@ class Gate:
         self.action: str = "NONE"
         self.anchor: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.started: float = 0.0
+        self.hold: bool = False
 
     def arm(self, health: dict[str, Any]) -> list[str]:
         denials = prearm(self.params, health)
