@@ -10,9 +10,11 @@ from aeroforge.core.fc.motors import motors
 
 
 class Controller:
-    def __init__(self, vehicle: dict[str, Any]) -> None:
+    def __init__(self, vehicle: dict[str, Any], params: dict[str, Any] | None = None) -> None:
         self.vehicle = vehicle
         self.state = Memory()
+        if params is not None:
+            self.state.params = dict(params)
         inertia_dict = vehicle["inertia_kgm2"]
         self.moments = (inertia_dict["xx"], inertia_dict["yy"], inertia_dict["zz"])
 
