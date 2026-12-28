@@ -29,8 +29,8 @@ else:
     from k4 import VEHICLES, environment, latin, ready, write
 
 KINDS = ("LINK_LOSS", "BATTERY_DROP", "GPS_LOSS", "GPS_GLITCH", "NEW_ZONE")
-# Stream 760301 served the smoke flights, see amendment 2 in docs/MU7_COMMANDER.md.
-SEED = 761301
+# Used streams: 760301 smoke flights, 761301 campaign 01 (docs/MU7_COMMANDER.md).
+SEED = 762301
 HOME = (0.0, 0.0)
 
 

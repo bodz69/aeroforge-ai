@@ -127,3 +127,15 @@ The [smoke flights](MU7A_SMOKE.json) of core.k5.0 passed 12 of 20, without a vio
 **New routes start at the hover place.** After the HOLD of section 5 the vehicle goes on for up to 8.3 m. `request-1.json` therefore gives its stop point as the position, and the rule of step 3 measures the new route from there. A development flight had lost its route because the ground still planned from the place where the HOLD was sent. The verifier recomputes the place, and at the reply the vehicle must be within 1 m of it. The margin of 2 m covers the hover.
 
 **Fresh cases.** The smoke flights are the first cases of the campaign stream 760301 and were used to develop this rule. The scripted campaign therefore draws its 200 cases from stream 761301, which nothing has flown yet. All 200 must pass.
+
+## Scripted campaign 01 · 2026-12-28
+
+Flown at `d8a93a5`, release core.k5.1, stream 761301, eight workers on wisdom1. **Not accepted: 199 of 200**, no violation. [All 200 results](MU7A_CAMPAIGN_01.json).
+
+The failed flight is `16-0026-hexa_x_8kg-BATTERY_DROP`. It drifted 4.31 m from the place where the landing began, 4.15 m were allowed. The battery dropped just as the vehicle left a corner: 5.08 m/s and still accelerating at 6.9 m/s². It took 0.47 s and 2.69 m to turn the thrust around, then it braked at up to 8.8 m/s², which is the limit of the vehicle. It returned to its stop point and landed 0.1 m from it.
+
+## Amendment 3 · the braking limit · 2026-12-28, before campaign 02
+
+The vehicle could not have stopped earlier, so the limit of amendment 2 was wrong. Its 2 m on top of the braking distance leave no time to turn the thrust around. K3 has that time in its rule: 4 m at 3 m/s, where braking at 6 m/s² takes only 0.75 m. The limit now keeps the margin of K3 and adds nothing but the longer braking distance: **4 m + (v² − 9) / 12** above 3 m/s, 4 m below. At 3 m/s it is exactly the rule of K3, at 10 m/s it is 11.6 m.
+
+Only this limit changes. The core stays core.k5.1. Campaign 01 remains not accepted. Campaign 02 draws 200 new cases from stream 762301, which nothing has flown yet, after two development sets of 200 flights from other streams. All 200 must pass.

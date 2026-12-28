@@ -455,6 +455,11 @@ def stop(n: float, e: float, vn: float, ve: float) -> tuple[bool, Point]:
     return True, (n + vn * speed / 12, e + ve * speed / 12)
 
 
+def braking_limit(radius: float, speed: float) -> float:
+    """K3 allows its radius at 3 m/s. A faster vehicle also gets the longer way at 6 m/s²."""
+    return radius + max(0.0, speed**2 - 9) / 12
+
+
 def reaction(
     exp: Admitted,
     incident: Row,
@@ -600,8 +605,8 @@ def reaction(
             "Abandoned landing",
         )
         drift = max(math.dist(pos, s[:2]) for s in ticks[start:])
-        allowed = max(
-            p["braking_radius_m"], math.hypot(*ticks[start][2:4]) ** 2 / 12 + 2
+        allowed = braking_limit(
+            p["braking_radius_m"], math.hypot(*ticks[start][2:4])
         )
         report.check("local_braking", drift <= allowed, f"{drift} of {allowed}")
         require(

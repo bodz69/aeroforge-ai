@@ -89,3 +89,10 @@ def test_airspace_2000_admitted_routes():
         assert math.dist(here, centre) >= 45 + 3 * mission["cruise_speed_mps"]
         assert path_home(here, f.route[1:-1], i, zones + [z])
         n += 1
+
+
+def test_braking_limit_keeps_the_margin_of_k3():
+    from aeroforge.verification.uav_verifier_v3 import braking_limit
+
+    for speed, limit in [(0, 4), (3, 4), (5, 4 + 16 / 12), (10, 4 + 91 / 12)]:
+        assert math.isclose(braking_limit(4.0, speed), limit)
