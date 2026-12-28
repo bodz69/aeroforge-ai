@@ -275,3 +275,6 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO25b1 | 3 | FAIL | REJECT | withheld | no | E   AssertionError: assert (2.0 < 1e-10) |
 | 2026-12-28 | WO25b11 | 1 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
 | 2026-12-28 | WO25b12 | 1 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
+| 2026-12-28 | WO25b13 | 1 | FAIL | REJECT | withheld | no | src/aeroforge/core/fc/track.py:15: error: Argument 1 to "shorten" has incompatible type "float"; expected "tuple[fl |
+| 2026-12-28 | WO25b13 | 2 | FAIL | REJECT | withheld | no | src/aeroforge/core/fc/track.py:15: error: Unsupported operand types for * ("float" and "tuple[float, float]")  [operator] |
+| 2026-12-28 | WO25b13 | 3 | FAIL | REJECT | withheld | no | src/aeroforge/core/fc/track.py:9: error: Unsupported operand types for * ("float" and "tuple[float, float]")  [operator] |
