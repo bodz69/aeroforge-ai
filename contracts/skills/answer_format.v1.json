@@ -5,6 +5,7 @@
     "geofence": "v2",
     "preflight": "v2",
     "diagnose": "v2",
+    "log_review": "v3",
     "calc": "v2",
     "charge": "v1",
     "delivery_route": "v1",

@@ -294,3 +294,38 @@ def flight_review(inp):
         sheet["commands"] = ["No later SET_ZONES: stop"]
     label, second, evidence = findings[0] if findings else ("NOMINAL", 0, "All checks OK. No later SET_ZONES.")
     return dict(sheet=sheet, evidence=evidence, label=label, time_s=second)
+
+
+def log_review(inp):
+    """MU8e practice only. Use just the printed columns, never the incident record."""
+    a = flight_review(inp)
+    sheet = a["sheet"]
+    commands = list(csv.DictReader(StringIO(inp["commands.csv"])))
+    updates = [float(c["t_s"]) for c in commands if c["command"] == "SET_ZONES" and float(c["t_s"])]
+    t = updates[0] if updates else 0
+    count = len(updates)
+    sheet["commands"] = [f"limit 0, later SET_ZONES {count} at second {n(t)}, room {sub(0,count)[1]}, stop"]
+    rows = list(csv.DictReader(StringIO(inp["vehicle_log.csv"])))
+    rates, spreads = [], []
+    for row in rows:
+        t = float(row["t_s"])
+        rates.append((t, float(row["rate_rms_dps"]), row["rate_rms_dps"]))
+        motors = [int(v) for k,v in row.items() if k.startswith("motor_")]
+        gap, line = sub(max(motors), min(motors))
+        spreads.append((t, gap, line))
+    for field, values, limit, label in (("rate_rms_dps", rates, 60, "BAD_TUNING"),
+                                        ("motors", spreads, 7, "WEAK_MOTOR")):
+        pairs = list(pairwise(values))
+        pair = next((p for p in pairs if min(p[0][1],p[1][1]) > limit),
+                    max(pairs, key=lambda p: min(p[0][1],p[1][1])))
+        lines = sheet[field] = []
+        for second,value,detail in pair:
+            lines.append(f"limit {limit}, {field} {detail} at second {n(second)}, room {sub(limit,value)[1]}")
+        broken = all(value > limit for _,value,_ in pair)
+        lines[-1] += (f": {label}" if broken else ": OK") + ", stop"
+        if broken and a["label"] == "NOMINAL":
+            onset = pair[0][0] if field == "motors" else next(float(c["t_s"]) for c in commands if c["command"]=="START")
+            a.update(label=label,time_s=onset,evidence=" ".join(lines))
+    if a["label"] == "NOMINAL":
+        a.update(time_s=None,evidence=sheet["link_age_s"][0]+" All checks clear.")
+    return a

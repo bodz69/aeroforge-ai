@@ -1,0 +1,91 @@
+{
+  "type": "object",
+  "required": [
+    "mission",
+    "wind",
+    "vehicle",
+    "commands.csv",
+    "vehicle_log.csv"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "mission": {
+      "type": "object",
+      "required": [
+        "takeoff_alt_m",
+        "cruise_speed_mps",
+        "home_tolerance_m",
+        "waypoints"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "takeoff_alt_m": {
+          "type": "number"
+        },
+        "cruise_speed_mps": {
+          "type": "number"
+        },
+        "home_tolerance_m": {
+          "type": "number"
+        },
+        "waypoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "north_m",
+              "east_m"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "north_m": {
+                "type": "number"
+              },
+              "east_m": {
+                "type": "number"
+              }
+            }
+          },
+          "minItems": 1,
+          "maxItems": 5
+        }
+      }
+    },
+    "wind": {
+      "type": "object",
+      "required": [
+        "north_mps",
+        "east_mps",
+        "gust_sigma_mps",
+        "gust_tau_s"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "north_mps": {
+          "type": "number"
+        },
+        "east_mps": {
+          "type": "number"
+        },
+        "gust_sigma_mps": {
+          "type": "number"
+        },
+        "gust_tau_s": {
+          "type": "number"
+        }
+      }
+    },
+    "vehicle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "commands.csv": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vehicle_log.csv": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

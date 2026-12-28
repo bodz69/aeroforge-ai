@@ -1,0 +1,28 @@
+{
+  "name": "log_review",
+  "version": 1,
+  "domain": "diagnostics",
+  "title_en": "Review a flight log",
+  "title_vi": "Đọc nhật ký bay",
+  "description_vi": "Nhận diện sự cố và thời điểm bắt đầu qua dữ liệu trên máy bay.",
+  "module": "aeroforge.skills.log_review",
+  "role": "contracts/roles/uav_log_review.json",
+  "output_schema": "UavLogReview.v3",
+  "input_schema": "contracts/skills/inputs/log_review.v1.json",
+  "families": [
+    "NOMINAL",
+    "LINK_LOSS",
+    "BATTERY_DROP",
+    "GPS_LOSS",
+    "GPS_GLITCH",
+    "AIRSPACE_CHANGE",
+    "BAD_TUNING",
+    "WEAK_MOTOR"
+  ],
+  "safety_metric": "missed_fault",
+  "status": "DRAFT",
+  "requires_text": true,
+  "ui": {
+    "renderer": "json"
+  }
+}

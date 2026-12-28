@@ -160,7 +160,7 @@ def _write_fake_skill(
 
 
 def test_manifest_discovery_status_sets_and_unimportable_module_warning(tmp_path: Path, caplog):
-    assert list(registry.SKILLS) == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route", *sorted(registry.SHEET_SKILLS)]
+    assert list(registry.SKILLS) == ["plan", "geofence", "preflight", "diagnose", "log_review", "calc", "charge", "delivery_route", *sorted(registry.SHEET_SKILLS - {"log_review"})]
     assert list(registry.active()) == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route"]
     assert registry.manifest("charge").status == "ACTIVE"
     assert registry.manifest("delivery_route").status == "ACTIVE"
@@ -459,7 +459,7 @@ def test_proposals_and_skills_api_auth_401_201_and_public_get(tmp_path: Path):
 
         code, catalog = _http(f"{base}/api/aero/skills")
         assert code == 200
-        assert [s["name"] for s in catalog["skills"]] == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route",*sorted(registry.SHEET_SKILLS)]
+        assert [s["name"] for s in catalog["skills"]] == ["plan", "geofence", "preflight", "diagnose", "log_review", "calc", "charge", "delivery_route",*sorted(registry.SHEET_SKILLS - {"log_review"})]
         for item in catalog["skills"]:
             if item["name"] in registry.SHEET_SKILLS:
                 assert item["status"] == "DRAFT"
