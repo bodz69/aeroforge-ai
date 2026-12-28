@@ -8,8 +8,9 @@
     "calc": "v2",
     "charge": "v1",
     "delivery_route": "v1",
-    "pid_tune": "v3",
+    "param_audit": "v3",
     "param_setup": "v3",
-    "param_audit": "v3"
+    "pid_tune": "v3",
+    "prearm": "v3"
   }
 }

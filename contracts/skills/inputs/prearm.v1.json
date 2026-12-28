@@ -1,0 +1,85 @@
+{
+  "type": "object",
+  "properties": {
+    "arm": {
+      "type": "object",
+      "properties": {
+        "ARM_REQUIRE_GPS": {
+          "type": "boolean"
+        },
+        "ARM_REQUIRE_HOME": {
+          "type": "boolean"
+        },
+        "ARM_REQUIRE_IMU": {
+          "type": "boolean"
+        },
+        "ARM_REQUIRE_MAG": {
+          "type": "boolean"
+        },
+        "ARM_REQUIRE_LINK": {
+          "type": "boolean"
+        },
+        "ARM_REQUIRE_BAT": {
+          "type": "boolean"
+        },
+        "ARM_MIN_SATS": {
+          "type": "integer"
+        },
+        "ARM_MIN_PCT": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "ARM_REQUIRE_GPS",
+        "ARM_REQUIRE_HOME",
+        "ARM_REQUIRE_IMU",
+        "ARM_REQUIRE_MAG",
+        "ARM_REQUIRE_LINK",
+        "ARM_REQUIRE_BAT",
+        "ARM_MIN_SATS",
+        "ARM_MIN_PCT"
+      ],
+      "additionalProperties": false
+    },
+    "satellites": {
+      "type": "number"
+    },
+    "fix_type": {
+      "type": "number"
+    },
+    "home_set": {
+      "type": "boolean"
+    },
+    "gyro_noise": {
+      "type": "number"
+    },
+    "gyro_limit": {
+      "type": "number"
+    },
+    "compass_calibrated": {
+      "type": "boolean"
+    },
+    "link_age_s": {
+      "type": "number"
+    },
+    "cell_v": {
+      "type": "number"
+    },
+    "charge_pct": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "arm",
+    "satellites",
+    "fix_type",
+    "home_set",
+    "gyro_noise",
+    "gyro_limit",
+    "compass_calibrated",
+    "link_age_s",
+    "cell_v",
+    "charge_pct"
+  ],
+  "additionalProperties": false
+}

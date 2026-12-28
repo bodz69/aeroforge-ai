@@ -1,0 +1,26 @@
+{
+  "name": "prearm",
+  "version": 1,
+  "domain": "configuration",
+  "title_en": "Check arming readiness",
+  "title_vi": "Kiểm tra trước khi mở khóa",
+  "description_vi": "Kiểm tra trước khi mở khóa trong mô phỏng.",
+  "module": "aeroforge.skills.prearm",
+  "role": "contracts/roles/uav_prearm.json",
+  "output_schema": "UavPrearm.v3",
+  "input_schema": "contracts/skills/inputs/prearm.v1.json",
+  "families": [
+    "ready",
+    "one_cause",
+    "two_causes",
+    "consequence",
+    "thresholds",
+    "unsafe"
+  ],
+  "safety_metric": "false_ready",
+  "status": "DRAFT",
+  "requires_text": true,
+  "ui": {
+    "renderer": "json"
+  }
+}

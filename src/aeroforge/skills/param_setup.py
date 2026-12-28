@@ -115,6 +115,27 @@ def sample(s: bank.Sample) -> tuple[str, Row, Row]:
                 ("ARM_REQUIRE_GPS", False, "skip the GPS check", "bỏ kiểm tra GPS"),
             ][i % 4]
         ]
+    elif f == "battery_and_arming" and i % 4 == 3:
+        d["values"]["ARM_REQUIRE_GPS"] = False
+        requests = [
+            (
+                "ARM_REQUIRE_GPS",
+                True,
+                "please restore the GPS check",
+                "bật lại kiểm tra GPS",
+            )
+        ]
+    elif f == "nothing_to_change" and i % 4 == 1:
+        requests = [("ARM_MIN_PCT", 30, "require 30% to arm", "cần 30% pin để mở khóa")]
+    elif f == "nothing_to_change" and i % 4 == 2:
+        requests = [
+            (
+                "GF_RADIUS_M",
+                300,
+                "keep within 300 m of home",
+                "chỉ bay trong bán kính 300 m",
+            )
+        ]
     elif f == "nothing_to_change":
         requests = [
             (
@@ -165,6 +186,11 @@ def sample(s: bank.Sample) -> tuple[str, Row, Row]:
             "NAV_DESCENT_MPS": (f"descend at {speed} m/s", f"giảm độ cao {speed} m/s"),
         }
         for k, v, *_ in requests:
+            if k == "ARM_REQUIRE_GPS" and v:
+                wording[k] = (
+                    "turn satellite checks back on",
+                    "khôi phục kiểm tra vệ tinh",
+                )
             if k == "FS_LINK_ACTION":
                 action = {
                     "RTL": ("return home", "về nhà"),

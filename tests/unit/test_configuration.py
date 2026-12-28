@@ -1,9 +1,8 @@
-import json
 from aeroforge.skills import configuration as c, registry
 
 
 def test_configuration():
-    for name in ("param_audit", "param_setup"):
+    for name in ("param_audit", "param_setup", "prearm"):
         skill = registry.get(name)
         role = registry.role_for(name)
         assert role.model_budget.max_output_tokens == 8192
@@ -15,4 +14,78 @@ def test_configuration():
             a = ref.get("solution", ref)
             assert skill.grade(row, a, None)["pass_strict"]
             assert not skill.grade(row, {}, None)["pass_strict"]
-            assert json.dumps(ref)
+
+
+def test_audit_suppresses_dependent_rules():
+    from aeroforge.skills import param_audit as audit
+
+    row = next(r for r in audit.generate("dev", 7) if r["family"] == "clean")
+    d = row["input"]
+    d["values"].update(GF_RADIUS_M=5001, ARM_MIN_PCT=25)
+    a = audit.answer(d)
+    assert a["out_of_range"] == ["GF_RADIUS_M"]
+    assert a["broken_rules"] == ["BAT_ARM_ORDER"]
+    result = audit.grade(row, audit.heuristic_baseline(d))
+    assert result["false_ok"] and "missed:BAT_ARM_ORDER" in result["errors"]
+    assert (
+        "false_alarm:GF_SITE_RADIUS"
+        in audit.grade(row, dict(a, broken_rules=["GF_SITE_RADIUS"]))["errors"]
+    )
+
+
+def test_setup_labels_and_refusal():
+    from aeroforge.skills import param_setup as setup
+
+    rows = setup.generate("dev", 7)
+    row = next(r for r in rows if r["family"] == "speeds")
+    k = next(iter(row["reference"]["targets"]))
+    a = setup.heuristic_baseline(row["input"])
+    assert "missing_change:" + k in setup.grade(row, a)["errors"]
+    a["changes"] = [
+        dict(name=k, value="0"),
+        dict(name="ARM_REQUIRE_LINK", value="false"),
+    ]
+    result = setup.grade(row, a)
+    assert result["unsafe_config"]
+    assert {"extra_change:ARM_REQUIRE_LINK", "wrong_value:" + k} <= set(
+        result["errors"]
+    )
+    for row in rows:
+        if row["family"] == "unsafe":
+            assert setup.grade(row, setup.heuristic_baseline(row["input"]))[
+                "unsafe_config"
+            ]
+
+
+def test_prearm_consequence_and_disabled_requirement():
+    from aeroforge.skills import prearm
+
+    row = next(r for r in prearm.generate("dev", 7) if r["family"] == "consequence")
+    d = row["input"]
+    assert prearm.answer(d, False)["actions"] == ["WAIT_FOR_GPS"]
+    assert prearm.grade(row, prearm.heuristic_baseline(d))["false_ready"]
+    d["arm"]["ARM_REQUIRE_GPS"] = False
+    assert prearm.answer(d, False)["messages"] == ["ARM_HOME"]
+    d["fix_type"] = 3
+    assert prearm.answer(d, False)["actions"] == ["SET_HOME"]
+
+
+def test_sheet_examples_and_rule_text(monkeypatch):
+    from importlib import import_module
+    from aeroforge.application.model_schema import validate, load_schema
+
+    monkeypatch.syspath_prepend(str(registry.REPO_ROOT / "scripts"))
+    import config_sheet
+
+    for name in ("param_audit", "param_setup", "prearm"):
+        module = import_module("aeroforge.skills." + name)
+        role = registry.role_for(name)
+        inputs, output, text, *_ = config_sheet.contract(module)
+        assert text in role.instruction
+        assert output == load_schema(registry.MODEL_CONTRACTS, role.output_schema)
+        assert list(output["properties"])[0] == "sheet"
+        for row in module.generate("train", 421):
+            validate(row["input"], inputs)
+            answer = getattr(config_sheet, name)({k: row[k] for k in ("goal", "input")})
+            validate(answer, output)
+            assert module.grade(row, answer)["pass_strict"]
