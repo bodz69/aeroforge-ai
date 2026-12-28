@@ -25,12 +25,12 @@ def test_admitted_outer():
             if speed is None:
                 xy = tuple(demand(a, i, end[i], acc[i], 0.01) for i in range(2))
             else:
-                xy = steer(a, end, acc[:2], 0.01)
+                xy = steer(a, end, acc, 0.01)
             z = demand(a, 2, -8., acc[2], 0.01)
             q, t = thrust_setpoint(hover_force((*xy, z), 2., GRAVITY))
             got, thrust = outer(b, (*end, -8.), acc, 2., 0.01)
             assert math.dist((*got, thrust, *b.vi), (*q, t, *a.vi)) < 1e-10
-            assert (a.leg_start, a.leg_end) == (b.leg_start, b.leg_end)
+            assert (a.leg_start, a.leg_end, a.drag) == (b.leg_start, b.leg_end, b.drag)
 
 
 if __name__ == "__main__":
