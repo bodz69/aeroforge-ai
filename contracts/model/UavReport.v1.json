@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "required": [
+    "analysis",
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "analysis": {
+      "type": "string",
+      "minLength": 1
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

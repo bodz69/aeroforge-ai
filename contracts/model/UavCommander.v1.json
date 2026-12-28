@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "required": [
+    "analysis",
+    "target",
+    "takeoff_alt_m",
+    "cruise_speed_mps",
+    "reason",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "analysis": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "north_m",
+        "east_m"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "north_m": {
+          "type": "number"
+        },
+        "east_m": {
+          "type": "number"
+        }
+      }
+    },
+    "takeoff_alt_m": {
+      "type": "number"
+    },
+    "cruise_speed_mps": {
+      "type": "number"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "SHAPE",
+        "VISIT",
+        "REFUSE"
+      ]
+    }
+  }
+}

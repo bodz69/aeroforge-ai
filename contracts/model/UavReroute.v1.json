@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "required": [
+    "analysis",
+    "waypoints",
+    "command"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "analysis": {
+      "type": "string",
+      "minLength": 1
+    },
+    "waypoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "north_m",
+          "east_m"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "north_m": {
+            "type": "number"
+          },
+          "east_m": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "command": {
+      "type": "string",
+      "enum": [
+        "REROUTE",
+        "RTL",
+        "LAND"
+      ]
+    }
+  }
+}
