@@ -1,14 +1,9 @@
-import json
-import socket
 import sqlite3
 from contextlib import closing
-from http.client import HTTPResponse
-from io import BytesIO
-from unittest.mock import Mock
 
 import pytest
 
-from aeroforge.api.server import ApiConfig, ApiHandler, ApiServer
+from aeroforge.api.server import ApiConfig
 from aeroforge.application.aero_requests import MAX_QUEUED
 from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.tasks import TaskService
@@ -16,6 +11,7 @@ from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
 from aeroforge.infrastructure.db import connect
 from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
 from aeroforge.learning.requests import serve_next_request
+from tests.api.test_http import request as http
 
 ROOT = "/api/aero/core/params"
 
@@ -26,24 +22,27 @@ def config(tmp_path):
 
 
 def request(config, path="", body=None, *, auth=False):
-    server = ApiServer.__new__(ApiServer)
-    server.config = config
-    connection = Mock(spec=socket.socket)
     method = "GET" if body is None else "POST"
-    data = json.dumps(body).encode() if body is not None else b""
     url = path if path.startswith("/api/") else ROOT + path
-    headers = f"{method} {url} HTTP/1.0\r\nContent-Type: application/json\r\nContent-Length: {len(data)}\r\n"
-    if auth:
-        headers += "Authorization: Bearer private\r\n"
-    connection.makefile.return_value = BytesIO((headers + "\r\n").encode() + data)
-    outgoing = BytesIO()
-    connection.sendall.side_effect = outgoing.write
-    ApiHandler(connection, ("127.0.0.1", 0), server)
-    outgoing.seek(0)
-    connection.makefile.return_value = outgoing
-    with HTTPResponse(connection) as response:
-        response.begin()
-        return response.status, json.load(response)
+    status, _, result = http(config, method, url, token="private" if auth else None, body=body)
+    return status, result
+
+
+def test_settings_page(config):
+    status, headers, page = http(config, "GET", "/aero/", token=None)
+    assert status == 200 and headers["Content-Security-Policy"] == "default-src 'self'"
+    html = page.decode()
+    assert html.index('id="tab-ky-nang"') < html.index('id="tab-cau-hinh"') < html.index('id="tab-master"')
+    for text in ("Cấu hình máy bay", "Không kết nối máy bay thật", "Kiểm tra", "Bay thử trong mô phỏng",
+                 "Lưu bộ này", "Về mặc định", "Tìm gió, pin, mất sóng"):
+        assert text in html
+    for asset in ("aero.js", "core-settings.js", "core-settings.css"):
+        assert asset in html
+        status, _, data = http(config, "GET", "/aero/" + asset, token=None)
+        assert status == 200
+        if asset == "core-settings.js":
+            assert ROOT.encode() in data and b"innerHTML" not in data
+            assert b'role: "switch"' in data and b'type: "range"' in data
 
 
 def test_catalog_check_and_limits(config):

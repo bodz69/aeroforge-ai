@@ -5,7 +5,7 @@
   const POLL_MS = 3000;
   const TOKEN_KEY = "aero_api_token";
   const MAX_TEXT_LEN = 1000;
-  const ROUTES = ["tong-quan", "linh-vuc", "giao-nhiem-vu", "ky-nang", "master", "nghien-cuu"];
+  const ROUTES = ["tong-quan", "linh-vuc", "giao-nhiem-vu", "ky-nang", "cau-hinh", "master", "nghien-cuu"];
   const isMock = new URLSearchParams(window.location.search).get("mock") === "1";
   const SNAPSHOT_URL = isMock ? "mock/snapshot.json" : "/api/aero/snapshot";
   const SKILLS_URL = isMock ? "mock/skills.json" : "/api/aero/skills";
@@ -345,6 +345,7 @@
     if (!name) return "—";
     if (name === "auto") return "Tự chọn (AI định tuyến)";
     if (name === "open") return "Câu hỏi mở";
+    if (name === "core_trial") return "Bay thử cấu hình";
     const fromCat = findSkillMeta(name);
     if (fromCat?.title_vi) return fromCat.title_vi;
     const fromSnap = state.data?.skills?.find((s) => s?.name === name);
@@ -409,7 +410,7 @@
 
   function syncTokenInputs(val, sourceId) {
     writeToken(val);
-    for (const id of ["api-token", "proposal-api-token"]) {
+    for (const id of ["api-token", "proposal-api-token", "cfg-token"]) {
       if (id === sourceId) continue;
       const el = $(id);
       if (el && el.value !== val) el.value = val;
@@ -627,6 +628,7 @@
       $(`tab-${target}`)?.scrollIntoView({ block: "nearest", inline: "center" });
     }
     if (target === "master") loadMaster();
+    if (target === "cau-hinh") window.openCoreSettings({ $, h, svgEl, isMock });
     if (target === "giao-nhiem-vu") {
       updateTaskMapPreview();
     }
@@ -3444,7 +3446,7 @@
     });
 
     const savedTok = readToken();
-    for (const id of ["api-token", "proposal-api-token"]) {
+    for (const id of ["api-token", "proposal-api-token", "cfg-token"]) {
       const el = $(id);
       if (el) {
         el.value = savedTok;

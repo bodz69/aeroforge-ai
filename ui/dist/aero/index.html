@@ -7,6 +7,8 @@
   <title>AI UAV AERO · AeroForge Mission Control</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="aero.css">
+  <link rel="stylesheet" href="core-settings.css">
+  <script src="core-settings.js" defer></script>
   <script src="aero.js" defer></script>
 </head>
 <body>
@@ -81,6 +83,9 @@
       <a href="#ky-nang" id="tab-ky-nang" class="nav-tab" data-route="ky-nang" role="tab" aria-selected="false" aria-controls="view-ky-nang">
         <span>Kỹ năng</span>
         <span id="nav-skill-badge" class="nav-badge nav-badge-muted mono">6</span>
+      </a>
+      <a href="#cau-hinh" id="tab-cau-hinh" class="nav-tab" data-route="cau-hinh" role="tab" aria-selected="false" aria-controls="view-cau-hinh">
+        <span>Cấu hình máy bay</span>
       </a>
       <a href="#master" id="tab-master" class="nav-tab" data-route="master" role="tab" aria-selected="false" aria-controls="view-master">
         <span>Bảng điểm Master</span>
@@ -485,6 +490,77 @@
       </section>
 
       <div id="skills-cards-host" class="skills-cards-grid"></div>
+    </div>
+
+    <div id="view-cau-hinh" class="tab-panel is-hidden" role="tabpanel" aria-labelledby="tab-cau-hinh">
+      <section class="card cfg-head">
+        <div class="cfg-identity">
+          <svg viewBox="0 0 76 76" width="68" height="68" fill="none" stroke="currentColor" aria-hidden="true">
+            <g stroke-width="5" stroke-linecap="round"><path d="M17 17 59 59M17 59 59 17"/></g>
+            <g stroke-width="1.6"><circle cx="17" cy="17" r="14"/><circle cx="59" cy="17" r="14"/>
+              <circle cx="17" cy="59" r="14"/><circle cx="59" cy="59" r="14"/></g>
+            <path d="M38 23 48 32V47L38 53 28 47V32Z" fill="var(--bg-base)" stroke-width="2"/>
+            <path d="m33 39 5-7 5 7-5-2z" fill="currentColor"/>
+          </svg>
+          <div>
+            <div class="cfg-line"><h2>Cấu hình máy bay</h2><span class="cfg-tag">Chỉ mô phỏng</span></div>
+            <p>Không kết nối máy bay thật. Các nhiệm vụ vẫn dùng cấu hình mặc định.</p>
+            <small id="cfg-release"></small>
+          </div>
+        </div>
+        <label>Máy bay mô phỏng<select id="cfg-vehicle"></select></label>
+      </section>
+      <div id="cfg-loading" role="status">Đang tải thông số…</div>
+      <div id="cfg-body" hidden>
+        <section class="card cfg-tools" aria-label="Thao tác với bộ thông số">
+          <div class="cfg-line">
+            <button id="cfg-check">Kiểm tra</button>
+            <button id="cfg-try" class="cfg-primary">Bay thử trong mô phỏng</button>
+            <button id="cfg-save">Lưu bộ này</button>
+            <button id="cfg-reset">Về mặc định</button>
+            <button class="cfg-files" id="cfg-import">Nhập tệp</button>
+            <input id="cfg-file" type="file" accept=".json,application/json" hidden>
+            <button id="cfg-export">Xuất tệp</button>
+          </div>
+          <div class="cfg-line cfg-options">
+            <label><input id="cfg-loss" type="checkbox"> <span id="cfg-loss-label"></span></label>
+            <details id="cfg-access">
+              <summary>Mã truy cập và bộ đã lưu</summary>
+              <div class="cfg-line">
+                <label>Mã truy cập để bay thử và lưu
+                  <input type="password" id="cfg-token" autocomplete="off" placeholder="Chỉ lưu trong phiên này">
+                </label>
+                <label>Tên bộ thông số<input id="cfg-name" maxlength="80" placeholder="Ví dụ: Bay trong gió"></label>
+                <button id="cfg-history">Xem bộ đã lưu</button>
+              </div>
+              <div id="cfg-saved"></div>
+            </details>
+          </div>
+          <div id="cfg-status" role="status"></div>
+          <div id="cfg-problems" role="alert"></div>
+        </section>
+        <div id="cfg-result"></div>
+        <div class="cfg-layout">
+          <aside class="card cfg-side">
+            <input id="cfg-search" type="search" aria-label="Tìm thông số" placeholder="Tìm gió, pin, mất sóng…">
+            <nav id="cfg-groups" aria-label="Nhóm thông số"></nav>
+            <select id="cfg-mobile" aria-label="Nhóm thông số"></select>
+          </aside>
+          <section class="card cfg-editor" aria-labelledby="cfg-title">
+            <div class="cfg-line">
+              <h3 id="cfg-title"></h3>
+              <button id="cfg-count" aria-expanded="false" aria-controls="cfg-changes"></button>
+            </div>
+            <div id="cfg-changes" hidden></div>
+            <div id="cfg-rows"></div>
+          </section>
+        </div>
+        <details class="card cfg-help"><summary>Giải thích ký hiệu và cách bay thử</summary>
+          <p>Hệ số tỉ lệ (P) sửa sai lệch hiện tại. Hệ số tích phân (I) sửa sai lệch tích lũy. Hệ số vi phân (D) phản ứng với tốc độ thay đổi sai lệch.</p>
+          <p>GPS là hệ thống định vị vệ tinh. IMU là bộ đo quán tính. Đơn vị gồm mét (m), giây (s), kilôgam (kg), radian (rad) và oát giờ (Wh). Tệp nhập và xuất dùng định dạng dữ liệu JSON.</p>
+          <p>Hai chuyến dùng cùng gió và cùng chuỗi nhiễu. Máy bay lên cao 4 mét, bay theo hình vuông cạnh 12 mét rồi về nhà. Có thể thử mất sóng để xem phản ứng bảo vệ.</p>
+        </details>
+      </div>
     </div>
 
     <div id="view-master" class="tab-panel is-hidden" role="tabpanel" aria-labelledby="tab-master" tabindex="0">
