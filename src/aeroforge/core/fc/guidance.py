@@ -7,7 +7,7 @@ def guidance(g: Gate, now: float, position: tuple[float, float, float],
         return g.anchor
     if g.action == "HOLD" and g.flight.mode == "HOLD":
         elapsed = now - g.started
-        if elapsed < 6.0:
+        if elapsed < g.params.get("FS_HOLD_S", 6.0):
             return g.anchor
         g.flight.mode = "LAND"
     target, edges = g.flight.step(position, velocity, dt)
