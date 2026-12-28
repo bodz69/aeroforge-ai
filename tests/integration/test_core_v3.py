@@ -93,3 +93,46 @@ def test_k3_on_admitted_mission(tmp_path, kind):
             canonical_contract_json(data | {field: data[field] | value})
         )
         assert verify(out, contract).verdict != "PASS"
+
+
+def test_zone_hover_and_resealed_mailbox(tmp_path):
+    from aeroforge.core_runner_v3.recording import publish
+
+    points = [dict(north_m=n, east_m=e) for n, e in [(100, 0), (100, 100), (0, 100)]]
+    data = proposal(
+        "smoke",
+        dict(takeoff_alt_m=6, cruise_speed_mps=5, home_tolerance_m=2, waypoints=points),
+        incident=dict(kind="NEW_ZONE", seed=1),
+    )
+    path = tmp_path / "evidence"
+
+    def answer():
+        if (path / "request-1.json").exists() and not (path / "reply-1.json").exists():
+            request = json.loads((path / "request-1.json").read_bytes())
+            assert "incident" not in request
+            publish(
+                path / "reply-1.json",
+                dict(command="REROUTE", waypoints=points[-1:], latency_s=5),
+            )
+
+    out, contract = run(tmp_path, data, answer)
+    tamper(
+        out,
+        contract,
+        "incident.json",
+        lambda b: canonical_contract_json(
+            dict(json.loads(b), zone=dict(north_m=99, east_m=100, radius_m=12))
+        ),
+    )
+    tamper(
+        out,
+        contract,
+        "reply-1.json",
+        lambda b: canonical_contract_json(dict(json.loads(b), latency_s=4)),
+    )
+    tamper(
+        out,
+        contract,
+        "reply-1.json",
+        lambda b: canonical_contract_json(dict(command="RTL", latency_s=5)),
+    )

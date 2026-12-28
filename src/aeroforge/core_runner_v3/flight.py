@@ -5,6 +5,8 @@ import time
 from collections.abc import Callable
 
 from aeroforge.application.core_admission import VEHICLES, Admitted, Row
+from aeroforge.application.ground import decision, remaining_clear
+from aeroforge.core_runner_v3.mailbox import exchange, delay_ticks
 from aeroforge.core import vehicle
 from aeroforge.core.fc.controller import Controller
 from aeroforge.core.fc.edges import edges
@@ -81,6 +83,19 @@ def fly(
             pack.current,
         )
 
+    def position() -> Row:
+        r = reported()
+        return dict(
+            north_m=r["north"],
+            east_m=r["east"],
+            alt_m=r["rel_alt"],
+            speed_mps=math.hypot(r["vx"], r["vy"]),
+            battery_pct=r["battery"],
+        )
+
+    dispatch = -1
+    request: Row = {}
+    reply: Row = {}
     deadline = time.monotonic() + exp.max_duration_s
     log.event("run", "start")
     log.horizontal.append(tick(sim.truth, [0.0]))
@@ -119,6 +134,25 @@ def fly(
             sim.pack.capacity *= 0.2
             health.remaining *= 0.2
             log.incident.update(previous_pct=before, pct=health.pct)
+        if fired and incident.kind == "NEW_ZONE":
+            zones = [*exp.data["zones"], incident.record["zone"]]
+            send("COMMAND", dict(command="SET_ZONES", zones=zones))
+            request = dict(
+                sim_s=s.t,
+                **position(),
+                cruise_speed_mps=m.cruise_speed_mps,
+                waypoints=exp.data["inputs"]["waypoints"][flight.index :],
+                zones=zones,
+            )
+            if not remaining_clear(request):
+                send("COMMAND", dict(command="HOLD"))
+                reply, wait = exchange(log.out, request, cancelled)
+                log.host_wait = wait
+                deadline += wait
+                log.extra.extend(["request-1.json", "reply-1.json"])
+                dispatch = sim.tick + delay_ticks(reply)
+        if sim.tick == dispatch:
+            send("COMMAND", decision(request | position(), reply, spec))
         if sim.tick < ready_tick:
             continue
         if sim.tick == ready_tick:
@@ -154,6 +188,7 @@ def fly(
         new = phase(flight.mode, flight.index, flight.points, flight.home)[1]
         if (
             fired
+            or sim.tick == dispatch
             or label != new
             or messages
             or sim.tick % 20 == 0

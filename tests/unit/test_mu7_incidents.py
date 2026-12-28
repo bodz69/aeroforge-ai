@@ -42,3 +42,50 @@ def test_trigger_fraction_on_2000_admitted_routes():
         assert fault.trigger(2.0, at(1e-7), i)
         assert not fault.trigger(3.0, b, i)
         n += 1
+
+
+def test_airspace_2000_admitted_routes():
+    from aeroforge.verification.uav_verifier_v3 import path_home, planned_zone
+
+    rng = Random(411)
+    base = proposal("property", {})
+    n = 0
+    while n < 2000:
+        mission = dict(
+            takeoff_alt_m=rng.uniform(2, 25),
+            cruise_speed_mps=rng.uniform(4, 10),
+            home_tolerance_m=1,
+            waypoints=[
+                dict(north_m=rng.uniform(-170, 170), east_m=rng.uniform(-170, 170))
+                for _ in range(rng.randint(2, 4))
+            ],
+        )
+        choice = dict(kind="NEW_ZONE", seed=n)
+        zones = [
+            dict(
+                north_m=rng.uniform(-160, 160),
+                east_m=rng.uniform(-160, 160),
+                radius_m=rng.uniform(3, 15),
+            )
+        ]
+        data = dict(base, inputs=mission, incident=choice, zones=zones)
+        try:
+            admit(data)
+            f = Incident(mission, choice, zones)
+        except (AdmissionRejected, ValueError):
+            continue
+        assert 0.25 <= f.fraction <= 0.60
+        assert planned_zone(data, f.route) == (f.seed, f.zone)
+        d = f.fraction * f.lengths[-1]
+        i = next(i for i, x in enumerate(f.lengths[1:]) if x > d)
+        here = f.interpolate(
+            i, (d + 1e-6 - f.lengths[i]) / (f.lengths[i + 1] - f.lengths[i])
+        )
+        assert f.trigger(1.0, here, i)
+        z = f.record["zone"]
+        centre = z["north_m"], z["east_m"]
+        assert (centre in f.route) == bool(n % 2)
+        assert math.hypot(*centre) >= 25 and z["radius_m"] == 12
+        assert math.dist(here, centre) >= 45 + 3 * mission["cruise_speed_mps"]
+        assert path_home(here, f.route[1:-1], i, zones + [z])
+        n += 1

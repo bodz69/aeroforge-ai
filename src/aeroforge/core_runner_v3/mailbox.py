@@ -39,7 +39,7 @@ def exchange(
 
 
 def delay_ticks(reply: Row) -> int:
-    latency = reply.get("latency_s")
+    latency = reply.get("latency_s", -1)
     if type(latency) not in (float, int) or not 0 <= latency <= 180:
         return 72000
-    return math.ceil(latency * 400)
+    return math.ceil(float(latency) * 400)

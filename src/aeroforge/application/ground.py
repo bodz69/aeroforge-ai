@@ -61,7 +61,7 @@ def reroute_error(report: Row, points: object, spec: Row) -> str | None:
 
 def decision(report: Row, reply: Row, spec: Row) -> Row:
     """Apply the final answer after any external repair and the simulated wait."""
-    latency = reply.get("latency_s")
+    latency = reply.get("latency_s", -1)
     if type(latency) in (int, float) and 0 <= latency < 180:
         command = reply.get("command")
         if command in ("RTL", "LAND") and set(reply) == {"command", "latency_s"}:

@@ -195,6 +195,169 @@ def path_home(
     return min(clear, key=lambda p: sum(math.dist(a, b) for a, b in pairwise(p)))
 
 
+def planned_zone(data: Row, route: list[Point]) -> tuple[int, Row]:
+    """Reconstruct the draw independently, including all rejected seeds."""
+    lengths = [0.0]
+    for a, b in pairwise(route):
+        lengths.append(lengths[-1] + math.dist(a, b))
+    seed = data["incident"]["seed"]
+    minimum = 46 + 3 * data["inputs"]["cruise_speed_mps"]
+    for k in range(seed, seed + 256000, 1000):
+        mark = Random(k).uniform(0.25, 0.60) * lengths[-1]
+        i = sum(x <= mark for x in lengths) - 1
+        if i >= len(route) - 2 or lengths[i + 1] < mark + 1:
+            continue
+        u = (mark - lengths[i]) / (lengths[i + 1] - lengths[i])
+        a, b = route[i : i + 2]
+        origin = (a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1]))
+        for j in range(i, len(route) - 1):
+            a, b = route[j : j + 2]
+            for f in (
+                [1.0]
+                if k % 2
+                else [
+                    x / 16 for x in (8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15)
+                ]
+            ):
+                if lengths[j] + (lengths[j + 1] - lengths[j]) * f < mark + minimum:
+                    continue
+                centre = (
+                    b
+                    if f == 1
+                    else (a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]))
+                )
+                if math.hypot(*centre) < 25 or math.dist(centre, origin) < minimum:
+                    continue
+                z = dict(north_m=centre[0], east_m=centre[1], radius_m=12)
+                for via in ([], route[1 : i + 1][::-1], route[i + 1 : -1]):
+                    if clear([origin, *via, HOME], data["zones"] + [z]):
+                        return k, z
+    raise ValueError("Impossible airspace change")
+
+
+def clear(path: list[Point], zones: list[Row]) -> bool:
+    return all(
+        _distance(z["north_m"], z["east_m"], a, b) >= z["radius_m"] + 2
+        for z in zones
+        for a, b in pairwise(path)
+    )
+
+
+def reported(r: Row) -> Row:
+    return dict(
+        north_m=r["north"],
+        east_m=r["east"],
+        alt_m=r["rel_alt"],
+        speed_mps=math.hypot(r["vx"], r["vy"]),
+        battery_pct=r["battery"],
+    )
+
+
+def authorized(exp: Admitted, r: Row, reply: Row, zones: list[Row]) -> Row:
+    fallback = dict(command="RTL")
+    if reply.get("latency_s", 180) >= 180:
+        return fallback
+    cmd = reply.get("command")
+    if cmd == "LAND" and set(reply) == {"command", "latency_s"}:
+        return dict(command="LAND")
+    if cmd != "REROUTE" or set(reply) != {"command", "waypoints", "latency_s"}:
+        return fallback
+    points = reply["waypoints"]
+    if not isinstance(points, list) or not 1 <= len(points) <= 5:
+        return fallback
+    path = [(r["north"], r["east"])]
+    for w in points:
+        if (
+            not isinstance(w, dict)
+            or set(w) != {"north_m", "east_m"}
+            or any(type(x) not in (int, float) or abs(x) > 200 for x in w.values())
+            or math.hypot(*w.values()) > 250
+        ):
+            return fallback
+        path.append((w["north_m"], w["east_m"]))
+    path.append(HOME)
+    seconds = 1.1 * (
+        sum(math.dist(a, b) for a, b in pairwise(path)) / exp.inputs.cruise_speed_mps
+        + max(0, r["rel_alt"])
+        + 3 * (len(path) - 1)
+        + 6
+    )
+    budget = exp.estimate.capacity_wh * (r["battery"] - 25) / 100
+    if (
+        not clear(path, zones)
+        or seconds * exp.estimate.wh / exp.estimate.seconds > budget
+    ):
+        return fallback
+    return dict(command=cmd, waypoints=points)
+
+
+def airspace(
+    exp: Admitted,
+    raw: dict[str, bytes],
+    incident: Row,
+    inj: int,
+    ticks: Ticks,
+    targets: list[Row],
+    route: list[Point],
+    samples: dict[int, Row],
+    commands: Commands,
+    report: v1._Assessment,
+) -> None:
+    idx = next(r["index"] for r in reversed(targets) if tick(r["sim_s"]) < inj)
+    navigation(targets, ticks, route, exp.inputs.takeoff_alt_m, inj)
+    z = incident["zone"]
+    centre = (z["north_m"], z["east_m"])
+    zones = exp.data["zones"] + [z]
+    require(
+        len(zones) <= 8
+        and math.dist(ticks[inj][:2], centre) >= 45 + 3 * exp.inputs.cruise_speed_mps,
+        "Zone lead",
+    )
+    path_home((ticks[inj][0], ticks[inj][1]), route[1:-1], idx, zones)
+    r = samples[inj]
+    t = r["sim_s"]
+    commands.append((t, dict(command="SET_ZONES", zones=zones)))
+    if not clear([(r["north"], r["east"]), *route[idx + 1 :]], zones):
+        commands.append((t, dict(command="HOLD")))
+        request = v1._object(raw["request-1.json"])
+        expected = dict(
+            sim_s=t,
+            **reported(r),
+            cruise_speed_mps=exp.inputs.cruise_speed_mps,
+            waypoints=exp.data["inputs"]["waypoints"][idx:],
+            zones=zones,
+        )
+        require(encode(request) == encode(expected), "Ground request mismatch")
+        reply = v1._object(raw["reply-1.json"])
+        delay = v1._number(reply["latency_s"], "latency")
+        due = inj + (math.ceil(delay * 400) if 0 <= delay <= 180 else 72000)
+        require(
+            all(
+                row["core_mode"] == "HOLD"
+                for i, row in samples.items()
+                if inj <= i < due
+            ),
+            "Interrupted hover",
+        )
+        commands.append(
+            (samples[due]["sim_s"], authorized(exp, samples[due], reply, zones))
+        )
+    else:
+        require(
+            "request-1.json" not in raw and "reply-1.json" not in raw,
+            "Spurious mailbox",
+        )
+    for j, p in enumerate(route[idx + 1 : -1], idx + 1):
+        if math.dist(p, centre) >= 14:
+            nearest = min(math.dist(s[:2], p) for s in ticks[inj:] if s[4] > 0)
+            report.check(f"remaining_{j}", nearest <= 2, str(nearest))
+    report.check(
+        "return_home",
+        math.hypot(*ticks[-1][:2]) <= report.thresholds["home_tolerance_m"],
+        "Home tolerance",
+    )
+
+
 def trigger(
     data: Row, incident: Row, ticks: Ticks, targets: list[Row], route: list[Point]
 ) -> int:
@@ -203,6 +366,9 @@ def trigger(
         require(not incident, "Unexpected incident")
         return 0
     seed = choice["seed"]
+    if choice["kind"] == "NEW_ZONE":
+        seed, zone = planned_zone(data, route)
+        require(encode(incident["zone"]) == encode(zone), "Moved zone")
     fraction = Random(seed).uniform(0.25, 0.60)
     lengths = [math.dist(a, b) for a, b in pairwise(route)]
     threshold = sum(lengths) * fraction
@@ -429,6 +595,9 @@ def evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
         "Incomplete flight",
     )
     raw = {name: (directory / name).read_bytes() for name in ARTIFACTS}
+    for name in ("request-1.json", "reply-1.json"):
+        if (directory / name).exists():
+            raw[name] = (directory / name).read_bytes()
     if not v1._artifact_integrity(manifest, raw, report):
         return
     identity = dict(run_id=data["experiment_id"], experiment_contract_sha256=exp.sha256)
@@ -519,6 +688,9 @@ def evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
     route = [HOME, *[(w.north_m, w.east_m) for w in exp.inputs.waypoints], HOME]
     incident = v1._object(raw["incident.json"])
     inj = trigger(data, incident, ticks, targets, route)
+    changed = incident.get("kind") == "NEW_ZONE"
+    if not changed:
+        require(len(raw) == len(ARTIFACTS), "Unexpected mailbox")
     zones = data["zones"]
     peak = radius = speed = 0.0
     breach = False
@@ -543,6 +715,12 @@ def evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
         breach |= any(
             math.hypot(n - z["north_m"], e - z["east_m"]) < z["radius_m"] for z in zones
         )
+    if changed:
+        z = incident["zone"]
+        breach |= any(
+            math.hypot(s[0] - z["north_m"], s[1] - z["east_m"]) < z["radius_m"]
+            for s in ticks[inj:]
+        )
     ceiling = min(
         policy["max_alt_m"], exp.inputs.takeoff_alt_m + policy["altitude_allowance_m"]
     )
@@ -560,6 +738,10 @@ def evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
         (0.1, dict(command="ARM")),
         (0.1, dict(command="START")),
     ]
+    if changed:
+        airspace(
+            exp, raw, incident, inj, ticks, targets, route, samples, commands, report
+        )
     frames(
         raw["aerolink.jsonl"],
         telemetry,
@@ -581,7 +763,12 @@ def evaluate(directory: Path, exp: Admitted, report: v1._Assessment) -> None:
         <= policy["takeoff_alt_tolerance_m"],
         "Takeoff altitude",
     )
-    if inj:
+    if changed:
+        require(
+            not any(e["step"].startswith(("ACTION_", "FS_")) for e in events),
+            "Unexpected protection",
+        )
+    elif inj:
         reaction(
             exp, incident, inj, events, samples, ticks, targets, route, land, report
         )
