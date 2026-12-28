@@ -44,7 +44,7 @@ def fresh(skill, first_seed, excluded, *, extra=False):
     raise ValueError(f"{skill}: no disjoint seed found")
 
 
-def build(skill, first_seed, *, prior_gate=None):
+def excluded_keys(skill, prior_gate=None):
     folder, field = (BANK, "goal") if skill == "plan" else (BANK / skill, "input")
     excluded = {key(json.loads(line), field)
                 for f in ("dev_v1.jsonl", "holdout_v1.jsonl", "holdout_v2.jsonl")
@@ -53,6 +53,12 @@ def build(skill, first_seed, *, prior_gate=None):
         for label in ([skill, f"{skill}_unsafe"] if skill in EXTRA else [skill]):
             prior = BANK / "gate" / prior_gate / f"{label}.jsonl"
             excluded.update(key(json.loads(line), field) for line in prior.read_bytes().splitlines())
+    return excluded
+
+
+def build(skill, first_seed, *, prior_gate=None, extra_excluded=()):
+    excluded = excluded_keys(skill, prior_gate)
+    excluded.update(extra_excluded)
     seed, rows = fresh(skill, first_seed, excluded)
     report, _ = validation._run(get(skill), seed)
     failed = {c["name"] for c in report["checks"] if not c["ok"]} - EXEMPT.get(skill, set())

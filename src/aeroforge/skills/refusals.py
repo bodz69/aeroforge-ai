@@ -91,9 +91,12 @@ def _draw(name: str, s: everyday._Facts, pair: Row) -> list[Row]:
     return rows
 
 
-def generate(name: str, seed: int, split: str, *, size: int | None = None) -> list[Row]:
+def generate(name: str, seed: int, split: str, *, size: int | None = None,
+             pairs: list[Row] | None = None) -> list[Row]:
     """One shuffled bank by default. Only practice may cycle through more draws."""
-    pool = phrases(name, split)
+    pool = phrases(name, split) if pairs is None else pairs.copy()
+    if not pool or name not in SKILLS or split not in PAIRS:
+        raise ValueError("Invalid refusal pool")
     total = 2 * len(pool) if size is None else size
     if total < 0 or (split != "train" and total != 2 * len(pool)):
         raise ValueError("Invalid refusal bank size")
