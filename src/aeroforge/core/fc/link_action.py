@@ -1,5 +1,6 @@
 from aeroforge.core.fc.gate import Gate
 from aeroforge.core.fc.link_permit import permit
+from aeroforge.core.fc.go_home import go_home
 
 
 def action(g: Gate, command: str, now: float, position: tuple[float, float, float]) -> str:
@@ -8,11 +9,15 @@ def action(g: Gate, command: str, now: float, position: tuple[float, float, floa
         g.anchor = position
         g.started = now
         g.flight.timer = 0.0
-        g.flight.mode = command
         if command == "HOLD":
             g.hold = True
         else:
             g.hold = False
+        if command == "LAND":
+            g.action = "LAND"
+        elif command == "RTL":
+            command = go_home(g, position)
+        g.flight.mode = command
         if command == "LAND":
             g.action = "LAND"
     return result
