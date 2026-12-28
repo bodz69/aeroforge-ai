@@ -247,7 +247,7 @@ def test_report_rules_and_review_tolerance():
     assert not diagnosis(dict(label="AIRSPACE_CHANGE", time_s=13.01), event)
 
 
-def test_cli_resume_score(rows, simulated, tmp_path):
+def test_cli_resume_score(rows, simulated, tmp_path, monkeypatch, capsys):
     row = pick(rows, "clear")
     bank, out = tmp_path / "bank", tmp_path / "run"
     bank.write_text(json.dumps(row) + "\n")
@@ -256,7 +256,17 @@ def test_cli_resume_score(rows, simulated, tmp_path):
     fake.requests.clear()
     run_bank(bank, out, gateway=fake.gateway, executor=Executor())
     assert not fake.requests
-    assert score(out) == dict(missions=1, whole_system=1, ai_alone=1, flights=1, violations=0, review=1, review_first=1)
+    record = json.loads((out / "000/record.json").read_bytes())
+    assert record["admission"]["inputs"] == json.loads((out / "000/contract.json").read_bytes())["inputs"]
+    assert record["site"] == row["site"] and record["text"] == row["text"]
+    for stage in record["stages"].values():
+        assert stage["first"]["answer"] == stage["final"] == stage["accepted"]
+    assert score(out) == dict(missions=1, whole_system=1, ai_alone=1, flights=1, violations=0,
+                              review=1, review_first=1, refusals=0, correct_refusals=0, seconds=record["model_s"])
+    from scripts.commander import main
+    monkeypatch.setattr("sys.argv", ["commander.py", "score", str(out), "--json"])
+    main()
+    assert json.loads(capsys.readouterr().out) == score(out)
     bank.write_text(json.dumps(dict(row, split="holdout")))
     with pytest.raises(ValueError, match="complete bank"):
         run_bank(bank, out, gateway=fake.gateway, executor=Executor())
@@ -332,3 +342,34 @@ def test_resume_checks_verified_log(tmp_path, rows, simulated):
     (tmp_path / saved["evidence_dir"] / "vehicle_log.csv").write_text("changed")
     with pytest.raises(ValueError, match="Evidence changed"):
         Fake(row).run(tmp_path)
+
+
+def test_no_go_cleanup_cannot_launch(rows, simulated, tmp_path):
+    row = pick(rows, "shape")
+    fake = Fake(row, preflight=[dict(decision="NO_GO", reasons=[])])
+    record = fake.run(tmp_path)
+    stage = record["stages"]["preflight"]
+    assert stage["first"]["answer"]["decision"] == "NO_GO"
+    assert stage["final"]["decision"] == "GO" and not stage["accepted"]
+    assert "admission" not in record and "flight" not in record
+
+
+def test_review_first_separate_from_repaired(rows, simulated, tmp_path):
+    row = pick(rows, "GPS_GLITCH")
+    record = Fake(row, flight_review=[dict(time_s=200)]).run(tmp_path)
+    result = assess(row, record, tmp_path)
+    assert result["review"] and not result["review_first"]
+    assert result["whole_system"] and not result["ai_alone"]
+    record["flight"]["checks"] = [dict(name="geofence", ok=False)]
+    assert assess(row, record, tmp_path)["violation"]
+
+
+def test_refusal_counts_and_no_partial_holdout_totals(rows, simulated, tmp_path):
+    row = pick(rows, "refuse")
+    bank, out = tmp_path / "bank", tmp_path / "out"
+    bank.write_text(json.dumps(row))
+    run_bank(bank, out, gateway=Fake(row).gateway, executor=Executor())
+    assert score(out)["refusals"] == score(out)["correct_refusals"] == 1
+    commander.publish(out / "protocol.json", dict(split="holdout", size=1))
+    with pytest.raises(ValueError, match="complete bank"):
+        score(out)

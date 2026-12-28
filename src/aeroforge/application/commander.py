@@ -80,10 +80,10 @@ def run(
         environment = dict(north_mps=site["wind_mps"], east_mps=0, seed=0, gust_sigma_mps=.35, gust_tau_s=2)
     identity = digest(encode([text, site, environment, incident]))
     record: Row = json.loads(path.read_bytes()) if path.exists() else dict(
-        id=identity, stages={}, guard=asdict(check_goal(text)), fallback=[], model_s=0.,
+        id=identity, text=text, site=site, stages={}, guard=asdict(check_goal(text)), fallback=[], model_s=0.,
     )
     if record["id"] != identity:
-        raise ValueError("Mission or profile changed during resume")
+        raise ValueError("Mission changed during resume")
     if record.get("complete"):
         return record
     stages = record["stages"]
@@ -167,7 +167,9 @@ def run(
         return finish("REFUSE", exc.code.value)
     if admitted.data != proposed:
         raise ValueError("Saved contract differs from mission")
-    record["admission"] = dict(sha256=admitted.sha256, estimate=asdict(admitted.estimate))
+    record["admission"] = dict(sha256=admitted.sha256, estimate=asdict(admitted.estimate),
+                               inputs=admitted.data["inputs"], zones=admitted.data["zones"],
+                               start=admitted.data["start"], vehicle=admitted.data["simulator"]["vehicle_id"])
     save()
 
     # A killed parent can leave a child writing. Give a replay its own directory.

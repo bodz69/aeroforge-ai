@@ -97,7 +97,7 @@ def ask_stage(
         role = load_named_role("uav_" + name)
     # Checkpoints sort JSON keys. Keep generated request bytes identical after reload.
     row = json.loads(encode(dict(goal=goal, input=inputs)))
-    stage = stages.setdefault(name, dict(profile=profile, model_s=0.0, input_sha256=digest(encode(row))))
+    stage = stages.setdefault(name, dict(profile=profile, model_s=0.0, input_sha256=digest(encode(row)), request=row))
     if stage["input_sha256"] != digest(encode(row)) or stage["profile"] != profile:
         raise ValueError("Stage input or profile changed during resume")
     if "accepted" in stage:
@@ -106,17 +106,18 @@ def ask_stage(
     try:
         first, issues, final = ask_with_repair(journal, role, task, row, profile, run_id + ":" + name)
     except ERRORS:
-        stage.update(accepted=None, error="model_error")
+        stage.update(final=None, accepted=None, error="model_error")
     else:
         assert task.violations is not None
         remaining = task.violations(final, {"input": inputs})
         # Cleaning up a refusal cannot grant permission to launch.
         if (first.get("feasible") is False and final.get("feasible") is True
+                or first.get("decision") == "NO_GO" and final.get("decision") != "NO_GO"
                 or first.get("kind") == "REFUSE" and final.get("kind") != "REFUSE"):
             remaining.append("A refusal cannot become permission to fly on repair.")
         if name == "reroute" and stage["model_s"] >= 180:
             remaining.append("Hover deadline expired.")
-        stage.update(violations=issues, final_violations=remaining, accepted=None if remaining else final)
+        stage.update(violations=issues, final_violations=remaining, final=final, accepted=None if remaining else final)
         if remaining:
             stage["error"] = "rule_failure"
     save()
