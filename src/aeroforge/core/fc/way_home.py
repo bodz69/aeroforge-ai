@@ -19,6 +19,7 @@ def way_home(
     corners: list[tuple[float, float]],
     index: int,
     zones: list[tuple[float, float, float]],
+    margin: float = 1.0,
 ) -> list[tuple[float, float]] | None:
     """
     Select the shortest clear path home from current position.
@@ -28,6 +29,7 @@ def way_home(
         corners: Mission corners in flight order.
         index: Index of the current corner (corners[:index] flown, corners[index:] remaining).
         zones: Obstacle zones as (north, east, radius) tuples.
+        margin: Minimum clearance margin for the path.
 
     Returns:
         The points of the shortest clear path home, or None if no clear path exists.
@@ -46,7 +48,7 @@ def way_home(
     valid_paths: list[list[tuple[float, float]]] = []
     for points in paths:
         full_path: list[tuple[float, float]] = [here] + points + [(0.0, 0.0)]
-        if path_clear(full_path, zones):
+        if path_clear(full_path, zones, margin):
             valid_paths.append(points)
 
     if not valid_paths:
