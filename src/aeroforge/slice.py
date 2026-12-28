@@ -121,7 +121,7 @@ def _run_tasks(database: Path, cas: FileSystemCAS, store: SqliteSlice) -> list[s
     with ThreadPoolExecutor(max_workers=1) as executor:
         worker = executor.submit(
             run_worker, database, "slice", lambda context: _execute(context, cas),
-            stop_event=stop, poll_s=0.05,
+            stop_event=stop, lease_s=4.0, poll_s=0.05,  # A killed run resumes after the lease. Half of it covers a busy disk.
         )
         try:
             for step, task_id in zip(steps.STEPS, task_ids, strict=True):
