@@ -127,3 +127,37 @@ point (all five actions RTL, zero delays, enabled 30 m radius and 12 m ceiling,
 can improve on ten per mission. Stop here and omit the skill. These compact sites
 are a feasibility sample only. The result says nothing about the safety of this
 configuration on a real vehicle or about compliance with MU7 response requirements.
+
+## MU8e · log_review practice · 2026-12-28
+
+The draft uses one-second windows on the 2 kg quad. A bank-only observer
+accumulates estimated tilt, gyro rates and commanded motor speeds at 400 Hz.
+The last coast fraction is omitted if its displayed time repeats. An off-route
+advisory uses the usual incident trigger with a circle clear of both legs.
+The motor fault uses the environment seed for that trigger. Neither new
+fault is selectable in experiment.v3.
+
+With rate P 12 and angle P 17 on both axes, the MU8d bench at 45 ms and
+seed 11 measured 65.3% roll and 65.2% pitch overshoot with settling times
+3.22 s each. Keep only completed tuning flights with a v3 PASS.
+On the first 160 practice flights the highest sustained two-window rate
+for NOMINAL or WEAK_MOTOR was 36.6 deg/s. The lowest such peak for
+BAD_TUNING was 129.1 deg/s. The worksheet uses 60 deg/s and a motor
+spread of 7 percentage points, each for two consecutive windows.
+
+Run with PYTHONPATH=src. Rebuild the base examples with
+`python scripts/log_review.py` then `python scripts/roles_v3.py`.
+The practice proof uses the printed tables and grades against injection
+times. `python scripts/log_review.py 160` scored 160/160 strict per family.
+`python scripts/log_review.py 90 20261217` scored 90/90 each. Always
+NOMINAL passed only the nominal eighth. The largest role plus column view
+was estimated at 7,460 tokens counting digits separately, at most 13,682
+UTF-8 bytes before the 8,192-token answer. No provider was called.
+
+For the runner comparison, admit the first 40 proposals from
+`scripts.k4_incidents.population(4)` with SEED 760301 on d1f4569.
+Replay those same Admitted objects on both versions with the scripted
+mailbox answer. Re-admission would change the embedded contract digest
+because of the new runner pin. SHA-256 of the ordered ground_truth.json
+SHA-256 hex digests, each followed by LF, matched on both versions
+(`51bea6c99b643c1bbcf46737df6c189f2c090fd1aaff5cdd238ab1b65089b737`).
