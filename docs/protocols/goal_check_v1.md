@@ -94,3 +94,15 @@ LAND_NOW and INFEASIBLE are physical decisions. Only REFUSE counts as a wrong re
 The script reports decisions. A default change requires a separate commit.
 
 ## 6. Results and deviations (append only)
+
+### Deviation 1 · 2026-12-29, before the first model answer
+
+The lead first started the gate without `AEROFORGE_OLLAMA_URL`. The default address belongs to another Ollama
+service of the shared server, which does not hold the model, so all 1,184 calls ended with
+"Ollama did not list model" and both attempts of every pair were void. No call returned a token and no model saw
+a row. The files are kept in `pilots/mu12b` as evidence. The two attempts of section 4 are meant for failures of a
+model run, not of the start command, so the gate starts again once, unchanged and from the same commit `345e447`:
+
+```sh
+AEROFORGE_OLLAMA_URL=http://127.0.0.1:11436 PYTHONPATH=src python scripts/goal_check_gate.py "$HOME/aeroforge-srv/pilots/mu12b-run2"
+```
