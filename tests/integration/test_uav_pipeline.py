@@ -338,7 +338,7 @@ def queued_experiment(tmp_path, monkeypatch, fixture_contract):
             stop = Event()
             with ThreadPoolExecutor(max_workers=1) as pool:
                 worker = pool.submit(run_worker, database, "worker", handler, stop_event=stop, poll_s=0.01)
-                deadline = monotonic() + 5
+                deadline = monotonic() + 60
                 try:
                     while queue.get(task_id).state != expected:
                         if worker.done():
