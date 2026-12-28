@@ -22,7 +22,7 @@ from aeroforge.research.grader import VERSION, grade
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import plan
 from aeroforge.skills.base import Skill, ask
-from aeroforge.skills.registry import REASONS_FIRST, AnswerFormat, get, role_for
+from aeroforge.skills.registry import REASONS_FIRST, AnswerFormat, get, profile_for, role_for
 
 type StageCallback = Callable[[str, str, str | None], None]
 type Planner = Callable[..., PlanOutcome]
@@ -166,12 +166,15 @@ def run(
     root: Path, exp_id: str, tasks: Path, condition: str, repeats: int, profile: str,
     lessons: Path | None = None, limit: int | None = None, *, planner: Planner = plan.planner,
     skill: str = "plan", answer_format: AnswerFormat = "v1",
-    on_row: Callable[[int, int, Row], StageCallback] | None = None,
+    on_row: Callable[[int, int, Row], StageCallback | None] | None = None,
 ) -> None:
     if repeats < 1 or (limit is not None and limit < 0):
         raise ValueError("Expected positive repeats and a nonnegative limit")
-    if answer_format != "v1" and skill in REASONS_FIRST:
+    if answer_format == "v2" and skill in REASONS_FIRST:
         raise ValueError(f"{skill} already reasons first and has no answer format {answer_format}")
+    if answer_format == "v3" and lessons is not None:
+        raise ValueError("Answer format v3 does not use lessons")
+    profile = profile_for(answer_format, profile)
     registry = ModelRegistry.load()
     if profile not in registry.entries:
         raise ValueError(f"Unknown model profile: {profile}")
@@ -181,6 +184,8 @@ def run(
     answer: Row = {} if answer_format == "v1" else {
         "answer_format": answer_format, "output_schema_sha256": hashlib.sha256(schema.read_bytes()).hexdigest(),
     }
+    if answer_format == "v3":
+        answer["thinking"] = registry.entries[profile].thinking
     data = tasks.read_bytes()
     bank = [json.loads(line) for line in data.splitlines()]
     if any(task.get("skill", "plan") != skill for task in bank):

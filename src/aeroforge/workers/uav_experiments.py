@@ -22,6 +22,7 @@ from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
 from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
 from aeroforge.infrastructure.core_executor import CoreExecutor
+from aeroforge.skills.registry import default_format, profile_for, role_for
 from aeroforge.workers.runner import HandlerContext
 
 
@@ -37,6 +38,8 @@ def handle(context: HandlerContext) -> None:
 
         tasks = TaskService(SqliteTaskRepository(db))
         task, goal, profile = ControlPlane(db, tasks, cas).experiment_input(context.lease.task_id)
+        answer_format = default_format("plan")
+        profile = profile_for(answer_format, profile)
         registry = ModelRegistry.load()
         if profile not in registry.entries:
             raise ValueError(f"Unknown model profile: {profile}")
@@ -45,9 +48,10 @@ def handle(context: HandlerContext) -> None:
         pipeline = UavPipeline(
             tasks, Gateway(registry, {"ollama": OllamaProvider()}, SqliteModelTraces(db).write),
             ArtifactService(artifacts, cas), SqliteSimulatorLeases(db), remote, resource=remote.host,
+            role=role_for("plan", answer_format=answer_format),
         )
         notes = None
-        if os.getenv("AEROFORGE_UAV_LESSONS") != "off":
+        if answer_format == "v1" and os.getenv("AEROFORGE_UAV_LESSONS") != "off":
             notes, _ = lessons_block(validated_uav_lessons(db))
         result = pipeline.run_attempt(
             task, goal, profile, checkpoint, fencing_token=context.lease.token, extra_system=notes,

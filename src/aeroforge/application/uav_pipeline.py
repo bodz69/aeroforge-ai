@@ -13,7 +13,7 @@ from typing import Protocol
 
 from aeroforge.application.artifacts import ArtifactService
 from aeroforge.application.model_gateway import Gateway
-from aeroforge.application.role_profiles import RoleProfiles
+from aeroforge.application.role_profiles import RoleProfile, RoleProfiles
 from aeroforge.application.tasks import TaskDefinition, TaskKind, TaskReason, TaskService
 from aeroforge.application.uav_planning import Admission, experiment_run_id as experiment_run_id, plan_mission
 from aeroforge.domain.artifact import ArtifactManifest, IntegrityError
@@ -66,7 +66,7 @@ class UavPipeline:
 
     def __init__(
         self, tasks: TaskService, gateway: Gateway, artifacts: ArtifactService,
-        leases: SimulatorLeases, remote: RemoteExecutor, *, resource: str,
+        leases: SimulatorLeases, remote: RemoteExecutor, *, resource: str, role: RoleProfile | None = None,
     ) -> None:
         self.tasks = tasks
         self.gateway = gateway
@@ -74,7 +74,7 @@ class UavPipeline:
         self.leases = leases
         self.remote = remote
         self.resource = resource
-        self.role = RoleProfiles.load().entries[TaskKind.UAV_EXPERIMENT]
+        self.role = role or RoleProfiles.load().entries[TaskKind.UAV_EXPERIMENT]
 
     def run(self, task: TaskDefinition, goal: str, model_profile: str) -> UavRunResult:
         self.tasks.start(task, _ACTOR)
