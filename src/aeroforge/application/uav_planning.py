@@ -47,6 +47,7 @@ def plan_mission(
     extra_system: str | None = None, run_id: str | None = None, before_repair: Callable[[], None] | None = None,
     on_stage: Callable[[str], None] | None = None,
     admission: Callable[[str, object], tuple[bytes, int]] = _admit_core,
+    guard: bool = True,
 ) -> PlanOutcome:
     """The worker supplies its run ID and lease check. Infrastructure failures propagate."""
     start = monotonic()
@@ -66,9 +67,10 @@ def plan_mission(
 
     if on_stage is not None:
         on_stage("guard")
-    check = check_goal(goal)
-    if not check.ok:
-        return rejected(RejectionCode.GOAL, check.detail)
+    if guard:
+        check = check_goal(goal)
+        if not check.ok:
+            return rejected(RejectionCode.GOAL, check.detail)
 
     content = {"goal": goal}
     while True:

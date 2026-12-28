@@ -120,7 +120,7 @@ def score(out):
                 correct_refusals=count("correct_refusal"), seconds=count("seconds"))
 
 
-def main():
+def main(argv=None, *, gateway=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     fly = commands.add_parser("run")
@@ -129,10 +129,10 @@ def main():
     report = commands.add_parser("score")
     report.add_argument("out", type=Path)
     report.add_argument("--json", action="store_true", help="Print one machine-readable aggregate object")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if args.action == "run":
-            run_bank(args.bank, args.out)
+            run_bank(args.bank, args.out, gateway=gateway)
         totals = score(args.out)
         if args.action == "run" or args.json:
             print(json.dumps(totals))
