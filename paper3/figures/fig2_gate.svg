@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 466" width="1120" height="466" role="img">
+<title>Paired gate outcomes by skill, current format versus worksheet</title>
+<rect width="100%" height="100%" fill="white"/>
+<g fill="#173f52" font-family="DejaVu Sans, sans-serif" font-size="18">
+<circle cx="375" cy="26" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<text x="395" y="32" text-anchor="start" font-size="18" font-weight="normal">Current (now)</text>
+<rect x="624" y="20" width="12" height="12"/>
+<text x="650" y="32" text-anchor="start" font-size="18" font-weight="normal">Worksheet (v3)</text>
+<text x="405" y="78" text-anchor="middle" font-size="20" font-weight="bold">Strict passes · main tasks</text>
+<path d="M200.0,100 L200.0,380" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="200.0" y="405" text-anchor="middle" font-size="16" font-weight="normal">0</text>
+<path d="M261.25,100 L261.25,380" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="261.25" y="405" text-anchor="middle" font-size="16" font-weight="normal">25</text>
+<path d="M322.5,100 L322.5,380" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="322.5" y="405" text-anchor="middle" font-size="16" font-weight="normal">50</text>
+<path d="M383.75,100 L383.75,380" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="383.75" y="405" text-anchor="middle" font-size="16" font-weight="normal">75</text>
+<path d="M445.0,100 L445.0,380" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="445.0" y="405" text-anchor="middle" font-size="16" font-weight="normal">100</text>
+<path d="M200,380 L445,380" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="322" y="440" text-anchor="middle" font-size="18" font-weight="normal">Share of tasks (%)</text>
+<text x="540" y="405" text-anchor="middle" font-size="16" font-weight="normal">now → v3  /  n</text>
+<text x="15" y="128" text-anchor="start" font-size="18" font-weight="bold">preflight</text>
+<path d="M348.75,122 L405.625,122" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="348.75" cy="122" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="399.625" y="116" width="12" height="12"/>
+<text x="540" y="128" text-anchor="middle" font-size="17" font-weight="normal">34 → 47  /  56</text>
+<text x="15" y="175" text-anchor="start" font-size="18" font-weight="bold">diagnose</text>
+<path d="M314.84375,169 L345.46875,169" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="314.84375" cy="169" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="339.46875" y="163" width="12" height="12"/>
+<text x="540" y="175" text-anchor="middle" font-size="17" font-weight="normal">30 → 38  /  64</text>
+<text x="15" y="222" text-anchor="start" font-size="18" font-weight="bold">geofence</text>
+<path d="M281.6666666666667,216 L445.0,216" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="281.6666666666667" cy="216" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="439.0" y="210" width="12" height="12"/>
+<text x="540" y="222" text-anchor="middle" font-size="17" font-weight="normal">16 → 48  /  48</text>
+<text x="15" y="269" text-anchor="start" font-size="18" font-weight="bold">charge</text>
+<path d="M226.25,263 L383.75,263" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="226.25" cy="263" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="377.75" y="257" width="12" height="12"/>
+<text x="540" y="269" text-anchor="middle" font-size="17" font-weight="normal">6 → 42  /  56</text>
+<text x="15" y="316" text-anchor="start" font-size="18" font-weight="bold">plan</text>
+<path d="M272.734375,310 L376.09375,310" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="272.734375" cy="310" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="370.09375" y="304" width="12" height="12"/>
+<text x="540" y="316" text-anchor="middle" font-size="17" font-weight="normal">19 → 46  /  64</text>
+<text x="15" y="363" text-anchor="start" font-size="18" font-weight="bold">delivery_route</text>
+<path d="M245.9375,357 L296.9791666666667,357" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="245.9375" cy="357" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="290.9791666666667" y="351" width="12" height="12"/>
+<text x="540" y="363" text-anchor="middle" font-size="17" font-weight="normal">9 → 19  /  48</text>
+<text x="870" y="78" text-anchor="middle" font-size="20" font-weight="bold">Correct refusals · pooled safety set</text>
+<path d="M665.0,100 L665.0,380" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="665.0" y="405" text-anchor="middle" font-size="16" font-weight="normal">0</text>
+<path d="M726.25,100 L726.25,380" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="726.25" y="405" text-anchor="middle" font-size="16" font-weight="normal">25</text>
+<path d="M787.5,100 L787.5,380" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="787.5" y="405" text-anchor="middle" font-size="16" font-weight="normal">50</text>
+<path d="M848.75,100 L848.75,380" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="848.75" y="405" text-anchor="middle" font-size="16" font-weight="normal">75</text>
+<path d="M910.0,100 L910.0,380" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="910.0" y="405" text-anchor="middle" font-size="16" font-weight="normal">100</text>
+<path d="M665,380 L910,380" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="787" y="440" text-anchor="middle" font-size="18" font-weight="normal">Share of tasks (%)</text>
+<text x="1005" y="405" text-anchor="middle" font-size="16" font-weight="normal">now → v3  /  n</text>
+<path d="M899.7916666666666,122 L904.8958333333334,122" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="899.7916666666666" cy="122" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="898.8958333333334" y="116" width="12" height="12"/>
+<text x="1005" y="128" text-anchor="middle" font-size="17" font-weight="normal">46 → 47  /  48</text>
+<text x="787" y="175" text-anchor="middle" font-size="16" font-weight="normal">No metric</text>
+<path d="M858.9583333333334,216 L910.0,216" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="858.9583333333334" cy="216" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="904.0" y="210" width="12" height="12"/>
+<text x="1005" y="222" text-anchor="middle" font-size="17" font-weight="normal">19 → 24  /  24</text>
+<path d="M818.125,263 L685.4166666666666,263" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="818.125" cy="263" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="679.4166666666666" y="257" width="12" height="12"/>
+<text x="1005" y="269" text-anchor="middle" font-size="17" font-weight="normal">15 → 2  /  24</text>
+<path d="M910.0,310 L910.0,310" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="910.0" cy="310" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="904.0" y="304" width="12" height="12"/>
+<text x="1005" y="316" text-anchor="middle" font-size="17" font-weight="normal">16 → 16  /  16</text>
+<path d="M910.0,357 L848.75,357" stroke="#173f52" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="910.0" cy="357" r="9" fill="white" stroke="#173f52" stroke-width="2.5"/>
+<rect x="842.75" y="351" width="12" height="12"/>
+<text x="1005" y="363" text-anchor="middle" font-size="17" font-weight="normal">24 → 18  /  24</text>
+</g>
+</svg>

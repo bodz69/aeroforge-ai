@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 386" width="940" height="386" role="img">
+<title>First recorded round merged, by work-order directory</title>
+<rect width="100%" height="100%" fill="white"/>
+<g fill="#173f52" font-family="DejaVu Sans, sans-serif" font-size="18">
+<text x="18" y="34" text-anchor="start" font-size="18" font-weight="bold">Phase</text>
+<text x="805" y="34" text-anchor="middle" font-size="18" font-weight="bold">Merged / attempted</text>
+<path d="M242.0,58 L242.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="242.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">0</text>
+<path d="M332.0,58 L332.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="332.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">20</text>
+<path d="M422.0,58 L422.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="422.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">40</text>
+<path d="M512.0,58 L512.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="512.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">60</text>
+<path d="M602.0,58 L602.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="602.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">80</text>
+<path d="M692.0,58 L692.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="692.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">100</text>
+<text x="18" y="102" text-anchor="start" font-size="18" font-weight="bold">K2   Basic flight</text>
+<rect x="242" y="79" width="163.043" height="34"/>
+<text x="805" y="102" text-anchor="middle" font-size="18" font-weight="normal">25 / 69   (36.2%)</text>
+<text x="18" y="180" text-anchor="start" font-size="18" font-weight="bold">K3   Failsafes</text>
+<rect x="242" y="157" width="176.786" height="34"/>
+<text x="805" y="180" text-anchor="middle" font-size="18" font-weight="normal">11 / 28   (39.3%)</text>
+<text x="18" y="258" text-anchor="start" font-size="18" font-weight="bold">K4   Integration</text>
+<rect x="242" y="235" width="318.539" height="34"/>
+<text x="805" y="258" text-anchor="middle" font-size="18" font-weight="normal">63 / 89   (70.8%)</text>
+<path d="M242,295 L692,295" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="467" y="363" text-anchor="middle" font-size="18" font-weight="bold">Orders merged on the first recorded round (%)</text>
+</g>
+</svg>
