@@ -82,6 +82,9 @@
         <span>Kỹ năng</span>
         <span id="nav-skill-badge" class="nav-badge nav-badge-muted mono">6</span>
       </a>
+      <a href="#master" id="tab-master" class="nav-tab" data-route="master" role="tab" aria-selected="false" aria-controls="view-master">
+        <span>Bảng điểm Master</span>
+      </a>
       <a href="#nghien-cuu" id="tab-nghien-cuu" class="nav-tab" data-route="nghien-cuu" role="tab" aria-selected="false" aria-controls="view-nghien-cuu">
         <span>Nghiên cứu</span>
       </a>
@@ -484,7 +487,11 @@
       <div id="skills-cards-host" class="skills-cards-grid"></div>
     </div>
 
-    <!-- ==================== TAB 4: NGHIÊN CỨU ==================== -->
+    <div id="view-master" class="tab-panel is-hidden" role="tabpanel" aria-labelledby="tab-master" tabindex="0">
+      <p role="status">Đang tải bảng điểm…</p>
+    </div>
+
+    <!-- ==================== NGHIÊN CỨU ==================== -->
     <div id="view-nghien-cuu" class="tab-panel is-hidden" role="tabpanel" aria-labelledby="tab-nghien-cuu">
       <section class="card" aria-labelledby="sec-research-title">
         <div class="card-head">

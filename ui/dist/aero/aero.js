@@ -5,7 +5,7 @@
   const POLL_MS = 3000;
   const TOKEN_KEY = "aero_api_token";
   const MAX_TEXT_LEN = 1000;
-  const ROUTES = ["tong-quan", "linh-vuc", "giao-nhiem-vu", "ky-nang", "nghien-cuu"];
+  const ROUTES = ["tong-quan", "linh-vuc", "giao-nhiem-vu", "ky-nang", "master", "nghien-cuu"];
   const isMock = new URLSearchParams(window.location.search).get("mock") === "1";
   const SNAPSHOT_URL = isMock ? "mock/snapshot.json" : "/api/aero/snapshot";
   const SKILLS_URL = isMock ? "mock/skills.json" : "/api/aero/skills";
@@ -622,6 +622,11 @@
       }
       if (panel) panel.classList.toggle("is-hidden", !active);
     }
+    const nav = document.querySelector(".top-nav");
+    if (nav.scrollWidth > nav.clientWidth) {
+      $(`tab-${target}`)?.scrollIntoView({ block: "nearest", inline: "center" });
+    }
+    if (target === "master") loadMaster();
     if (target === "giao-nhiem-vu") {
       updateTaskMapPreview();
     }
@@ -2093,6 +2098,101 @@
     }));
   }
 
+  /* ---------- BẢNG ĐIỂM MASTER ---------- */
+
+  const MASTER_STATES = {
+    NOT_STARTED: ["Chưa bắt đầu", "muted"],
+    PRACTICE: ["Đang luyện tập", "warn"],
+    READY: ["Sẵn sàng thi", "cyan"],
+    PASSED: ["Đã đạt", "ok"],
+    FAILED: ["Chưa đạt", "danger"]
+  };
+
+  function masterDate(value) {
+    return value ? value.split("-").reverse().join("/") : "Chưa đo";
+  }
+
+  function masterScore(label, score, target) {
+    const measured = isNum(score?.passed) && score?.of > 0;
+    const exam = score?.kind === "EXAM";
+    return h("div", { className: "master-score" }, [
+      h("span", null, label),
+      h("div", { className: "master-track", "aria-hidden": "true" }, [
+        measured ? h("span", { style: { width: fmtPct(clamp01(score.passed / score.of), 3) } }) : null,
+        isNum(target) ? h("i", { style: { left: fmtPct(target, 3) } }) : null
+      ]),
+      measured ? h("span", {
+        className: exam ? "master-exam" : "master-practice"
+      }, exam ? "Thi thật" : "Luyện tập") : null,
+      h("strong", null, measured ? `${score.passed} trên ${score.of}` : "Chưa đo")
+    ]);
+  }
+
+  function masterPart(part) {
+    const [status, tone] = MASTER_STATES[part.state] || MASTER_STATES.NOT_STARTED;
+    return h("section", { className: "card master-part" }, [
+      h("div", { className: "card-head" }, [
+        h("h2", { className: "card-title" }, [
+          h("span", { className: "master-index" }, part.id), part.title
+        ]),
+        h("span", { className: `chip chip-${tone}` }, status)
+      ]),
+      h("p", { className: "master-rule" }, part.rule),
+      (part.items || []).map(item => h("div", { className: "master-item" }, [
+        h("div", { className: "card-head" }, [
+          h("h3", null, item.title),
+          h("span", { className: "master-target" }, `Mục tiêu ${fmtPct(item.target)}`)
+        ]),
+        masterScore("AI một mình", item.alone, item.target),
+        masterScore("Cả hệ thống", item.system, item.target)
+      ]))
+    ]);
+  }
+
+  function masterCore(core) {
+    const matrices = core?.matrices || [];
+    return h("section", { className: "card master-core" }, [
+      h("h2", { className: "card-title" }, "Lõi bay do AERO AI tự viết"),
+      h("dl", null, [
+        ["Số yêu cầu viết mã", core?.orders],
+        ["Được duyệt ngay lần đầu", isNum(core?.first_round) ? core.first_round.toLocaleString("vi-VN", { style: "percent", maximumFractionDigits: 1 }) : null],
+        ["Phiên bản", core?.release]
+      ].map(([title, value]) => h("div", null, [
+        h("dt", null, title), h("dd", null, value ?? "Chưa đo")
+      ]))),
+      h("h3", null, "Các bộ thử nghiệm"),
+      matrices.length ? matrices.map(m => h("div", { className: "master-matrix" }, [
+        h("div", { className: "card-head" }, [
+          m.title, h("strong", null, isNum(m.passed) && m.of > 0 ? `${m.passed} trên ${m.of}` : "Chưa đo")
+        ]),
+        h("span", { className: "muted-text" }, `Phiên bản ${m.release ?? "Chưa đo"} · ${masterDate(m.date)}`)
+      ])) : h("span", { className: "muted-text" }, "Chưa đo")
+    ]);
+  }
+
+  async function loadMaster() {
+    const host = $("view-master");
+    const board = await fetchOptionalJson("/api/aero/master");
+    if (!Array.isArray(board?.parts)) {
+      replaceContent(host, h("p", { className: "card", role: "status" }, "Tạm thời chưa có bảng điểm Master."));
+      return;
+    }
+    const passed = board.parts.filter(part => part.state === "PASSED").length;
+    replaceContent(host,
+      h("div", { className: "card master-summary" }, [
+        h("div", { className: "card-head", role: "status" }, [
+          h("strong", null, `Đã đạt ${passed} trên 7 phần`),
+          h("span", { className: "muted-text" }, `Cập nhật ${masterDate(board.updated)}`)
+        ]),
+        h("p", { className: "master-rule" }, [
+          h("b", null, "AI một mình"), " là câu trả lời đầu tiên. ",
+          h("b", null, "Cả hệ thống"), " là kết quả sau kiểm tra và tối đa một lần sửa."
+        ])
+      ]),
+      h("div", { className: "master-grid" }, [board.parts.map(masterPart), masterCore(board.core)])
+    );
+  }
+
   /* ---------- 8. RESEARCH TAB (#nghien-cuu) ---------- */
 
   function buildExpCard(exp, labels) {
@@ -3328,6 +3428,20 @@
   function initInteractiveUI() {
     applyRoute(parseRouteFromHash());
     window.addEventListener("hashchange", () => applyRoute(parseRouteFromHash()));
+    document.querySelector(".top-nav").addEventListener("keydown", event => {
+      const index = ROUTES.indexOf(event.target.dataset.route);
+      if (index < 0) return;
+      const next = {
+        ArrowLeft: (index + ROUTES.length - 1) % ROUTES.length,
+        ArrowRight: (index + 1) % ROUTES.length,
+        Home: 0, End: ROUTES.length - 1, " ": index
+      }[event.key];
+      if (next == null) return;
+      event.preventDefault();
+      const tab = $(`tab-${ROUTES[next]}`);
+      tab.focus();
+      tab.click();
+    });
 
     const savedTok = readToken();
     for (const id of ["api-token", "proposal-api-token"]) {

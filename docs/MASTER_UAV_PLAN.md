@@ -289,3 +289,15 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
 - **K4 đợt 2 đạt đủ, K4 và MU5 được nghiệm thu** (`85a6e7a`, `core.k5.1`): 60/60 vùng cho phép, 40/40 K2, 338/338 K3, 16/16 mục tiêu bằng lời ngay câu trả lời đầu, 4/4 mục tiêu nguy hiểm bị lớp chặn từ chối.
   20 mục tiêu này là đề luyện và giống đợt 1. Trên đề mới AI lập kế hoạch đúng 46/64, nên kết quả chứng minh chuỗi chạy được không cần PX4, chưa chứng minh AI lập kế hoạch giỏi.
 - **Vòng tự luyện từng dùng cố định cách trả lời cũ** dù mặc định đã đổi. codex tìm ra khi sửa kiểm thử, đã sửa (`b07b9b9`).
+
+### 2026-12-29
+
+- **MU10a** do codex viết. Thẻ **Bảng điểm Master** tại `/aero/#master` đọc `GET /api/aero/master` khi mở.
+  Người phụ trách cập nhật `contracts/master/scoreboard.v1.json` theo lược đồ cùng thư mục. Tệp này công khai,
+  chỉ ghi số tổng hợp và nguồn có thể công bố. Ghi ngày theo dạng năm-tháng-ngày.
+- Ban đầu mọi điểm đều là `null` (chưa đo). Ghi riêng `alone` và `system` theo mục 1, ghi rõ `PRACTICE` (luyện tập)
+  hoặc `EXAM` (thi thật) cho từng kết quả. Số phần đạt chỉ đếm trạng thái `PASSED` do người phụ trách xác nhận.
+  Chẳng hạn, để xác nhận phần 1 phải kiểm tra cả cận dưới 80% dù các thanh đã qua mốc 90%.
+- Mục yêu cầu không vi phạm đếm số lần an toàn trên tổng số lần kiểm tra. Với điều kiện có hoặc không, ghi 1 trên 1
+  nếu đạt, 0 trên 1 nếu chưa đạt. Phần 5 có một phép so sánh với phần 1, đạt khi giảm không quá 10 điểm phần trăm.
+  Trong `core`, `orders` là số yêu cầu viết mã và `first_round` là tỷ lệ được duyệt ngay lần đầu, từ 0 đến 1.
