@@ -283,3 +283,6 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
 - **codex làm xong MU7b, MU8c, MU8d, MU8e** (28/12, 15:37 đến 16:53): dây chuyền chỉ huy 9 bước, ba kỹ năng tham số, chỉnh PID (bản nháp, độ nhạy 82,6% trong khi cần 95%, chưa được khóa đề), đọc nhật ký bay.
   Tất cả còn chờ Claude duyệt và chưa gọi mô hình lần nào.
 - **Đề nặng trước của giao hàng**: thứ tự tốt nhất và nhì có khi chỉ chênh khoảng 0,6% năng lượng, nên tính hai chữ số thập phân có thể trượt khoảng 2 trên 1.000 câu. Đề đã khóa giữ nguyên.
+- **MU2b xong**, đúng giao thức, 800 lượt, không lỗi mô hình. Ba kỹ năng đổi sang phiếu tính: tránh vùng cấm 16/48 → 48/48, lập kế hoạch 19/64 → 46/64, kiểm tra trước bay 34/56 → 47/56.
+  Trạm sạc 6/56 → 42/56 nhưng từ chối đúng giảm 15/24 → 2/24, nên giữ cách cũ. Giao hàng 9/48 → 19/48, từ chối đúng 24/24 → 18/24, giữ cách cũ. Chẩn đoán 30/64 → 38/64, chưa đủ chắc chắn, giữ cách cũ.
+  Số liệu đủ ở mục 6 của `docs/protocols/answer_format_v3.md`. Việc tiếp: phần từ chối của trạm sạc và giao hàng, rồi K4 đợt 2.

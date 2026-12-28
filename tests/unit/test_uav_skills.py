@@ -299,10 +299,12 @@ def test_answer_format_v2_reasons_first(name):
 
 def test_answer_format_defaults(tmp_path, monkeypatch):
     defaults = json.loads(registry.ANSWER_FORMAT_PATH.read_bytes())
-    # A default changes only through a registered test. This one decided on 2026-12-26.
+    # Apply the MU2b decisions (answer_format_v3.md, section 6) on top of the v2 gate.
     decided = json.loads((registry.REPO_ROOT / "docs/protocols/answer_format_v2/paired.json").read_bytes())
+    v3 = registry.SHEET_SKILLS | {"preflight", "geofence", "plan"}
     assert defaults == {"version": 1, "skills": {
-        name: "v3" if name in registry.SHEET_SKILLS else "v2" if decided.get(name, {}).get("switch") else "v1" for name in registry.SKILLS}}
+        name: "v3" if name in v3 else "v2" if decided.get(name, {}).get("switch") else "v1"
+        for name in registry.SKILLS}}
     assert registry.load_answer_formats() == registry.ANSWER_FORMAT_DEFAULTS == defaults["skills"]
     skills, _ = registry.discover()
     assert list(skills) == list(registry.SKILLS) == list(defaults["skills"])
@@ -317,7 +319,7 @@ def test_answer_format_defaults(tmp_path, monkeypatch):
     assert role_for("plan", answer_format="v2") == role_for("plan", answer_format="v1")
     with pytest.raises(ValueError, match="Unknown answer format"):
         role_for("calc", answer_format="v3")
-    for name, value in (("calc", "v2"), ("charge", "v1")):
+    for name, value in defaults["skills"].items():
         assert role_for(name) == role_for(name, answer_format=value)
     monkeypatch.setattr(registry, "ANSWER_FORMAT_DEFAULTS", {**defaults["skills"], "charge": "v2"})
     assert role_for("charge").output_schema == "UavChargeRoute.v2"

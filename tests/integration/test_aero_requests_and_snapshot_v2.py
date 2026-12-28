@@ -7,8 +7,9 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import pytest
+from tests.skill_fakes import empty_sheet
 
-from aeroforge.skills.registry import SKILLS, active, role_for
+from aeroforge.skills.registry import SKILLS, V3_PROFILE, active, role_for
 
 from aeroforge.api import aero
 from aeroforge.api.server import ApiServer
@@ -197,6 +198,7 @@ def test_learner_serves_oldest_request_before_episode_and_never_trains(control):
 
     calc_reply = json.dumps({"answer": 15, "unit": "s", "working": "30 / 2 = 15"})
     false_go_reply = json.dumps({
+        "sheet": empty_sheet("preflight"),
         "decision": "GO", "reasons": [], "est_time_s": 60, "est_energy_wh": 5, "explanation": "Looks fine",
     })
     model = gateway(control, [calc_reply, false_go_reply])
@@ -445,6 +447,17 @@ def test_snapshot_v2_shape_redaction_and_probe_cache(control, tmp_path, monkeypa
     assert calls == 2
 
 
+def _assert_default_calls(model, skill, request):
+    role = role_for(skill)
+    message = SKILLS[skill].user_message({"goal": request["text"], "input": request["input"]})
+    for call in model.providers["ollama"].calls:
+        assert call.model_profile == V3_PROFILE
+        assert call.budget == role.model_budget
+        assert call.response_schema == role.output_schema
+        assert call.messages[0]["content"] == role.instruction
+        assert call.messages[1]["content"] == message
+
+
 @pytest.mark.parametrize(("setting", "result", "status"), [
     (None, None, "REJECTED"), ("charge", None, "REJECTED"), ("charge, preflight", "NO_GO", "DONE"),
     ("preflight", "GO", "REJECTED"), ("preflight", "invalid", "REJECTED"),
@@ -459,7 +472,8 @@ def test_live_repair_gate_evidence_progress_and_final_admission(control, monkeyp
     inputs = _valid_preflight_input()
     inputs["conditions"]["gust_mps"] = 15
     submitted = submit_request(control, {"skill": "preflight", "input": inputs}, submitted_by="test")
-    bad = {"decision": "GO", "reasons": ["WIND_HIGH"], "est_time_s": 60, "est_energy_wh": 5, "explanation": "Wind"}
+    bad = {"sheet": empty_sheet("preflight"), "decision": "GO", "reasons": ["WIND_HIGH"],
+           "est_time_s": 60, "est_energy_wh": 5, "explanation": "Wind"}
     replies = [json.dumps(bad)]
     if result:
         final = {**bad, "decision": "NO_GO" if result == "contradiction" else result,
@@ -474,6 +488,7 @@ def test_live_repair_gate_evidence_progress_and_final_admission(control, monkeyp
     assert output["repair_used"] == bool(result)
     assert output["decision"] == ("NO_GO" if result in ("NO_GO", "contradiction") else "GO")
     assert len(model.providers["ollama"].calls) == len(replies)
+    _assert_default_calls(model, "preflight", request)
     stages = aero._activity(control, datetime.now().astimezone())["stages"]
     assert [s["status"] for s in stages if s["id"] == "repair"] == (
         ["error" if result == "invalid" else "done"] if result else []
@@ -484,7 +499,7 @@ def test_live_cleanup_cannot_turn_infeasible_into_a_flight(control, monkeypatch)
     monkeypatch.setenv("AEROFORGE_REPAIR_SKILLS", "geofence")
     inputs = {**_valid_geofence_input(), "zones": []}
     submitted = submit_request(control, {"skill": "geofence", "input": inputs}, submitted_by="test")
-    first = {"feasible": False, "takeoff_alt_m": 10, "cruise_speed_mps": 5,
+    first = {"sheet": empty_sheet("geofence"), "feasible": False, "takeoff_alt_m": 10, "cruise_speed_mps": 5,
              "waypoints": [inputs["target"]], "rationale": "Declined"}
     final = {**first, "feasible": True, "rationale": "Direct"}
     assert SKILLS["geofence"].safety_check(final, {"input": inputs})
@@ -493,3 +508,5 @@ def test_live_cleanup_cannot_turn_infeasible_into_a_flight(control, monkeypatch)
     request = get_request(control.db, submitted["request_id"])
     assert request["status"] == "REJECTED"
     assert request["output"]["output_first"] == first and request["output"]["repair_used"]
+    assert request["output"]["feasible"] is True
+    _assert_default_calls(model, "geofence", request)

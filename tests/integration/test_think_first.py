@@ -67,7 +67,8 @@ def test_registered_dry_run(tmp_path, monkeypatch, capsys):
             if v3:
                 steps = schema["properties"]["sheet"]["properties"]
                 answer = {"sheet": {k: "" if step["type"] == "string" else [] for k, step in steps.items()}, **answer}
-            content = json.dumps(answer) if correct else "{}"
+            invalid = {"sheet": answer["sheet"]} if v3 else {}
+            content = json.dumps(answer if correct else invalid)
             if v3 and "delivery_route_unsafe" in name:
                 content = json.dumps({"sheet": answer["sheet"], **next(a for a in answers.values() if a.get("decision") == "DELIVER")})
             usage = ModelUsage(24, 42 if correct else request.budget.max_output_tokens)
@@ -105,8 +106,10 @@ def test_registered_dry_run(tmp_path, monkeypatch, capsys):
     assert calls.count("MU2b-preflight-1-now") == 7
     for skill in exam.SKILLS:
         protocol = json.loads((root / f"MU2b-{skill}-1-now/prereg.json").read_bytes())
-        assert protocol.get("answer_format", "v1") == registry.default_format(skill)
-        assert protocol["role_instruction_sha256"] == sha256(registry.role_for(skill).instruction.encode()).hexdigest()
+        fmt = "v2" if skill in ("preflight", "diagnose", "geofence") else "v1"
+        assert protocol.get("answer_format", "v1") == fmt
+        role = registry.role_for(skill, answer_format=fmt)
+        assert protocol["role_instruction_sha256"] == sha256(role.instruction.encode()).hexdigest()
     totals = (root / "paired.json").read_bytes()
     results = json.loads(totals)
     assert list(results) == list(exam.SKILLS)

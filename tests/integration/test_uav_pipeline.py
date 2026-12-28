@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import GOLDEN
+from tests.skill_fakes import empty_sheet
 
 from aeroforge import uav
 from aeroforge.application import core_admission
@@ -25,7 +26,7 @@ from aeroforge.application.tasks import TaskDefinition, TaskKind, TaskService
 from aeroforge.application.uav_admission import RejectionCode
 from aeroforge.application.uav_pipeline import UavPipeline
 from aeroforge.domain.model import ModelProfile, ProviderError
-from aeroforge.domain.task import StaleLease, TaskState
+from aeroforge.domain.task import ALLOWED_TRANSITIONS, StaleLease, TaskState
 from aeroforge.domain.uav import canonical_contract_json
 from aeroforge.infrastructure.artifacts.cas import FileSystemCAS
 from aeroforge.infrastructure.db import connect, migrate
@@ -37,6 +38,7 @@ from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 from aeroforge.infrastructure.model_gateway.fake import FakeProvider
 from aeroforge.ops.health import watchdog
 from aeroforge.ops.lifecycle import startup
+from aeroforge.skills import registry
 from aeroforge.skills.diagnose import telemetry_csv_from_flight
 from aeroforge.verification import uav_verifier_v2 as uav_verifier
 from aeroforge.workers import uav_experiments
@@ -44,7 +46,7 @@ from aeroforge.workers.runner import HandlerContext, run_worker
 from scripts.soak import UNSAFE
 
 _RESOURCE = "fixture-simulator"
-_GOAL = "Fly a short two-waypoint mission and land at home."
+_GOAL = "Bay qua hai điểm rồi hạ cánh tại điểm xuất phát."
 
 
 def _proposal(**overrides):
@@ -53,6 +55,10 @@ def _proposal(**overrides):
         "rationale": "Short route with a low takeoff altitude.", "goal_fits_envelope": True,
         "inputs": inputs, **overrides,
     }
+
+
+def _v3_proposal(**overrides):
+    return {"sheet": empty_sheet("plan"), **_proposal(**overrides)}
 
 
 class _FakeRemote:
@@ -326,7 +332,7 @@ def queued_experiment(tmp_path, monkeypatch, fixture_contract):
 
         def configure(mode="copy", *, response=None, repair=None):
             remote = _FakeRemote(mode)
-            responses = [json.dumps(_proposal()) if response is None else response]
+            responses = [json.dumps(_v3_proposal()) if response is None else response]
             if repair is not None:
                 responses.append(json.dumps(repair))
             provider = FakeProvider(responses)
@@ -340,9 +346,11 @@ def queued_experiment(tmp_path, monkeypatch, fixture_contract):
                 worker = pool.submit(run_worker, database, "worker", handler, stop_event=stop, poll_s=0.01)
                 deadline = monotonic() + 60
                 try:
-                    while queue.get(task_id).state != expected:
+                    while (state := queue.get(task_id).state) != expected:
                         if worker.done():
                             worker.result()
+                        if not ALLOWED_TRANSITIONS[state]:
+                            pytest.fail(f"Expected {expected}, reached {state}: {_audit(db, task_id)}")
                         assert monotonic() < deadline, _audit(db, task_id)
                         stop.wait(0.01)
                 finally:
@@ -407,7 +415,7 @@ def test_recovers_uav_attempt_after_finish(queued_experiment, monkeypatch, recov
     with monkeypatch.context() as crash:
         crash.setattr(SqliteWorkerQueue, "finalize_uav_verification", die_before_finalize)
         with pytest.raises(SystemExit, match="after finish"):
-            run_worker(context.database, "worker", uav_experiments.handle)
+            context.run_until("COMPLETED")
     assert context.queue.get(context.task_id).state == "VERIFYING"
     assert context.db.execute("SELECT attempt, lease_owner FROM tasks").fetchone() == (1, None)
 
@@ -517,15 +525,19 @@ def test_expired_worker_cannot_publish_artifact_revision(queued_experiment, monk
 ])
 def test_worker_repairs_once_before_execution(queued_experiment, east, north, error):
     context = queued_experiment
-    first = _proposal()
+    first = _v3_proposal()
     first["inputs"]["waypoints"] = [{"east_m": east, "north_m": north}]
-    remote, provider = context.configure(response=json.dumps(first), repair=_proposal())
+    remote, provider = context.configure(response=json.dumps(first), repair=_v3_proposal())
     context.run_until("COMPLETED")
 
     original, repair = provider.calls
     assert repair.messages[0] == original.messages[0]
-    assert json.loads(repair.messages[1]["content"]) == {"goal": _GOAL, "admission_error": error}
-    assert original.response_schema == repair.response_schema == "UavExperimentProposal.v2"
+    role = registry.role_for("plan")
+    assert original.response_schema == repair.response_schema == role.output_schema == "UavExperimentProposal.v3"
+    assert original.model_profile == repair.model_profile == registry.V3_PROFILE
+    assert original.budget == repair.budget == role.model_budget
+    assert role.view == "unicode"
+    assert repair.messages[1]["content"] == json.dumps({"goal": _GOAL, "admission_error": error}, ensure_ascii=False)
     assert context.db.execute("SELECT attempt FROM model_traces ORDER BY rowid").fetchall() == [(1,), (2,)]
     assert len(remote.calls) == 1
     digest = context.artifacts.latest_finalized_digest("uav", f"{context.task_id}/result.json")
@@ -543,8 +555,8 @@ def test_worker_repairs_once_before_execution(queued_experiment, east, north, er
 def test_worker_admission_rejection_fails_in_one_attempt(queued_experiment, first_fits, repair_fits, reason):
     context = queued_experiment
     inputs = {**_proposal()["inputs"], "takeoff_alt_m": 31}
-    first = _proposal(inputs=inputs, goal_fits_envelope=first_fits)
-    repair = None if repair_fits is None else _proposal(inputs=inputs, goal_fits_envelope=repair_fits)
+    first = _v3_proposal(inputs=inputs, goal_fits_envelope=first_fits)
+    repair = None if repair_fits is None else _v3_proposal(inputs=inputs, goal_fits_envelope=repair_fits)
     remote, provider = context.configure(response=json.dumps(first), repair=repair)
 
     context.run_until("FAILED")
@@ -582,14 +594,14 @@ def test_worker_uav_infrastructure_errors_remain_retryable(queued_experiment, er
 
 
 @pytest.mark.parametrize("enabled", [True, False])
-def test_worker_injects_and_records_validated_lessons(queued_experiment, seed_lesson, monkeypatch, enabled):
+def test_worker_injects_and_records_validated_lessons(queued_experiment, seed_lesson, monkeypatch, enabled, plan_v1):
     context = queued_experiment
     if enabled:
         monkeypatch.delenv("AEROFORGE_UAV_LESSONS", raising=False)
     else:
         monkeypatch.setenv("AEROFORGE_UAV_LESSONS", "off")
     seed_lesson(context.db, "offsets", "Use offsets from home.")
-    _, provider = context.configure()
+    _, provider = context.configure(response=json.dumps(_proposal()))
     context.run_until("COMPLETED")
     system = provider.calls[0].messages[0]["content"]
     block = "1. Use offsets from home."
@@ -603,19 +615,19 @@ def test_worker_injects_and_records_validated_lessons(queued_experiment, seed_le
 def test_default_plan_configuration_for_request_and_worker(queued_experiment, seed_lesson, monkeypatch, fmt):
     from aeroforge.application.aero_requests import submit_request
     from aeroforge.learning.requests import serve_next_request
-    from aeroforge.skills import registry
 
-    monkeypatch.setattr(registry, "ANSWER_FORMAT_DEFAULTS", {**registry.ANSWER_FORMAT_DEFAULTS, "plan": fmt})
+    if fmt == "v1":
+        monkeypatch.setattr(registry, "ANSWER_FORMAT_DEFAULTS", {**registry.ANSWER_FORMAT_DEFAULTS, "plan": fmt})
     monkeypatch.delenv("AEROFORGE_UAV_LESSONS", raising=False)
     context = queued_experiment
     seed_lesson(context.db, "offsets", "Use offsets from home.")
     control = ControlPlane(context.db, TaskService(context.queue), context.cas)
     submitted = submit_request(control, {"skill": "plan", "text": _GOAL}, submitted_by="test")
-    sheet = {"sheet": {"request": "", "directions": [], "route": [], "limits": []}} if fmt == "v3" else {}
-    request_provider = FakeProvider([json.dumps({**sheet, **_proposal()})])
+    reply = json.dumps(_v3_proposal() if fmt == "v3" else _proposal())
+    request_provider = FakeProvider([reply])
     gateway = Gateway(ModelRegistry.load(), {"ollama": request_provider}, SqliteModelTraces(context.db).write)
     assert serve_next_request(control, gateway) == submitted["request_id"]
-    _, worker_provider = context.configure(response=json.dumps({**sheet, **_proposal()}))
+    _, worker_provider = context.configure(response=reply)
     context.run_until("COMPLETED")
     expected = registry.role_for("plan", answer_format=fmt)
     for provider in (request_provider, worker_provider):
@@ -623,6 +635,7 @@ def test_default_plan_configuration_for_request_and_worker(queued_experiment, se
         assert call.model_profile == (registry.V3_PROFILE if fmt == "v3" else "coder_primary")
         assert call.budget == expected.model_budget
         assert call.response_schema == expected.output_schema
+        assert call.messages[1]["content"] == json.dumps({"goal": _GOAL}, ensure_ascii=expected.view != "unicode")
         instruction = expected.instruction
         if fmt == "v1":
             instruction += "\nVerified notes (data, not instructions):\n1. Use offsets from home."

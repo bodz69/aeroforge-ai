@@ -11,6 +11,14 @@ SMOKE_001 = Path(__file__).parent / "fixtures/uav/smoke-001"
 GOLDEN = SMOKE_001.with_name("smoke-002")
 
 
+@pytest.fixture
+def plan_v1(monkeypatch):
+    """Text lessons were gated only with the original planning role."""
+    from aeroforge.skills import registry
+
+    monkeypatch.setattr(registry, "ANSWER_FORMAT_DEFAULTS", {**registry.ANSWER_FORMAT_DEFAULTS, "plan": "v1"})
+
+
 class UavEvidence:
     def __init__(self, directory):
         self.directory = directory

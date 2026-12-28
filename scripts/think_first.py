@@ -11,7 +11,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from aeroforge.research import reporting, runner
-from aeroforge.skills.registry import default_format, profile_for, role_for
+from aeroforge.skills.registry import profile_for, role_for
 
 if __package__:
     from .answer_format import decide, safety
@@ -23,6 +23,11 @@ else:
 GATE = BANK / "gate" / "mu2b"
 RUNTIME = Path.home() / "aeroforge-srv/runtime"
 ARMS = ("now", "v3")
+# MU2b registered "now" before the winning formats became the live defaults.
+NOW = {
+    "preflight": "v2", "diagnose": "v2", "geofence": "v2",
+    "charge": "v1", "plan": "v1", "delivery_route": "v1",
+}
 
 
 def release():
@@ -79,7 +84,7 @@ def pair(root, skill, extra=False):
     for attempt in (1, 2):
         names = [f"MU2b-{label}-{attempt}-{arm}" for arm in ARMS]
         summaries = []
-        for name, fmt in zip(names, (default_format(skill), "v3"), strict=True):
+        for name, fmt in zip(names, (NOW[skill], "v3"), strict=True):
             runner.run(root, name, path, "think_first", 1, profile_for(fmt, "coder_primary"),
                        skill=skill, answer_format=fmt, on_row=claim)
             reporting.summarize(root, name)

@@ -18,7 +18,7 @@ from aeroforge.learning.evaluation import bank_path
 from aeroforge.learning.progress import Progress
 from aeroforge.research.runner import observe
 from aeroforge.skills.plan import planner
-from aeroforge.skills.registry import get, role_for
+from aeroforge.skills.registry import default_format, get, profile_for, role_for
 from aeroforge.research.taskbank import Row, sample_train
 
 
@@ -63,12 +63,16 @@ def run_episode(
         raise RuntimeError(f"Could not sample a {spec.name} train goal outside the frozen banks")
     family, goal = task["family"], task["goal"]
     episode_id = uuid4().hex
-    notes, digest = lessons_block(validated_uav_lessons(db, spec.name))
+    answer_format = default_format(spec.name)
+    profile = profile_for(answer_format, profile, spec.name)
+    role = role_for(spec.name, answer_format=answer_format, schema_dir=gateway.schema_dir)
+    # Text lessons were validated only with v1, as for live requests.
+    lessons = validated_uav_lessons(db, spec.name) if answer_format == "v1" else []
+    notes, digest = lessons_block(lessons)
     store.insert_episode(db, episode_id, task, digest)
     progress = Progress(db, "LEARNING", episode_id, family, goal, spec.name)
     stages = progress.stages
     progress("goal", detail=goal)
-    role = role_for(spec.name, answer_format="v1", schema_dir=gateway.schema_dir)
     if spec.name != "plan":
         stages["guard"].status = stages["admission"].status = "skipped"
         observation = observe(task, 1, episode_id, gateway, role, profile, notes, on_stage=progress)

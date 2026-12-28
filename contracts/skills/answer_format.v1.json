@@ -1,9 +1,9 @@
 {
   "version": 1,
   "skills": {
-    "plan": "v1",
-    "geofence": "v2",
-    "preflight": "v2",
+    "plan": "v3",
+    "geofence": "v3",
+    "preflight": "v3",
     "diagnose": "v2",
     "log_review": "v3",
     "calc": "v2",

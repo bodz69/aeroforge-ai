@@ -1,8 +1,10 @@
 import json
 
+from tests.skill_fakes import empty_sheet
+
 from aeroforge.infrastructure.model_gateway.fake import FakeProvider
 from aeroforge.research.taskbank import write_bank
-from aeroforge.skills.registry import get
+from aeroforge.skills.registry import V3_PROFILE, get, role_for
 from scripts import repair
 
 
@@ -39,12 +41,17 @@ def test_lead_command_runs_on_fake_train_data(tmp_path, monkeypatch, capsys):
     tasks = get("preflight").generate("train", 178, 1)
     path = tmp_path / "train.jsonl"
     write_bank(path, tasks)
-    provider = FakeProvider([json.dumps(t["reference"]) for t in tasks])
+    provider = FakeProvider([json.dumps({"sheet": empty_sheet("preflight"), **t["reference"]}) for t in tasks])
     monkeypatch.setattr(repair.runner, "OllamaProvider", lambda: provider)
     monkeypatch.setattr(repair, "files", lambda: [("preflight", "preflight", path, len(tasks))])
     monkeypatch.setattr(repair, "MAIN", {"preflight": len(tasks)})
     monkeypatch.setattr(repair.think_first, "RUNTIME", tmp_path / "runtime")
     repair.main(tmp_path)
+    role = role_for("preflight")
+    assert len(provider.calls) == len(tasks)
+    for call in provider.calls:
+        assert call.model_profile == V3_PROFILE and call.budget == role.model_budget
+        assert call.response_schema == role.output_schema
     result = json.loads((tmp_path / "paired.json").read_bytes())["preflight"]
     assert result["strict"] == [7, 7] and result["holm_p"] == 1 and not result["switch"]
     assert not (tmp_path / "runtime" / "GPU_OWNER").exists()

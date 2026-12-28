@@ -7,6 +7,7 @@ from random import Random
 from threading import Event
 
 import pytest
+from tests.skill_fakes import empty_sheet
 
 from aeroforge.api.aero import _research
 from aeroforge.application.control_plane import ControlPlane
@@ -45,14 +46,16 @@ DEV = [
 ]
 
 
-def proposal(correct):
+def proposal(correct, *, v3=False):
     inputs = {**LINE["reference"], "home_tolerance_m": 1}
     if not correct:
         inputs["waypoints"] = [{"north_m": -20, "east_m": 0}]
-    return json.dumps({"inputs": inputs, "goal_fits_envelope": True, "rationale": "test"})
+    sheet = {"sheet": empty_sheet("plan")} if v3 else {}
+    return json.dumps({**sheet, "inputs": inputs, "goal_fits_envelope": True, "rationale": "test"})
 
 
 GOOD, BAD = proposal(True), proposal(False)
+PRACTICE_GOOD, PRACTICE_BAD = proposal(True, v3=True), proposal(False, v3=True)
 
 
 @pytest.fixture
@@ -69,8 +72,8 @@ def gateway(control, responses):
     return Gateway(ModelRegistry.load(), {"ollama": provider}, SqliteModelTraces(control.db).write)
 
 
-def failures(control, n=3):
-    model = gateway(control, [BAD] * n)
+def failures(control, n=3, *, reply=PRACTICE_BAD):
+    model = gateway(control, [reply] * n)
     for _ in range(n):
         scores = episode.run_episode(control, model, Random(1), flight_every=0)
         assert scores["errors"] == ["axes_swapped"]
@@ -104,9 +107,9 @@ def test_miner_filter_and_provenance(control):
 @pytest.mark.parametrize("verdict,status,b", [
     ("PASS", "VALIDATED", GOOD), ("FAIL", "REJECTED", BAD), ("INCONCLUSIVE", "CANDIDATE", ProviderError("offline")),
 ])
-def test_review_evidence_and_next_episode(control, verdict, status, b):
+def test_review_evidence_and_next_episode(control, verdict, status, b, plan_v1):
     db = control.db
-    failures(control)
+    failures(control, reply=BAD)
     # A persistent provider error fails its single symmetric retry as well.
     model = gateway(control, [DRAFT, *([BAD, b, b] if verdict == "INCONCLUSIVE" else [BAD, b]) * 3, GOOD, GOOD, GOOD])
     lesson_id = mine(db, model, PROFILE)
@@ -166,7 +169,7 @@ def assert_proposal(state, request):
 def test_scheduled_gate_and_eval(control, monkeypatch, tmp_path):
     db = control.db
     failures(control, 2)
-    model = gateway(control, [BAD, DRAFT] + [BAD] * 120)
+    model = gateway(control, [PRACTICE_BAD, DRAFT] + [BAD] * 120)
     checks = []
 
     def availability(window, threshold):
@@ -273,7 +276,7 @@ def test_invalid_holdout_keeps_evidence_and_warns(control, tmp_path, monkeypatch
 
 def test_due_holdout_waits_for_recovery_and_retries_after_invalid(control, monkeypatch, tmp_path):
     failures(control, 2)
-    model = gateway(control, [ProviderError("offline"), GOOD, GOOD])
+    model = gateway(control, [ProviderError("offline"), PRACTICE_GOOD, PRACTICE_GOOD])
     stop = Event()
     attempts = []
     delays = []
@@ -314,7 +317,7 @@ def test_gpu_idle_and_interruptible_retry(control, monkeypatch):
 
 def test_resume_due_holdout_after_gpu_pause(control, monkeypatch, tmp_path):
     db = control.db
-    model = gateway(control, [GOOD])
+    model = gateway(control, [PRACTICE_GOOD])
     probes = iter([None, None, ("Chờ GPU trống", 120)])
     monkeypatch.setattr(cli, "gpu_delay", lambda *_: next(probes))
     cli.run_loop(control, model, Event(), once=True, eval_every=1, research_root=tmp_path)

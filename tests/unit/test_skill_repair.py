@@ -1,15 +1,17 @@
 import json
 
 import pytest
+from tests.skill_fakes import empty_sheet
 
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.model_registry import ModelRegistry
 from aeroforge.domain.model import ProviderError
 from aeroforge.infrastructure.model_gateway.fake import FakeProvider
 from aeroforge.skills.base import ask_with_repair
-from aeroforge.skills.registry import get, role_for
+from aeroforge.skills.registry import V3_PROFILE, default_format, get, profile_for, role_for
 
-GOOD = {"decision": "GO", "reasons": [], "est_time_s": 5, "est_energy_wh": 1, "explanation": "OK"}
+GOOD = {"sheet": empty_sheet("preflight"), "decision": "GO", "reasons": [],
+        "est_time_s": 5, "est_energy_wh": 1, "explanation": "OK"}
 BAD = {**GOOD, "reasons": ["WIND_HIGH"]}
 
 
@@ -20,14 +22,14 @@ def fake(replies):
 
 @pytest.mark.parametrize(("replies", "expected"), [
     ([GOOD], GOOD), ([BAD, GOOD], GOOD), ([BAD, BAD], BAD), ([BAD, ProviderError("down")], BAD),
-    ([BAD, "{}"], BAD),
+    ([BAD, {"sheet": GOOD["sheet"]}], BAD),
 ])
 def test_one_repair_or_keep_first(replies, expected):
     gateway, calls = fake(replies)
     skill = get("preflight")
     row = {"input": {}, "goal": "Check this.", "reference": {"secret": 97531}}
     stages = []
-    first, issues, final = ask_with_repair(gateway, role_for(skill.name), skill, row, "coder_primary",
+    first, issues, final = ask_with_repair(gateway, role_for(skill.name), skill, row, V3_PROFILE,
                                            "trace", "Verified note.", stages.append)
     assert first == replies[0] and final == expected
     assert len(calls) == len(replies)
@@ -55,8 +57,11 @@ def test_stop_decisions_only_prompt_for_conflicting_fields(name, family, change)
     skill = get(name)
     task = next(t for t in skill.generate("train", 33, 1) if t["family"] == family)
     stop = task["reference"].get("solution", task["reference"])
+    if name == "geofence":
+        stop = {"sheet": empty_sheet(name), **stop}
     gateway, calls = fake([stop, {**stop, **change}, stop])
-    args = gateway, role_for(name), skill, task, "coder_primary", "trace"
+    profile = profile_for(default_format(name), "coder_primary", name)
+    args = gateway, role_for(name), skill, task, profile, "trace"
     assert ask_with_repair(*args) == (stop, [], stop)
     assert len(calls) == 1
     first, issues, final = ask_with_repair(*args)

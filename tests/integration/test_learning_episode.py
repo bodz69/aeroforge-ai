@@ -7,6 +7,7 @@ from random import Random
 from threading import Event
 
 import pytest
+from tests.skill_fakes import empty_sheet
 
 from aeroforge.application.artifacts import ArtifactService
 from aeroforge.application.control_plane import ControlPlane
@@ -28,6 +29,7 @@ from aeroforge.learning import __main__ as cli
 from aeroforge.learning import episode
 from aeroforge.learning.curriculum import pick_family
 from aeroforge.research.taskbank import sample_train
+from aeroforge.skills.registry import V3_PROFILE, get, role_for
 
 
 @pytest.fixture
@@ -42,9 +44,10 @@ def gateway(control, responses):
     return Gateway(ModelRegistry.load(), {"ollama": FakeProvider(responses)}, SqliteModelTraces(control.db).write)
 
 
-def proposal(task):
+def proposal(task, *, v1=False):
     ref = task["reference"]
     return json.dumps({
+        **({} if v1 else {"sheet": empty_sheet("plan")}),
         "rationale": "Test", "goal_fits_envelope": True,
         "inputs": {**ref, "cruise_speed_mps": ref["cruise_speed_mps"] or 4, "home_tolerance_m": 1},
     })
@@ -54,7 +57,7 @@ def stages(db):
     return {s["id"]: s for s in json.loads(store.get_status(db)["stages_json"])}
 
 
-def test_train_episode_live_status_prompt_and_export(control, seed_lesson, tmp_path, monkeypatch, capsys):
+def test_train_episode_live_status_prompt_and_export(control, seed_lesson, tmp_path, monkeypatch, capsys, plan_v1):
     db = control.db
     assert lessons_block(validated_uav_lessons(db)) == (None, None)
     seed_lesson(db, "one", "Tính từ điểm xuất phát.", "uav")
@@ -64,7 +67,7 @@ def test_train_episode_live_status_prompt_and_export(control, seed_lesson, tmp_p
     block = "1. Use metres.\n2. Tính từ điểm xuất phát."
     rng = Random(1)
     task = sample_train(rng, pick_family({}, rng))
-    model = gateway(control, [proposal(task)])
+    model = gateway(control, [proposal(task, v1=True)])
     call = model.call
 
     def check_progress(request, **kwargs):
@@ -126,6 +129,38 @@ def line(monkeypatch):
     return task
 
 
+def test_practice_uses_default_plan_role(control, line, seed_lesson):
+    seed_lesson(control.db, "offsets", "Use offsets from home.")
+    model = gateway(control, [proposal(line)])
+    scores = episode.run_episode(control, model, Random(1), flight_every=0)
+    assert scores["pass_strict"]
+    call, = model.providers["ollama"].calls
+    role = role_for("plan")
+    assert call.model_profile == V3_PROFILE and call.budget == role.model_budget
+    assert call.response_schema == role.output_schema
+    assert call.messages[0]["content"] == role.instruction
+    assert role.view == "unicode" and not line["goal"].isascii()
+    assert call.messages[1]["content"] == json.dumps({"goal": line["goal"]}, ensure_ascii=False)
+    assert control.db.execute("SELECT lessons_digest FROM learning_episodes").fetchone() == (None,)
+
+
+@pytest.mark.parametrize("name", ["preflight", "geofence"])
+def test_practice_uses_default_skill_role(control, name):
+    skill = get(name)
+    ref = skill.generate("train", 23, 1)[0]["reference"]
+    answer = {"sheet": empty_sheet(name), **ref.get("solution", ref)}
+    model = gateway(control, [json.dumps(answer)])
+    episode.run_episode(control, model, Random(1), skill=name)
+    task, outcome = control.db.execute("SELECT task_json, outcome_json FROM learning_episodes").fetchone()
+    assert json.loads(outcome)["output"] == answer
+    call, = model.providers["ollama"].calls
+    role = role_for(name)
+    assert call.model_profile == V3_PROFILE and call.budget == role.model_budget
+    assert call.response_schema == role.output_schema
+    assert call.messages[0]["content"] == role.instruction
+    assert call.messages[1]["content"] == skill.user_message(json.loads(task))
+
+
 def test_every_second_episode_queues_same_goal_and_reconciles_once(control, line):
     db = control.db
     model = gateway(control, [proposal(line)] * 3)
@@ -134,7 +169,7 @@ def test_every_second_episode_queues_same_goal_and_reconciles_once(control, line
     assert stages(db)["grade"]["status"] == "done"
     assert stages(db)["flight"]["status"] == "active"
     (ref, flight), = store.pending_flights(db)
-    assert control.experiment_input(flight)[1:] == (line["goal"], "coder_primary")
+    assert control.experiment_input(flight)[1:] == (line["goal"], V3_PROFILE)
     assert control.pending_user_experiment() is None
     episode.reconcile_flights(control)
     assert store.pending_flights(db) == [(ref, flight)]

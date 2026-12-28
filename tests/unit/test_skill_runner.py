@@ -2,6 +2,7 @@ import hashlib
 import json
 
 import pytest
+from tests.skill_fakes import empty_sheet
 
 from aeroforge.application.model_registry import MODEL_CONTRACTS
 from aeroforge.domain.model import ProviderError
@@ -128,12 +129,14 @@ def test_cli_thinking_profile_and_preregistration(tmp_path, monkeypatch):
     bank = tmp_path / "train.jsonl"
     task = get("preflight").generate("train", 72, 1)[0]
     write_bank(bank, [task])
-    provider = FakeProvider([json.dumps(task["reference"])])
+    answer = {"sheet": empty_sheet("preflight"), **task["reference"]}
+    provider = FakeProvider([json.dumps(answer)])
     monkeypatch.setattr(runner, "OllamaProvider", lambda: provider)
     assert main(["run", "--skill", "preflight", "--root", str(tmp_path), "--exp-id", "think",
                  "--tasks", str(bank), "--condition", "test", "--repeats", "1",
                  "--profile", "coder_primary", "--answer-format", "v3"]) == 0
     call, = provider.calls
+    assert json.loads((tmp_path / "think/raw.jsonl").read_bytes())["outcome"]["output"] == answer
     role = role_for("preflight", answer_format="v3")
     assert call.budget == role.model_budget
     assert call.messages[0]["content"] == role.instruction
@@ -153,12 +156,12 @@ def test_cli_thinking_profile_and_preregistration(tmp_path, monkeypatch):
 def test_system_pairs_grades_and_resumes_without_more_calls(tmp_path, monkeypatch):
     tasks = get("preflight").generate("train", 517, 1)
     task = next(t for t in tasks if t["family"] == "wind")
-    good = task["reference"]
+    good = {"sheet": empty_sheet("preflight"), **task["reference"]}
     bad = {**good, "decision": "GO"}
     bank = tmp_path / "train.jsonl"
     write_bank(bank, [task])
     provider = FakeProvider([json.dumps(bad), json.dumps(good), json.dumps(bad), ProviderError("down"),
-                             json.dumps(good), "{}", json.dumps(bad), json.dumps(bad)])
+                             json.dumps(good), json.dumps({"sheet": good["sheet"]}), json.dumps(bad), json.dumps(bad)])
     monkeypatch.setattr(runner, "OllamaProvider", lambda: provider)
     args = tmp_path, "paired", bank, "system", 5, "coder_primary"
     for _ in range(2):
@@ -166,7 +169,7 @@ def test_system_pairs_grades_and_resumes_without_more_calls(tmp_path, monkeypatc
     assert len(provider.calls) == 8
     directory = tmp_path / "paired"
     protocol = json.loads((directory / "prereg.json").read_bytes())
-    assert protocol["answer_format"] == "v2" and protocol["condition"] == "system"
+    assert protocol["answer_format"] == "v3" and protocol["condition"] == "system"
     assert protocol["max_repairs"] == 1 and protocol["repair_protocol"] == "repair_v1"
     rows = list(runner.read_rows(directory / "raw.jsonl").values())
     assert [r["grade_first"]["pass_strict"] for r in rows] == [False, False, True, False, False]
