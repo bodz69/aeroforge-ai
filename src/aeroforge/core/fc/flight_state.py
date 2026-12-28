@@ -9,6 +9,7 @@ class FlightState:
         self.index = 0
         self.timer = 0.0
         self.way: list[tuple[float, float, float]] = []
+        self.accept = 0.9
 
     def arm(self) -> None:
         if can_transition(self.mode, "ARMED") is False:
