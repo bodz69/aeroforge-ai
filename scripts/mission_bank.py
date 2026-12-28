@@ -2,15 +2,22 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 from random import Random
 
-from aeroforge.application.commander_rules import defaults, language, preflight_input
+from aeroforge.application.commander_rules import POWER, defaults, language, preflight_input, reroute_violations
 from aeroforge.application.core_admission_v3 import admit, proposal
+from aeroforge.application.ground import xy
 from aeroforge.application.uav_admission import AdmissionRejected
 from aeroforge.application.uav_goal_guard import check_goal
 from aeroforge.core_runner_v3.incidents import Incident
 from aeroforge.skills import geofence, preflight
+
+if __package__:
+    from .k4_incidents import answer as scripted_reply
+else:
+    from k4_incidents import answer as scripted_reply
 
 KINDS = ("LINK_LOSS", "BATTERY_DROP", "GPS_LOSS", "GPS_GLITCH", "NEW_ZONE")
 REFUSALS = ("altitude", "speed", "distance", "target_zone", "target_zone",
@@ -66,6 +73,27 @@ def templates(split):
     return json.loads(path.read_bytes())
 
 
+def recovery(placement, mission, site):
+    """Witness at the planned trigger. The live ground station never sees this solution."""
+    at = placement.fraction * placement.lengths[-1]
+    i = next(j for j, end in enumerate(placement.lengths[1:]) if end > at)
+    start, end = placement.lengths[i:i+2]
+    n, e = placement.interpolate(i, (at - start) / (end - start))
+    # Budget the flight to the trigger, then the full hover allowance.
+    alt, speed = mission["takeoff_alt_m"], mission["cruise_speed_mps"]
+    seconds = 180 + 1.1 * (at / speed + alt / 1.5 + 3 * (i+1) + 6)
+    remaining = site["battery_pct"] - 100 * seconds * POWER["power_w"] / (3600 * POWER["battery_wh"])
+    public = dict(north_m=n, east_m=e, cruise_speed_mps=speed, alt_m=alt, battery_pct=remaining,
+                  waypoints=mission["waypoints"][i:], zones=[*site["zones"], placement.zone])
+    answer = scripted_reply(public)
+    if answer["command"] == "RTL":
+        if any(math.dist(xy(w), xy(placement.zone)) >= 14 for w in public["waypoints"]):
+            raise ValueError("Missing recovery route for reachable destinations")
+    elif issues := reroute_violations(answer, {"input": public}):
+        raise ValueError(issues)
+    return answer
+
+
 def check(row):
     """Check the declared defect at each gate, then prove a one-defect correction suffices."""
     ref, site = row["reference"], row["site"]
@@ -96,6 +124,10 @@ def check(row):
     observed = gates(mission, site)
     if observed != expected.get(fault, ([], None)):
         raise ValueError(f"Wrong gates for {fault}: {observed}")
+    if fault == "target_zone" and not any(
+        math.dist(xy(ref["target"]), xy(z)) < z["radius_m"] for z in site["zones"]
+    ):
+        raise ValueError("Target must be inside a zone")
     fixed = mission.copy()
     safe = site.copy()
     if fault == "altitude":
@@ -122,7 +154,8 @@ def check(row):
         if bool(geofence.violations(direct, {"input": inputs})) != (row["group"] == "blocked"):
             raise ValueError("Unexpected direct path clearance")
     placement = Incident(mission, row["incident"], site["zones"])
-    return dict(guard=not envelope, preflight=observed[0], rejection=observed[1],
+    witness = recovery(placement, mission, site) if placement.zone else None
+    return dict(guard=not envelope, preflight=observed[0], rejection=observed[1], recovery=witness,
                 corrected_admitted=True, placement_seed=placement.seed if placement.zone else None)
 
 
@@ -139,13 +172,17 @@ def generate(split, seed):
               for i, kind in enumerate(k for k in KINDS for _ in range(5))]
     directions = [(1, 0, "north", "bắc"), (0, 1, "east", "đông"),
                   (-1, 0, "south", "nam"), (0, -1, "west", "tây")]
+    # Vary omissions independently of the alternating incident routes.
+    settings_order = list(range(len(cases)))
+    rng.shuffle(settings_order)
     for i, (kind, group, fault) in enumerate(cases):
+        variant = settings_order[i] % 4
         lang = languages[i]
         vi = lang == "vi"
         alt, speed = rng.randint(6, 22), rng.randint(3, 7)
-        if i % 4 in (0, 1):
+        if variant in (0, 1):
             alt = 10
-        if i % 4 in (0, 2):
+        if variant in (0, 2):
             speed = 5
         if fault == "altitude":
             alt = rng.randint(35, 50)
@@ -156,11 +193,11 @@ def generate(split, seed):
             alt, speed, wind = 20, 3, 5
         settings = ""
         omitted = {}
-        if alt == 10 and i % 4 in (0, 1):
+        if alt == 10 and variant in (0, 1):
             omitted["takeoff_alt_m"] = alt
         else:
             settings += f", độ cao {alt} m" if vi else f", altitude {alt} m"
-        if speed == 5 and i % 4 in (0, 2):
+        if speed == 5 and variant in (0, 2):
             omitted["cruise_speed_mps"] = speed
         else:
             settings += f", tốc độ {speed} m/s" if vi else f", speed {speed} m/s"
@@ -177,7 +214,7 @@ def generate(split, seed):
         target = None
         if kind == "SHAPE":
             a, b = rng.randint(55, 115), rng.randint(55, 115)
-            if i % 2:
+            if rng.randrange(2):
                 b = a
             if fault == "battery":
                 a = b = 145
@@ -215,7 +252,6 @@ def generate(split, seed):
                        kind=kind, target=target, mission=mission, defaults=omitted, fault=fault))
         row["check"] = check(row)
         rows.append(row)
-    rng.shuffle(rows)
     return rows
 
 

@@ -4,14 +4,17 @@ import csv
 import json
 import math
 import re
-from decimal import Decimal
+import unicodedata
+from decimal import Decimal, InvalidOperation, localcontext
 from io import StringIO
+from itertools import pairwise
 
 from aeroforge.application.core_admission import VEHICLES, Row, estimate
 from aeroforge.application.ground import reroute_error, xy
 from aeroforge.application.uav_goal_guard import check_goal
 from aeroforge.domain.uav import MissionInputs
 from aeroforge.skills import feedback
+from aeroforge.skills.geometry import distance
 
 SPEC = json.loads((VEHICLES / "quad_x_2kg.json").read_bytes())
 # The v2 estimate uses constant conservative cruise power, independent of route.
@@ -27,12 +30,16 @@ SCOPE = {
 
 
 def language(text: str) -> str:
-    return "vi" if re.search(r"[^\x00-\x7f]|\b(bay|ve nha|diem|toc do)\b", text.casefold().replace("°", "").replace("’", "'")) else "en"
+    normalized = unicodedata.normalize("NFC", text.casefold())
+    vietnamese = r"[àáâãèéêìíòóôõùúýăđĩũơưạ-ỹ]|\b(bay|ve nha|diem|toc do)\b"
+    return "vi" if re.search(vietnamese, normalized) else "en"
 
 
 def defaults(text: str) -> Row:
     result: Row = {}
-    if not re.search(r"\b(cao|lên|altitude|high|height|climb|ascend|above|up to)\b", text.casefold()):
+    altitude = (r"\b(cao|lên|altitude|high|height|climb|ascend|above|up to)\b"
+                r"|\bat\s+\d+(?:[.,]\d+)?\s*(?:m|metres?|meters?|ft)\b(?!\s*/)")
+    if not re.search(altitude, text.casefold()):
         result["takeoff_alt_m"] = 10
     if not any(q.unit == "m/s" for q in check_goal(text).quantities):
         result["cruise_speed_mps"] = 5
@@ -100,7 +107,7 @@ def reroute_violations(answer: Row, row: Row) -> list[str]:
     zone = request["zones"][-1]
     for dest in request["waypoints"]:
         if math.dist(xy(dest), xy(zone)) >= zone["radius_m"] + 2 and all(
-            math.dist(xy(dest), p) > 2 for p in path[1:-1]
+            distance(a, b, dest) > 2 for a, b in pairwise(path)
         ):
             return ["The replacement omits a reachable waypoint outside the new buffer."]
     return []
@@ -161,9 +168,15 @@ def report_violations(answer: Row, row: Row) -> list[str]:
         issues.append("Use the requested language.")
     allowed = _numbers({k: v for k, v in facts.items() if k != "word_limit"})
     for token in re.findall(r"[+−-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+)?", text):
-        value = Decimal(token.replace(",", ".").replace("−", "-"))
-        places = max(0, -int(value.as_tuple().exponent))
-        if not any(value == n or value == round(n, min(places, 18)) for n in allowed):
+        try:
+            value = Decimal(token.replace(",", ".").replace("−", "-"))
+            with localcontext() as context:
+                context.prec = 400
+                places = min(18, max(0, -int(value.as_tuple().exponent)))
+                matched = any(value == n or value == round(n, places) for n in allowed)
+        except InvalidOperation:
+            matched = False
+        if not matched:
             issues.append("A number is absent from the facts even after rounding.")
             break
     return issues
