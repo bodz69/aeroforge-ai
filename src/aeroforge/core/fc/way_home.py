@@ -57,7 +57,7 @@ def way_home(
     shortest_length: float = float("inf")
 
     for points in valid_paths:
-        length = path_length(points)
+        length = path_length([here] + points + [(0.0, 0.0)])
         if length < shortest_length:
             shortest_length = length
             shortest_points = points
