@@ -11,8 +11,8 @@ def baro_update(s: Memory, down_accel: float, baro: float | None, dt: float) -> 
         -down_accel,
         dt,
         baro,
-        0.08,
-        0.08
+        s.params["EST_BARO_POS_WEIGHT"],
+        s.params["EST_BARO_VEL_WEIGHT"]
     )
     s.p[2] = -h
     s.v[2] = -v
