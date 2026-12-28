@@ -16,7 +16,7 @@ class Commands:
         self.loaded = False
         self.started = False
 
-    def apply(self, body: dict[str, Any], now: float, health: dict[str, Any], position: tuple[float, float, float]) -> str:
+    def apply(self, body: dict[str, Any], now: float, health: dict[str, Any], position: tuple[float, float, float], velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> str:
         cmd_name = name(body)
         
         if not cmd_name:
@@ -55,6 +55,6 @@ class Commands:
             return "LINK_MODE"
         
         if self.started:
-            return action(self.gate, cmd_name, now, position)
+            return action(self.gate, cmd_name, now, position, velocity)
         
         return "LINK_MODE"
