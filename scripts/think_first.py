@@ -62,9 +62,10 @@ def terminate(signum, frame):
     raise SystemExit(128 + signum)
 
 
-def bank(filename):
-    path = GATE / filename
-    entry = json.loads((GATE / "MANIFEST.json").read_bytes())["files"][filename]
+def bank(filename, gate=None):
+    gate = GATE if gate is None else gate
+    path = gate / filename
+    entry = json.loads((gate / "MANIFEST.json").read_bytes())["files"][filename]
     data = path.read_bytes()
     if sha256(data).hexdigest() != entry["sha256"] or len(data.splitlines()) != entry["rows"]:
         raise ValueError(f"{filename}: gate differs from frozen manifest")

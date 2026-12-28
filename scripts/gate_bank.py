@@ -5,6 +5,7 @@ import json
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, datetime
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
 
@@ -43,11 +44,15 @@ def fresh(skill, first_seed, excluded, *, extra=False):
     raise ValueError(f"{skill}: no disjoint seed found")
 
 
-def build(skill, first_seed):
+def build(skill, first_seed, *, prior_gate=None):
     folder, field = (BANK, "goal") if skill == "plan" else (BANK / skill, "input")
     excluded = {key(json.loads(line), field)
                 for f in ("dev_v1.jsonl", "holdout_v1.jsonl", "holdout_v2.jsonl")
                 for line in (folder / f).read_bytes().splitlines()}
+    if prior_gate is not None:
+        for label in ([skill, f"{skill}_unsafe"] if skill in EXTRA else [skill]):
+            prior = BANK / "gate" / prior_gate / f"{label}.jsonl"
+            excluded.update(key(json.loads(line), field) for line in prior.read_bytes().splitlines())
     seed, rows = fresh(skill, first_seed, excluded)
     report, _ = validation._run(get(skill), seed)
     failed = {c["name"] for c in report["checks"] if not c["ok"]} - EXEMPT.get(skill, set())
@@ -69,7 +74,8 @@ def freeze(name, seed):
     if directory.exists():
         raise FileExistsError(directory)
     with ProcessPoolExecutor(max_workers=len(SKILLS)) as pool:
-        built = list(pool.map(build, SKILLS, [seed] * len(SKILLS)))
+        builder = partial(build, prior_gate="mu2b") if name == "mu6" else build
+        built = list(pool.map(builder, SKILLS, [seed] * len(SKILLS)))
     directory.mkdir(parents=True)
     files = {}
     for group in built:
