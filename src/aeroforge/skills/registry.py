@@ -16,14 +16,17 @@ from aeroforge.domain.model import InvalidStructuredOutput
 from aeroforge.skills.base import Skill
 
 type SkillStatus = Literal["DRAFT", "VALIDATED", "BASELINED", "ACTIVE", "RETIRED"]
-type AnswerFormat = Literal["v1", "v2"]
+type AnswerFormat = Literal["v1", "v2", "v3"]
 
 REPO_ROOT = MODEL_CONTRACTS.parents[1]
 SKILLS_DIR = MODEL_CONTRACTS.parent / "skills"
 MANIFEST_SCHEMA_PATH = SKILLS_DIR / "SkillManifest.v1.json"
 ANSWER_FORMAT_PATH = SKILLS_DIR / "answer_format.v1.json"
 ROLES_V2_DIR = MODEL_CONTRACTS.parent / "roles" / "v2"
-ANSWER_FORMATS: tuple[AnswerFormat, ...] = ("v1", "v2")
+ANSWER_FORMATS: tuple[AnswerFormat, ...] = ("v1", "v2", "v3")
+ROLES_V3_DIR = MODEL_CONTRACTS.parent / "roles" / "v3"
+V3_SKILLS = frozenset({"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"})
+V3_PROFILE = "precise_qwen35_think"
 # Skills whose v1 answer already reasons first have no v2 role.
 REASONS_FIRST: frozenset[str] = frozenset({"plan"})
 
@@ -254,9 +257,19 @@ def load_answer_formats(
         raise ValueError(f"Unknown skills {unknown} in {path}")
     if missing := sorted(expected - set(defaults)):
         raise ValueError(f"Missing skills {missing} in {path}")
-    if invalid := sorted(name for name, value in defaults.items() if value not in ANSWER_FORMATS):
+    if invalid := sorted(name for name, value in defaults.items() if value not in ANSWER_FORMATS
+                         or (value == "v3" and name not in V3_SKILLS)):
         raise ValueError(f"Unknown answer format for {invalid} in {path}")
     return cast(dict[str, AnswerFormat], defaults)
+
+
+def default_format(name: str) -> AnswerFormat:
+    # Skills from extra manifest directories are not in the defaults file and keep v1.
+    return ANSWER_FORMAT_DEFAULTS.get(name, "v1")
+
+
+def profile_for(answer_format: AnswerFormat, profile: str) -> str:
+    return V3_PROFILE if answer_format == "v3" else profile
 
 
 def role_for(
@@ -265,13 +278,14 @@ def role_for(
     """Load the skill's role profile in the given answer format, or in its default format for None."""
     spec = get(name)
     item = manifest(name)
-    # Skills from extra manifest directories are not in the defaults file and keep v1.
-    selected = ANSWER_FORMAT_DEFAULTS.get(name, "v1") if answer_format is None else answer_format
-    if selected not in ANSWER_FORMATS:
-        raise ValueError(f"Unknown answer format {selected!r}")
+    selected = default_format(name) if answer_format is None else answer_format
+    if selected not in ANSWER_FORMATS or (selected == "v3" and name not in V3_SKILLS):
+        raise ValueError(f"Unknown answer format {selected!r} for {name}")
     path = item.role_path()
     if selected == "v2" and name not in REASONS_FIRST:
         path = ROLES_V2_DIR / path.name
+    elif selected == "v3":
+        path = ROLES_V3_DIR / path.name
     return load_role_file(path, role=spec.role, schema_dir=schema_dir)
 
 
