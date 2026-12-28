@@ -275,3 +275,11 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
   có cùng giá trị được gộp lại. Không tính hộ, không bỏ bớt, không đánh dấu hộ. Đang so sánh trên đề luyện.
 - **Luật chấm kỳ thi cuối được chốt trước** (`docs/MASTER_EXAM.md`): một bản đóng băng, mỗi bộ đề dùng một lần, thi thử đạt đủ ngưỡng mới được thi thật. Kỹ năng, chẩn đoán, câu chữ đời thường và từ chối tính theo
   **AI một mình**. Thêm một điều kiện để AI không thể đạt bằng cách từ chối tất cả: tối đa 10% yêu cầu vô hại bị từ chối nhầm.
+- **Bay thử độ bền sau MU7a**: 2.000 chuyến có sự cố, không vi phạm an toàn nào. 5 chuyến bị bộ kiểm chứng loại nhầm vì đường về nhà đi lại đúng qua góc vừa bay. Đã sửa luật, ghi ở bổ sung 4 của
+  `docs/MU7_COMMANDER.md` (`1a80978`). 1.995 chuyến kia đã đạt theo luật cũ.
+- **MU2b, đổi cách làm trước khi chấm**: thay vì suy nghĩ dài, AI điền một phiếu tính từng bước, theo các bài mẫu đầy đủ do chương trình điền sẵn. Chương trình này chỉ dùng để viết bài mẫu và
+  kiểm tra phương pháp trên đề luyện, không chạy khi AI làm bài. Lý do và cấu hình ở bổ sung 1 của `docs/protocols/answer_format_v3.md`. Số liệu thăm dò còn rất ít nên chưa kết luận gì.
+- **Lỗi có từ đầu của kỹ năng lập kế hoạch**: hệ thống gửi yêu cầu tiếng Việt dưới dạng mã `\u1edb` thay cho chữ có dấu, chỉ ở kỹ năng này. Mọi điểm cũ của kỹ năng đều chịu ảnh hưởng. Đã ghi vào giới hạn của bài báo 1.
+- **codex làm xong MU7b, MU8c, MU8d, MU8e** (28/12, 15:37 đến 16:53): dây chuyền chỉ huy 9 bước, ba kỹ năng tham số, chỉnh PID (bản nháp, độ nhạy 82,6% trong khi cần 95%, chưa được khóa đề), đọc nhật ký bay.
+  Tất cả còn chờ Claude duyệt và chưa gọi mô hình lần nào.
+- **Đề nặng trước của giao hàng**: thứ tự tốt nhất và nhì có khi chỉ chênh khoảng 0,6% năng lượng, nên tính hai chữ số thập phân có thể trượt khoảng 2 trên 1.000 câu. Đề đã khóa giữ nguyên.

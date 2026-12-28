@@ -324,18 +324,29 @@ def test_answer_format_defaults(tmp_path, monkeypatch):
     assert role_for("charge", answer_format="v1").output_schema == "UavChargeRoute.v1"
 
 
-def test_v3_roles_show_the_decoding_schema():
+def test_v3_answers_are_the_earlier_answers_with_a_work_sheet():
     from aeroforge.application.role_profiles import schema_prompt
 
-    texts = json.loads((registry.ROLES_V3_DIR / "texts.json").read_bytes())
-    assert texts.keys() == registry.V3_SKILLS == registry.SHEET_SKILLS | {"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"}
-    for name, text in texts.items():
+    assert registry.V3_SKILLS - registry.SHEET_SKILLS == {"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"}
+    for name in registry.SHEET_SKILLS:
+        # These began with a sheet, so their v3 role is the first role with the schema.
         path = registry.manifest(name).role_path()
         expected = json.loads(path.read_bytes())
-        expected["instruction"] += text + "\n" + schema_prompt(registry.MODEL_CONTRACTS, expected["output_schema"])
-        expected["budget"].update(max_output_tokens=8192 if name in registry.SHEET_SKILLS else 24000, deadline_s=600)
+        expected["instruction"] += "\n" + schema_prompt(registry.MODEL_CONTRACTS, expected["output_schema"])
+        expected["budget"].update(max_output_tokens=8192, deadline_s=600)
         assert json.loads((registry.ROLES_V3_DIR / path.name).read_bytes()) == expected
-        assert role_for(name, answer_format="v3").instruction == expected["instruction"]
+    for name in registry.V3_SKILLS - registry.SHEET_SKILLS:
+        role = role_for(name, answer_format="v3")
+        assert role.output_schema.endswith(".v3")
+        assert role.instruction.endswith("\n" + schema_prompt(registry.MODEL_CONTRACTS, role.output_schema))
+        assert (role.model_budget.max_output_tokens, role.model_budget.deadline_s) == (8192, 300)
+        before = role_for(name, answer_format="v1" if name == "plan" else "v2")
+        old, new = (load_schema(registry.MODEL_CONTRACTS, r.output_schema) for r in (before, role))
+        sheet = new["properties"].pop("sheet")
+        # The model writes in the order of the schema, so the sheet has to come first.
+        assert new["required"].pop(0) == "sheet"
+        assert new == old and list(new["properties"]) == list(old["properties"])
+        assert sheet["required"] == list(sheet["properties"]) and sheet["additionalProperties"] is False
     for fmt in ("v1", "v2"):
         assert registry.profile_for(fmt, "caller") == "caller"
     assert registry.profile_for("v3", "caller") == registry.V3_PROFILE

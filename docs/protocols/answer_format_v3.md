@@ -114,3 +114,27 @@ Count correct refusals on the indicated subset and harmful answers across the fu
 The script reports decisions. Any change to defaults is a separate commit after review.
 
 ## 6. Results and deviations (append only)
+
+### Amendment 1 · 2026-12-28, before the first observation
+
+No row of the gate has been shown to a model. This amendment replaces the v3 configuration of section 3. The question, banks, run order, pairs,
+tests, decision rule and thresholds stay as registered. The arm **now** stays as deployed.
+
+**Why.** On train rows, long thinking was slow and often went round in circles. Writing the work down step by step without thinking did better once
+the instruction contained complete worked examples. The scouting is exploratory, with one to three rows per family and fresh rows in every round.
+
+**What v3 is now.**
+
+- Profile `precise_qwen35`: no thinking, temperature 0.6, presence penalty 0. Budget 8,192 output tokens and 300 s.
+- The answer starts with a required object `sheet`, one field per step in the order of the work. The other fields are those of v2, or of v1 for plan.
+  The contracts are `contracts/model/Uav*.v3.json`. Graders ignore the sheet.
+- The instruction explains every field and ends with worked examples from train rows, then the schema. `scripts/roles_v3.py` builds roles and
+  contracts. `texts.json` is gone. `scripts/skill_sheets.py` fills in the examples and follows the same method on fresh train rows, where it
+  reproduces the graders' answers. It never runs while a model solves a task, and no tool computes for the model.
+- diagnose shows the log by column: the same numbers in another layout, with nothing computed, marked or left out.
+- plan sends the goal with its own letters. The planner had always sent `json.dumps` with ASCII escapes, so the model read Vietnamese goals as
+  sequences such as `\u1edb`. This affects every earlier result of plan, including the arm **now**, which keeps the escapes because it is the
+  deployed configuration. A gain of plan may come partly from this repair.
+
+**Limits of the comparison.** Format, instruction, examples, sampling, budget and views change together. The gate says which complete configuration
+is better, not why. The method was shaped by train rows of the same generators, so only the wording of the gate goals is new.

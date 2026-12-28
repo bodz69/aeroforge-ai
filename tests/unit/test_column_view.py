@@ -10,7 +10,6 @@ from aeroforge.skills.base import ask
 from aeroforge.skills.registry import get, role_for
 from aeroforge.skills.telemetry import by_column, column_view
 
-POSITION = "position (north_m,east_m)"
 
 
 def table(view):
@@ -35,8 +34,8 @@ def test_view_keeps_every_row_of_every_exercise():
         assert title == f"log, {len(rows)} rows, one every 1 s:"
         assert list(view) and view == {
             int(r["t_s"]): {
-                **{k: r[k] for k in ("alt_m", "speed_mps", "battery_pct", "mode", "sats")},
-                POSITION: f"({r['north_m']},{r['east_m']})",
+                **{k: v for k, v in r.items() if k != "t_s"},
+                "position": f"N={r['north_m']},E={r['east_m']}",
             } for r in rows
         }
 
@@ -45,8 +44,10 @@ def test_runs_stop_at_gaps_and_blanks_stay_visible():
     text = "t_s,north_m,east_m,sats\n0,0,0,12\n2,0,0,12\n4,0,-1.5,\n8,0,-1.5,\n10,0,-1.5,4\n"
     assert by_column("x.csv", text) == (
         "x.csv, 5 rows, one every 2 s:\n"
+        "north_m: 0-4:0 8-10:0\n"
+        "east_m: 0-2:0 4:-1.5 8-10:-1.5\n"
         "sats: 0-2:12 4:unknown 8:unknown 10:4\n"
-        "position (north_m,east_m): 0-2:(0,0) 4:(0,-1.5) 8-10:(0,-1.5)"
+        "position: 0-2:N=0,E=0 4:N=0,E=-1.5 8-10:N=0,E=-1.5"
     )
     assert by_column("one", "t_s,sats\n3,9\n") == "one, 1 rows, one every 1 s:\nsats: 3:9"
 

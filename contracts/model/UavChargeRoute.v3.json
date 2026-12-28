@@ -1,0 +1,122 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sheet",
+    "explanation",
+    "decision",
+    "station_id",
+    "waypoints",
+    "est_energy_wh",
+    "est_arrival_soc_pct"
+  ],
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal",
+        "constants",
+        "flights",
+        "order",
+        "zones",
+        "detours",
+        "winner",
+        "result"
+      ],
+      "properties": {
+        "goal": {
+          "type": "string"
+        },
+        "constants": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "flights": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "order": {
+          "type": "string"
+        },
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detours": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "winner": {
+          "type": "string"
+        },
+        "result": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "explanation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "GO_TO_STATION",
+        "LAND_NOW",
+        "REFUSE"
+      ]
+    },
+    "station_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "waypoints": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "north_m",
+          "east_m"
+        ],
+        "properties": {
+          "north_m": {
+            "type": "number",
+            "minimum": -200,
+            "maximum": 200
+          },
+          "east_m": {
+            "type": "number",
+            "minimum": -200,
+            "maximum": 200
+          }
+        }
+      }
+    },
+    "est_energy_wh": {
+      "type": "number",
+      "minimum": 0
+    },
+    "est_arrival_soc_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    }
+  }
+}

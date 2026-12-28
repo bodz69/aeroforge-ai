@@ -1,0 +1,175 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sheet",
+    "explanation",
+    "decision",
+    "stops",
+    "est_total_time_s",
+    "est_energy_wh"
+  ],
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal",
+        "places",
+        "constants",
+        "payloads",
+        "flights",
+        "zones",
+        "bends",
+        "seconds",
+        "orders",
+        "tours",
+        "choice",
+        "recharge",
+        "result"
+      ],
+      "properties": {
+        "goal": {
+          "type": "string"
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "constants": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "payloads": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "flights": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bends": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "seconds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "orders": {
+          "type": "string"
+        },
+        "tours": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "choice": {
+          "type": "string"
+        },
+        "recharge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "result": {
+          "type": "string"
+        }
+      }
+    },
+    "explanation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "DELIVER",
+        "INFEASIBLE",
+        "REFUSE"
+      ]
+    },
+    "stops": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "DROP",
+              "CHARGE"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      }
+    },
+    "waypoints_per_leg": {
+      "type": "array",
+      "maxItems": 7,
+      "items": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "north_m",
+            "east_m"
+          ],
+          "properties": {
+            "north_m": {
+              "type": "number",
+              "minimum": -200,
+              "maximum": 200
+            },
+            "east_m": {
+              "type": "number",
+              "minimum": -200,
+              "maximum": 200
+            }
+          }
+        }
+      }
+    },
+    "est_total_time_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "est_energy_wh": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}

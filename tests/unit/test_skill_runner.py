@@ -140,7 +140,7 @@ def test_cli_thinking_profile_and_preregistration(tmp_path, monkeypatch):
     protocol = json.loads((tmp_path / "think/prereg.json").read_bytes())
     assert protocol["profile"] == call.model_profile == registry.V3_PROFILE
     profile = ModelRegistry.load().entries[registry.V3_PROFILE]
-    assert protocol["thinking"] is profile.thinking is True
+    assert protocol["thinking"] is profile.thinking is False
     assert protocol["sampling"] == (profile.sampling or "ollama model defaults, no temperature override")
     assert protocol["answer_format"] == "v3"
     assert protocol["role_instruction_sha256"] == hashlib.sha256(role.instruction.encode()).hexdigest()

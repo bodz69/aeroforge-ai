@@ -1,0 +1,89 @@
+{
+  "type": "object",
+  "required": [
+    "sheet",
+    "explanation",
+    "decision",
+    "reasons",
+    "est_time_s",
+    "est_energy_wh"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "legs",
+        "time",
+        "energy",
+        "limits",
+        "zones"
+      ],
+      "properties": {
+        "legs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "time": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "energy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "explanation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "GO",
+        "NO_GO"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "WIND_HIGH",
+          "BATTERY_LOW",
+          "GPS_WEAK",
+          "NO_FLY_ZONE",
+          "ALTITUDE_LIMIT"
+        ]
+      }
+    },
+    "est_time_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "est_energy_wh": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}

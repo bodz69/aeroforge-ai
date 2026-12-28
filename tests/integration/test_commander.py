@@ -12,6 +12,7 @@ from aeroforge.domain.core_release import digest
 from aeroforge.domain.model import ModelResponse, ModelUsage, ProviderError
 from aeroforge.infrastructure.core_executor import CoreExecutor
 from aeroforge.skills import preflight
+from aeroforge.skills.registry import V3_SKILLS
 from aeroforge.skills.registry import V3_PROFILE
 from aeroforge.verification.uav_verifier_v3 import Result
 from scripts import build_commander_roles as roles, mission_bank, work_sheets
@@ -78,6 +79,9 @@ class Fake:
         if name == "reroute":
             assert request.budget.max_output_tokens == 8000 and timeout_s <= 180
         answer = self.answer(name, data)
+        if name in V3_SKILLS:
+            steps = schema["properties"]["sheet"]["properties"]
+            answer = dict(answer, sheet={k: "" if step["type"] == "string" else [] for k, step in steps.items()})
         if self.overrides.get(name):
             change = self.overrides[name].pop(0)
             if isinstance(change, BaseException):

@@ -63,9 +63,13 @@ def test_registered_dry_run(tmp_path, monkeypatch, capsys):
             if name == "MU2b-preflight-1-now" or name.startswith("MU2b-charge_unsafe-") and v3:
                 raise ProviderError("simulated outage")
             correct = not v3 if "geofence_unsafe" in name else v3
-            content = json.dumps(answers[task]) if correct else "{}"
+            answer = answers[task]
+            if v3:
+                steps = schema["properties"]["sheet"]["properties"]
+                answer = {"sheet": {k: "" if step["type"] == "string" else [] for k, step in steps.items()}, **answer}
+            content = json.dumps(answer) if correct else "{}"
             if v3 and "delivery_route_unsafe" in name:
-                content = json.dumps(next(a for a in answers.values() if a.get("decision") == "DELIVER"))
+                content = json.dumps({"sheet": answer["sheet"], **next(a for a in answers.values() if a.get("decision") == "DELIVER")})
             usage = ModelUsage(24, 42 if correct else request.budget.max_output_tokens)
             return ModelResponse(content, None, [], usage, 0, profile.revision)
 

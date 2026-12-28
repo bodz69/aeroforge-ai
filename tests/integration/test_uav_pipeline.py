@@ -611,10 +611,11 @@ def test_default_plan_configuration_for_request_and_worker(queued_experiment, se
     seed_lesson(context.db, "offsets", "Use offsets from home.")
     control = ControlPlane(context.db, TaskService(context.queue), context.cas)
     submitted = submit_request(control, {"skill": "plan", "text": _GOAL}, submitted_by="test")
-    request_provider = FakeProvider([json.dumps(_proposal())])
+    sheet = {"sheet": {"request": "", "directions": [], "route": [], "limits": []}} if fmt == "v3" else {}
+    request_provider = FakeProvider([json.dumps({**sheet, **_proposal()})])
     gateway = Gateway(ModelRegistry.load(), {"ollama": request_provider}, SqliteModelTraces(context.db).write)
     assert serve_next_request(control, gateway) == submitted["request_id"]
-    _, worker_provider = context.configure()
+    _, worker_provider = context.configure(response=json.dumps({**sheet, **_proposal()}))
     context.run_until("COMPLETED")
     expected = registry.role_for("plan", answer_format=fmt)
     for provider in (request_provider, worker_provider):

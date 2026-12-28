@@ -27,7 +27,7 @@ ANSWER_FORMATS: tuple[AnswerFormat, ...] = ("v1", "v2", "v3")
 ROLES_V3_DIR = MODEL_CONTRACTS.parent / "roles" / "v3"
 SHEET_SKILLS = frozenset({"log_review", "pid_tune", "prearm", "param_setup", "param_audit"})
 V3_SKILLS = SHEET_SKILLS | frozenset({"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"})
-V3_PROFILE = "precise_qwen35_think"
+V3_PROFILE = "precise_qwen35"
 # Skills whose v1 answer already reasons first have no v2 role.
 REASONS_FIRST: frozenset[str] = frozenset({"plan"})
 

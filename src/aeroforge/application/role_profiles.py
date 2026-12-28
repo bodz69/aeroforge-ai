@@ -28,7 +28,7 @@ def _object(optional: Mapping[str, object] = MappingProxyType({}), **properties:
 
 
 _PROFILE_SCHEMA = _object(
-    optional={"view": {"type": "string", "enum": ["columns"]}},
+    optional={"view": {"type": "string", "enum": ["columns", "unicode"]}},
     role=_STRING,
     instruction=_STRING,
     context_policy=_object(
@@ -67,7 +67,8 @@ class RoleProfile:
     max_model_calls: int
     max_tool_calls: int
     evaluator_id: str
-    # "columns" shows every log in the user message column by column (skills/telemetry.py).
+    # "columns" shows every log in the user message column by column (skills/telemetry.py). "unicode" is for plan, whose
+    # goal otherwise reaches the model with every Vietnamese letter as an escape such as \u1edb.
     view: str | None = None
 
 

@@ -58,3 +58,7 @@ Part 6, 1 with the first half of 2, the second half of 2, 5, then 3 and 4. All p
 ## 5. Result
 
 `docs/MASTER_EXAM_RESULT.md` gives both scores of every part, the counts of error labels, the digests and the running time. Rows of a holdout are never shown. AERO AI is called Master UAV only if all seven parts pass.
+
+## Amendment 1 · 2026-12-28, before the harness exists
+
+The rehearsal asks every row once. A skill that misses its line that way is asked twice more on the same rows and is then counted by majority, exactly as in part 1. Otherwise the rehearsal would demand more than the exam. No line of the exam changes.

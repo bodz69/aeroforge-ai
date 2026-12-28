@@ -1,0 +1,105 @@
+{
+  "type": "object",
+  "required": [
+    "sheet",
+    "evidence",
+    "fault",
+    "time_s",
+    "recommendation"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "speed",
+        "altitude",
+        "satellites",
+        "battery",
+        "landing",
+        "jump_north",
+        "jump_east",
+        "waypoints"
+      ],
+      "properties": {
+        "speed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "altitude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "satellites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "battery": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "landing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "jump_north": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "jump_east": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "waypoints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fault": {
+      "type": "string",
+      "enum": [
+        "nominal",
+        "altitude_overshoot",
+        "waypoint_missed",
+        "landed_away",
+        "gps_glitch",
+        "battery_failsafe",
+        "overspeed",
+        "gps_loss"
+      ]
+    },
+    "time_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "recommendation": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

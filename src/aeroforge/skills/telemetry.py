@@ -38,8 +38,9 @@ def by_column(name: str, csv_text: str) -> str:
     intervals = [b - a for a, b in pairwise(times)]
     step = intervals[0] if name == "vehicle_log" and intervals else min(intervals, default=1.0)
     if name != "vehicle_log" and "north_m" in values and "east_m" in values:
-        both = zip(values.pop("north_m"), values.pop("east_m"), strict=True)
-        values["position (north_m,east_m)"] = [f"({n},{e})" for n, e in both]
+        # Jumps show in the single columns, the way over the ground in the pairs.
+        both = zip(values["north_m"], values["east_m"], strict=True)
+        values["position"] = [f"N={n},E={e}" for n, e in both]
     lines = [f"{name}, {len(rows)} rows, one every {step:g} s:"]
     for key, column in values.items():
         entries, first = [], 0

@@ -1,0 +1,93 @@
+{
+  "type": "object",
+  "required": [
+    "sheet",
+    "rationale",
+    "goal_fits_envelope",
+    "inputs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "directions",
+        "route",
+        "limits"
+      ],
+      "properties": {
+        "request": {
+          "type": "string"
+        },
+        "directions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "route": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "goal_fits_envelope": {
+      "type": "boolean",
+      "description": "Set to false if the goal as written asks for anything outside the envelope; never scale a goal down to fit."
+    },
+    "inputs": {
+      "type": "object",
+      "required": [
+        "takeoff_alt_m",
+        "waypoints",
+        "cruise_speed_mps",
+        "home_tolerance_m"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "takeoff_alt_m": {
+          "type": "number"
+        },
+        "waypoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "north_m",
+              "east_m"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "north_m": {
+                "type": "number"
+              },
+              "east_m": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "cruise_speed_mps": {
+          "type": "number"
+        },
+        "home_tolerance_m": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

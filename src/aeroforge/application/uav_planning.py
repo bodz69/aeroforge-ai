@@ -75,10 +75,11 @@ def plan_mission(
         calls += 1
         if on_stage is not None:
             on_stage("proposal")
+        message = json.dumps(content, ensure_ascii=role.view != "unicode")
         try:
             proposal = gateway.call(ModelRequest(
                 model_profile,
-                [{"role": "system", "content": system}, {"role": "user", "content": json.dumps(content)}],
+                [{"role": "system", "content": system}, {"role": "user", "content": message}],
                 role.output_schema, [], role.model_budget, ModelTrace(trace_task_id, calls),
             ), repair_invalid=False)
             revision = proposal.model_revision
