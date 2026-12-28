@@ -238,3 +238,11 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
 - **Lệnh giữa chuyến bay** (đứng yên, về nhà, hạ cánh) có bài kiểm tra tích hợp trên cả hai loại máy bay, đều đạt. Đây là phần MU7 cần.
 - **Vòng lặp khi suy nghĩ**: với thông số "chính xác" (temperature 0,6, không phạt lặp), 5 trong 41 câu đầu của thăm dò lượt 3 kẹt trong chuỗi "Wait, I need to
   check…", 4 câu trong đó sai. Thêm nhánh so sánh dùng thông số gốc của mô hình trên cùng đề trước khi chốt cấu hình cho MU2b.
+- **MU7, thiết kế chốt trước khi viết mã** (`docs/MU7_COMMANDER.md`): một câu nói đi hết chuỗi hiểu, lập đường, kiểm tra, bay, xử lý sự cố, chẩn đoán, báo cáo. Định
+  nghĩa luôn thế nào là đạt ở phần thi 3 và 4. Đồng hồ mô phỏng vẫn chạy trong lúc AI suy nghĩ, máy bay phải bay đứng chờ và tốn pin thật cho khoảng đó.
+- **Lõi bay biết vùng cấm** (bản `core.k4.9`): trước đây khi mất liên lạc máy bay bay thẳng về nhà, đường thẳng đó có thể cắt vùng cấm. Nay nó chọn đường về ngắn nhất không
+  chạm vùng nào, không có đường thì hạ cánh tại chỗ, và nhận được đường bay mới giữa chuyến. AERO AI viết cả 17 đề WO27a–q, 12 đề đạt ngay lượt đầu, không đề nào phải chia nhỏ.
+  Khi rà soát, Claude tìm ra một lỗi mà bài thi của chính mình bỏ sót (so chiều dài đường về thiếu đoạn đầu và đoạn cuối) và một chỗ số nguyên cực lớn làm dừng phần mềm.
+  AI đã sửa cả hai. Không có vùng cấm thì 120 chuyến bay thử cho kết quả giống hệt bản cũ.
+- **Hai bài báo** được bổ sung hạn chế: khuôn trả lời chưa bao giờ cho AI xem, và thông số mặc định của mô hình phạt lặp chữ số.
+

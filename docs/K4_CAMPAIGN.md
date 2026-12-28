@@ -43,6 +43,10 @@ Private development flights compared control laws before the orders were given t
 * The horizontal law for admitted missions is now acceleration = 2.0 × velocity error − measured drag, limited to 8 m/s² (39° of tilt, the vehicle files allow 40°). Rotor thrust acts along the vertical axis of the body, so the accelerometer reading perpendicular to that axis is the drag. It is smoothed with a time constant of 0.2 s. There is no horizontal integrator (WO25e, f, c3). K2 and K3 keep their controller.
 * The position gain of the shared GPS estimator drops from 0.05 to 0.02 (WO25g), because receiver noise of 1.2 m dominated the landing error. The K3 campaign therefore has to pass 338/338 again. The K2 campaign is part of K4 anyway.
 
+## Amendment 4 · 2026-12-28 · after campaign 01, before campaign 02
+
+Release `core.k4.9` prepares the mission commander ([MU7](MU7_COMMANDER.md), section 4). The vehicle can be told circles it must not enter (`SET_ZONES`). Every protective or operator return then takes the shortest of three ways home that keeps out of them: straight, back over the flown corners, or on over the remaining corners. If none is free it lands on the spot. During an operator hold `REROUTE` replaces the remaining waypoints (WO27a–q). Campaign flights send neither command, and with no zones the return is the straight line as before. On 120 private development missions (seed 880301) both releases gave the same numbers in every flight. No population, seed, criterion or threshold changes. Campaign 02 flies the whole matrix with the release that is current then.
+
 ## Campaign 01 · 2026-12-28
 
 Flown at `fc5e4c1`, release `core.k4.8`, eight workers on wisdom1. **Not accepted**: every flight passed, one of the twenty spoken goals did not reach the simulator. The [complete summary](K4_CAMPAIGN_01.json) lists every run and the archive digests.
