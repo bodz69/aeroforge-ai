@@ -1,6 +1,7 @@
 from aeroforge.core.fc.gate import Gate
 from aeroforge.core.fc.priority import priority
 from aeroforge.core.fc.override import override
+from aeroforge.core.fc.go_home import go_home
 
 
 def escalate(
@@ -14,6 +15,8 @@ def escalate(
     action = priority(g.action, actions)
 
     if action != g.action:
+        if action == "RTL":
+            action = go_home(g, position)
         g.action = action
         g.anchor = position
         g.started = now
