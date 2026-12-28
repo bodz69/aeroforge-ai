@@ -14,6 +14,7 @@
         "kept",
         "legs",
         "zones",
+        "blocked",
         "bends",
         "decision",
         "route"
@@ -33,6 +34,12 @@
           }
         },
         "zones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blocked": {
           "type": "array",
           "items": {
             "type": "string"

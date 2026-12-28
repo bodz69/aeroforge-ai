@@ -76,6 +76,8 @@ class Fake:
             assert "FS_" not in str(data) and "ACTION_" not in str(data)
         if name == "report":
             assert "goal" not in data and "analysis" not in data
+        if name == "plan":
+            assert set(data) == {"goal"} and data["goal"].startswith(self.row["text"])
         if name == "reroute":
             assert request.budget.max_output_tokens == 8000 and timeout_s <= 180
         answer = self.answer(name, data)
@@ -167,6 +169,22 @@ def test_all_groups(rows, tmp_path, simulated):
 
 def pick(rows, group):
     return next(r for r in rows if r["group"] == group)
+
+
+@pytest.mark.parametrize("goal, suffix", [
+    ("Fly a square.", " Fly at 10 m altitude at 5 m/s."),
+    ("Fly a square, speed 7 m/s.", " Fly at 10 m altitude."),
+    ("Fly a square, altitude 12 m.", " Fly at 5 m/s."),
+    ("Fly a square, altitude 12 m, speed 7 m/s.", ""),
+    ("Bay hình vuông.", " Bay ở độ cao 10 m, tốc độ 5 m/s."),
+    ("Bay hình vuông, tốc độ 7 m/s.", " Bay ở độ cao 10 m."),
+    ("Bay hình vuông, độ cao 12 m.", " Bay với tốc độ 5 m/s."),
+    ("Bay hình vuông, độ cao 12 m, tốc độ 7 m/s.", ""),
+])
+def test_plan_message(goal, suffix):
+    settings = dict(takeoff_alt_m=12, cruise_speed_mps=7) | commander_rules.defaults(goal)
+    message = commander_calls.TASKS["plan"].user_message(dict(goal=goal, input=settings))
+    assert message == json.dumps({"goal": goal + suffix}, ensure_ascii=False)
 
 
 BAD = {

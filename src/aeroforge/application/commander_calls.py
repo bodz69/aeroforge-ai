@@ -32,9 +32,31 @@ def _data(row: Row) -> str:
     return json.dumps(row["input"], ensure_ascii=False, separators=(",", ":"))
 
 
+def _plan(row: Row) -> str:
+    """Keep the settings for validation, but give plan its usual goal-only message."""
+    goal = row["goal"]
+    missing = rules.defaults(goal)
+    if missing:
+        vi = rules.language(goal) == "vi"
+        parts = []
+        if "takeoff_alt_m" in missing:
+            altitude = missing["takeoff_alt_m"]
+            parts.append(f"ở độ cao {altitude} m" if vi else f"at {altitude} m altitude")
+        if "cruise_speed_mps" in missing:
+            speed = missing["cruise_speed_mps"]
+            parts.append(f"tốc độ {speed} m/s" if vi else f"at {speed} m/s")
+        if vi:
+            sentence = ("Bay " if "takeoff_alt_m" in missing else "Bay với ") + ", ".join(parts)
+        else:
+            sentence = "Fly " + " ".join(parts)
+        goal = goal.rstrip()
+        goal += (" " if goal.endswith((".", "?", "!")) else ". ") + sentence + "."
+    return json.dumps({"goal": goal}, ensure_ascii=False)
+
+
 TASKS: dict[str, Skill | RepairRules] = {
     "commander": RepairRules("commander", rules.commander_violations, _data),
-    "plan": RepairRules("plan", rules.plan_violations),
+    "plan": RepairRules("plan", rules.plan_violations, _plan),
     "geofence": geofence.SKILL,
     "preflight": preflight.SKILL,
     "reroute": RepairRules("reroute", rules.reroute_violations, _reroute),

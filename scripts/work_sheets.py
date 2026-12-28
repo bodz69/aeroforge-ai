@@ -6,6 +6,11 @@ import re
 from io import StringIO
 from itertools import pairwise
 
+if __package__:
+    from .skill_sheets import circle
+else:
+    from skill_sheets import circle
+
 
 def n(x, k=2):
     s = f"{x:.{k}f}".rstrip("0").rstrip(".") if k else f"{x:.0f}"
@@ -25,13 +30,6 @@ def sub(a, c, k=2):
     return r(a - c, k), f"{n(a, k)} - {b(c, k)} = {n(a - c, k)}"
 
 
-def two(a, c, d, e, sign="+", k=2):
-    """a*c + d*e with both products written out."""
-    p, q = r(a * c, k), r(d * e, k)
-    v = r(p + q if sign == "+" else p - q, k)
-    return v, f"{n(a, k)}*{b(c, k)} {sign} {b(d, k)}*{b(e, k)} = {n(p, k)} {sign} {b(q, k)} = {n(v, k)}"
-
-
 def root(p, q):
     v = r(math.sqrt(p + q))
     return v, f"sqrt({n(p)} {'-' if q < 0 else '+'} {n(abs(q))}) = sqrt({n(p + q)}) = {n(v)}"
@@ -40,10 +38,6 @@ def root(p, q):
 def length(x, y):
     """The root of two squares, the squares written out."""
     return root(r(x * x), r(y * y))
-
-
-def div(a, c, k=2):
-    return r(a / c, k), f"{n(a)}/{b(c)} = {n(a / c, k)}"
 
 
 def point(p):
@@ -65,26 +59,6 @@ def leg(a, c):
     return x, y, d, f"N {xs}, E {ys}, d = {ds}"
 
 
-def square(x, y):
-    """d^2 as it stands under the root of the leg."""
-    return r(r(x * x) + r(y * y))
-
-
-def circle(a, x, y, d, z):
-    """Does the circle z block the leg that starts at a with the components x, y and the length d?"""
-    c, need, D = point(z), r(z["radius_m"] + 2), square(x, y)
-    p, ps = sub(c[0], a[0])
-    q, qs = sub(c[1], a[1])
-    along, als = two(p, x, q, y)
-    s = f"leg N {n(x)}, E {n(y)}, d {n(d)}, D {n(D)}. need {n(z['radius_m'])} + 2 = {n(need)}. centre N {ps}, E {qs}, along {als}, "
-    if not 0 < along < D:
-        return False, along, 0, s + ("not above 0" if along <= 0 else f"not below {n(D)}") + ": CLEAR"
-    side, sis = two(p, y, q, x, "-")
-    off, os = div(abs(side), d)
-    hit = off < need
-    return hit, along, side, s + f"between 0 and {n(D)}, side {sis}, off {os}, " + (f"below {n(need)}: BLOCKING" if hit else f"not below {n(need)}: CLEAR")
-
-
 def shift(c, k, u, minus):
     """c - k*u or c + k*u, the product first."""
     e = r(k * u)
@@ -97,14 +71,19 @@ def bend(x, y, d, along, side, z, flip=False):
     """One bend beside the circle, on the side of the leg that is away from its centre."""
     c, R = point(z), r(z["radius_m"] + 3)
     m = r(along / d)
-    L = min(m, r(d - m))
-    s = [f"centre {at(c)}, radius {n(z['radius_m'])}, flight N {n(x)}, E {n(y)}, d {n(d)}, along {n(along)}, side {n(side)}"]
-    first = f"m = {n(along)}/{n(d)} = {n(m)}, {n(d)} - {n(m)} = {n(d - m)}, L = {n(L)}, R = {n(z['radius_m'])} + 3 = {n(R)}"
-    if L <= R:
-        return None, [*s, first + ", L is not above R: no detour"]
+    rest, rs = sub(d, m)
+    diff, ds = sub(rest, m)
+    L = rest if diff < 0 else m
+    room, ls = sub(L, R)
+    first = (f"centre {at(c)}, radius {n(z['radius_m'])}, m = {n(along)}/{n(d)} = {n(m)}, "
+             f"rest {rs}, rest - m {ds}, {'negative' if diff < 0 else 'not negative'}: L = {n(L)}, "
+             f"R = {n(z['radius_m'])} + 3 = {n(R)}, L - R {ls}")
+    if room <= 0:
+        return None, [first + ", not positive: no detour"]
     q, qs = root(r(L * L), -r(R * R))
     k = r(r(R * L) / q)
-    s.append(f"{first}, q = sqrt({n(L)}*{n(L)} - {n(R)}*{n(R)}) = {qs}, k = {n(R)}*{n(L)}/{n(q)} = {n(R * L)}/{n(q)} = {n(k)}")
+    s = [f"{first}, positive: q = sqrt({n(L)}*{n(L)} - {n(R)}*{n(R)}) = {qs}, "
+         f"k = {n(R)}*{n(L)}/{n(q)} = {n(R * L)}/{n(q)} = {n(k)}"]
     u, v = r(x / d, 3), r(y / d, 3)
     neg = (side < 0) != flip
     (N, ns), (E, es) = shift(c[0], k, v, not neg), shift(c[1], k, u, neg)
@@ -124,45 +103,67 @@ def reroute(q):
         x, xs = sub(w["north_m"], new["north_m"])
         y, ys = sub(w["east_m"], new["east_m"])
         d, ds = length(x, y)
-        keep = d >= need
-        sheet["kept"].append(f"waypoint {i} {at(point(w))}: N {xs}, E {ys}, {ds}, {'not below' if keep else 'below'} {n(need)}: {'KEEP' if keep else 'DROP'}")
-        if keep:
+        room, line = sub(d, need)
+        sheet["kept"].append(f"waypoint {i} {at(point(w))}: N {xs}, E {ys}, {ds}, room {line}, "
+                             + ("negative: DROP" if room < 0 else "not negative: KEEP"))
+        if room >= 0:
             kept.append((f"waypoint {i}", point(w)))
-    keys = ("kept", "legs", "zones", "bends", "decision", "route")
-    sheet |= {"legs": [], "zones": [], "bends": [], "decision": "", "route": []}
+    sheet.update(legs=[], zones=[], blocked=[], bends=[], decision="", route=[])
     if not kept:
         sheet["decision"] = "RTL, no waypoint is kept"
-        return {k: sheet[k] for k in keys}, {"command": "RTL", "waypoints": []}
+        return sheet, {"command": "RTL", "waypoints": []}
     stops = [("UAV", here), *kept, ("home", (0, 0))]
-    route, why = [], ""
+    # Finish every zone check before attempting any bend, even if the first bend fails.
+    legs = []
     for (an, a), (cn, c) in pairwise(stops):
         x, y, d, s = leg(a, c)
         sheet["legs"].append(f"{an} to {cn}: {s}")
-        hits = []
+        endpoints = f"from {at(a)} to {at(c)}"
+        block = None
         for i, z in enumerate(zones, 1):
-            hit, along, side, line = circle(a, x, y, d, z) if d else (False, 0, 0, "CLEAR")
-            sheet["zones"].append(f"{an} to {cn}, zone {i}: {line}")
+            hit, along, side, line = circle(a, x, y, d, z)
+            sheet["zones"].append(f"{an} to {cn}, zone {i}: {endpoints}, {line}")
             if hit:
-                hits.append((along, side, i, z))
-        if hits:
-            along, side, i, z = min(hits, key=lambda h: h[0])
+                if block:
+                    diff, line = sub(along, block[1])
+                    sheet["zones"].append(f"along zone {i} minus zone {block[0]}: {line}, "
+                                          + ("negative: use this zone" if diff < 0 else "not negative: keep earlier zone"))
+                    if diff >= 0:
+                        continue
+                summary = (f"{an} to {cn} by zone {i}: {endpoints}, leg N {n(x)}, E {n(y)}, "
+                           f"d {n(d)}, along {n(along)}, side {n(side)}")
+                block = i, along, side, summary
+        if block:
+            sheet["blocked"].append(block[-1])
+        legs.append((an, a, cn, c, x, y, d, block))
+
+    route, why = [], ""
+    for an, a, cn, c, x, y, d, block in legs:
+        if block:
+            i, along, side, summary = block
             for flip in (False, True):
-                B, lines = bend(x, y, d, along, side, z, flip)
-                sheet["bends"] += [f"{an} to {cn} around zone {i}: {line}" for line in lines]
+                sheet["bends"].append(summary)
+                B, lines = bend(x, y, d, along, side, zones[i - 1], flip)
+                sheet["bends"].extend(lines)
                 if B is None:
                     why = f"no detour from {an} to {cn}"
                     break
-                bad = None
+                bad = False
                 for (pn, p), (tn, t) in ((("start", a), ("bend", B)), (("bend", B), ("end", c))):
                     x1, y1, d1, s1 = leg(p, t)
                     sheet["bends"].append(f"{pn} to {tn}: {s1}")
                     for j, other in enumerate(zones, 1):
                         hit, *_, line = circle(p, x1, y1, d1, other)
                         sheet["bends"].append(f"zone {j}: {line}")
-                        bad = bad or (j if hit else None)
+                        bad |= hit
                     if bad:
                         break
-                if not bad and max(map(abs, B)) <= 200:
+                for axis, value in zip(("N", "E"), B):
+                    room, line = sub(200, abs(value))
+                    sheet["bends"].append(f"{axis} room {line}, " + ("negative: blocked" if room < 0 else "not negative: OK"))
+                    if room < 0:
+                        bad = True
+                if not bad:
                     route.append((f"bend {at(B)}", B))
                     why = ""
                     break
@@ -171,14 +172,15 @@ def reroute(q):
                 break
         if cn != "home":
             route.append((f"{cn} {at(c)}", c))
-    if not why and len(route) > 5:
-        why = f"{len(route)} points are more than 5"
+    count_room, line = sub(5, len(route))
+    if not why and count_room < 0:
+        why = f"point count room {line}, negative"
     if why:
         sheet["decision"] = f"RTL, {why}"
-        return {k: sheet[k] for k in keys}, {"command": "RTL", "waypoints": []}
-    sheet["decision"] = "REROUTE"
+        return sheet, {"command": "RTL", "waypoints": []}
+    sheet["decision"] = f"REROUTE, point count room {line}, not negative"
     sheet["route"] = [s for s, _ in route]
-    return {k: sheet[k] for k in keys}, {"command": "REROUTE", "waypoints": rows([p for _, p in route])}
+    return sheet, {"command": "REROUTE", "waypoints": rows([p for _, p in route])}
 
 
 # Parse only the practice vocabulary. No scoring references or incident metadata.
@@ -215,7 +217,7 @@ def commander(inp):
 
     def check(name, left, right):
         room, line = sub(left, right)
-        limits.append(f"{name}: {line}, {'broken' if room < 0 else 'OK'}")
+        limits.append(f"{name}: room {line}, " + ("negative: broken" if room < 0 else "not negative: OK"))
         if room < 0:
             broken.append(name)
 
@@ -223,6 +225,7 @@ def commander(inp):
     check("maximum altitude", 30, h)
     check("minimum speed", v, 1)
     check("maximum speed", 10, v)
+    check("waypoint count", 5, 3 if shape else 1)
     check("N magnitude", 200, abs(dest[0]))
     check("E magnitude", 200, abs(dest[1]))
     d, line = length(*dest)
@@ -262,16 +265,17 @@ def flight_review(inp):
         if not values:
             lines.append("No later sample: stop")
             return
-        checked = []
+        worst = None
         for t, value, detail in values:
             room, line = sub(value, limit) if minimum else sub(limit, value)
-            checked.append((room, t, f"limit {n(limit)}, {detail} at second {n(t)}, room {line}"))
-        for room, t, line in checked:
+            evidence = f"limit {n(limit)}, {detail} at second {n(t)}, room {line}"
             if room < 0:
-                lines.append(f"{line}: {label}")
-                findings.append((label, t, line))
+                lines.append(f"{evidence}, negative: {label}")
+                findings.append((label, t, evidence))
+            elif worst is None or sub(room, worst[0])[0] < 0:
+                worst = room, evidence
         if not lines:
-            lines.append(min(checked, key=lambda x: x[0])[2] + ": OK")
+            lines.append(worst[1] + ", not negative: OK")
         lines[-1] += ", stop"
 
     for field, limit, label in (("link_age_s", 1.5, "LINK_LOSS"), ("sats", 6, "GPS_LOSS"),
@@ -289,9 +293,9 @@ def flight_review(inp):
     if changes:
         evidence = f"SET_ZONES at second {n(changes[0])}"
         findings.append(("AIRSPACE_CHANGE", changes[0], evidence))
-        sheet["commands"] = [evidence + ": AIRSPACE_CHANGE, stop"]
+        sheet["commands"] = [f"{evidence}, room {sub(0, len(changes))[1]}, negative: AIRSPACE_CHANGE, stop"]
     else:
-        sheet["commands"] = ["No later SET_ZONES: stop"]
+        sheet["commands"] = ["No later SET_ZONES, room 0 - 0 = 0, not negative: OK, stop"]
     label, second, evidence = findings[0] if findings else ("NOMINAL", 0, "All checks OK. No later SET_ZONES.")
     return dict(sheet=sheet, evidence=evidence, label=label, time_s=second)
 

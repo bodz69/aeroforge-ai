@@ -78,8 +78,56 @@ def test_review_message_fits_context():
 
 
 def test_reroute_examples_are_ground_checked():
+    assert load_named_role("uav_reroute").instruction.startswith("You guide")
+    covered = set()
     for message, answer in roles.reroutes(json.loads(
         Path(roles.__file__).with_name("reroute_examples.json").read_bytes()
     )["examples"]):
         request = dict(json.loads(message), battery_pct=100, alt_m=10, cruise_speed_mps=6)
         assert not rules.reroute_violations(answer, dict(input=request))
+        sheet = answer["sheet"]
+        assert list(sheet) == ["kept", "legs", "zones", "blocked", "bends", "decision", "route"]
+        if answer["command"] == "RTL":
+            covered.add("RTL")
+        elif any(line.endswith("DROP") for line in sheet["kept"]):
+            covered.add("drop")
+        if not sheet["blocked"]:
+            assert not sheet["bends"]
+        else:
+            assert sheet["bends"][0] == sheet["blocked"][0]
+            for line in sheet["blocked"]:
+                name, data = line.split(": ")
+                leg, zone = name.split(" by ")
+                covered.add("first" if leg.startswith("UAV") else "last" if leg.endswith("home") else "middle")
+                prefix = f"{leg}, {zone}: " + data.split(", along")[0]
+                assert any(z.startswith(prefix) and z.endswith("negative: BLOCKING") for z in sheet["zones"])
+    assert covered == {"first", "middle", "last", "drop", "RTL"}
+
+
+def test_blocked_legs_keep_their_own_geometry():
+    request = dict(north_m=0, east_m=0, waypoints=[dict(north_m=100, east_m=0)],
+                   zones=[dict(north_m=40, east_m=0, radius_m=12)])
+    sheet, answer = work_sheets.reroute(request)
+    assert sheet["blocked"] == [
+        "UAV to waypoint 1 by zone 1: from N=0 E=0 to N=100 E=0, leg N 100, E 0, d 100, along 4000, side 0",
+        "waypoint 1 to home by zone 1: from N=100 E=0 to N=0 E=0, leg N -100, E 0, d 100, along 6000, side 0",
+    ]
+    assert [line for line in sheet["bends"] if " by zone " in line] == sheet["blocked"]
+    assert len(answer["waypoints"]) == 3 and answer["waypoints"][1] == request["waypoints"][0]
+    assert "D - along 10000 - 4000 = 6000, positive" in sheet["zones"][0]
+    assert "room 0 - 14 = -14, negative: BLOCKING" in sheet["zones"][0]
+
+
+def test_zero_room_is_clear():
+    request = dict(goal="Visit the point 50 m east of home and return.",
+                   zones=[dict(north_m=0, east_m=59, radius_m=9)])
+    answer = work_sheets.commander(request)
+    assert answer["kind"] == "VISIT"
+    assert "target outside circle: room 9 - 9 = 0, not negative: OK" in answer["sheet"]["limits"]
+    sample = roles.sample("NOMINAL")
+    sample["vehicle_log.csv"] = sample["vehicle_log.csv"].replace("12,3,0.5", "6,10,1.5")
+    answer = work_sheets.flight_review(sample)
+    assert answer["label"] == "NOMINAL"
+    for field in ("sats", "link_age_s", "gps_error_m"):
+        assert "at second 2" in answer["sheet"][field][0]
+        assert "= 0, not negative: OK" in answer["sheet"][field][0]
