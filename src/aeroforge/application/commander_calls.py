@@ -90,7 +90,8 @@ def ask_stage(
     else:
         role = load_named_role("uav_" + name)
     profile = {"commander": PRECISE, "report": PRECISE, "reroute": reroute_profile}.get(name, V3_PROFILE)
-    row = dict(goal=goal, input=inputs)
+    # Checkpoints sort JSON keys. Keep generated request bytes identical after reload.
+    row = json.loads(encode(dict(goal=goal, input=inputs)))
     stage = stages.setdefault(name, dict(profile=profile, model_s=0.0, input_sha256=digest(encode(row))))
     if stage["input_sha256"] != digest(encode(row)) or stage["profile"] != profile:
         raise ValueError("Stage input or profile changed during resume")

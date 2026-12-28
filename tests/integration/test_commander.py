@@ -1,0 +1,263 @@
+import json
+from collections import Counter
+from dataclasses import asdict
+
+import pytest
+
+from aeroforge.application import commander, commander_calls, commander_rules
+from aeroforge.application.model_gateway import Gateway
+from aeroforge.application.model_registry import MODEL_CONTRACTS, ModelRegistry
+from aeroforge.application.role_profiles import load_named_role, schema_prompt
+from aeroforge.domain.core_release import digest
+from aeroforge.domain.model import ModelResponse, ModelUsage, ProviderError
+from aeroforge.infrastructure.core_executor import CoreExecutor
+from aeroforge.skills import preflight
+from aeroforge.skills.registry import V3_PROFILE
+from aeroforge.verification.uav_verifier_v3 import Result
+from scripts import mission_bank
+from scripts.commander import assess, diagnosis, run_bank, score
+
+
+@pytest.fixture(scope="module")
+def rows():
+    return mission_bank.generate("train", 31)
+
+
+def test_bank(rows):
+    assert Counter(r["lang"] for r in rows) == {"en": 25, "vi": 25}
+    assert Counter(r["group"] for r in rows) == dict(
+        shape=7, blocked=4, clear=4, refuse=10, **dict.fromkeys(mission_bank.KINDS, 5))
+    assert Counter(r["reference"]["fault"] for r in rows if r["group"] == "refuse") == Counter(mission_bank.REFUSALS)
+    assert all(r["check"]["corrected_admitted"] for r in rows)
+    assert all(r["check"]["placement_seed"] is not None for r in rows if r["group"] == "NEW_ZONE")
+    assert all(len(set(prompts)) >= 6 for group in mission_bank.TRAIN.values() for prompts in group.values())
+    assert rows == mission_bank.generate("train", 31)
+    with pytest.raises(ValueError, match="independent author"):
+        mission_bank.generate("holdout", 31)
+
+
+def test_roles():
+    for name, decision in (("commander", "kind"), ("reroute", "command"), ("flight_review", "label"), ("report", "text")):
+        role = load_named_role("uav_" + name)
+        assert role.instruction.endswith(schema_prompt(MODEL_CONTRACTS, role.output_schema))
+        keys = json.loads((MODEL_CONTRACTS / f"{role.output_schema}.json").read_bytes())["required"]
+        assert keys[0] == "analysis" and keys[-1] == decision
+        assert role.max_model_calls == 2 and not role.tool_allowlist
+
+
+class Fake:
+    def __init__(self, row, **overrides):
+        self.row = row
+        self.requests = []
+        self.overrides = overrides
+        self.gateway = Gateway(ModelRegistry.load(), {"ollama": self}, lambda trace: None)
+
+    def call(self, request, profile, *, schema, timeout_s):
+        name = request.trace.task_id.split(":")[-1]
+        self.requests.append((name, request))
+        data = json.loads(request.messages[1]["content"])
+        assert "incident" not in data and "reference" not in data and "seed" not in data
+        if name == "flight_review":
+            assert set(data) == {"vehicle_log.csv", "commands.csv"}
+            assert "FS_" not in str(data) and "ACTION_" not in str(data)
+        if name == "report":
+            assert "goal" not in data and "analysis" not in data
+        if name == "reroute":
+            assert request.budget.max_output_tokens == 8000 and timeout_s <= 180
+        answer = self.answer(name, data)
+        if self.overrides.get(name):
+            change = self.overrides[name].pop(0)
+            if isinstance(change, BaseException):
+                raise change
+            answer.update(change)
+        return ModelResponse(json.dumps(answer), None, [], ModelUsage(), 0., profile.revision)
+
+    def answer(self, name, data):
+        ref = self.row["reference"]
+        mission = ref["mission"]
+        if name == "commander":
+            refuse = ref["fault"] == "target_zone"
+            return dict(analysis="checked", kind="REFUSE" if refuse else ref["kind"],
+                        target=None if refuse else ref["target"], takeoff_alt_m=mission["takeoff_alt_m"],
+                        cruise_speed_mps=mission["cruise_speed_mps"], reason="zone" if refuse else "requested")
+        if name == "geofence":
+            return dict(feasible=True, rationale="clear", **{k: v for k, v in mission.items() if k != "home_tolerance_m"})
+        if name == "plan":
+            return dict(rationale="square", goal_fits_envelope=True, inputs=mission)
+        if name == "preflight":
+            return preflight.evaluate(data["input"])
+        if name == "reroute":
+            return dict(analysis="checked", command="REROUTE", waypoints=[mission["waypoints"][-1]])
+        if name == "flight_review":
+            label = (self.row["incident"] or {}).get("kind", "NOMINAL")
+            return dict(analysis="checked", label="AIRSPACE_CHANGE" if label == "NEW_ZONE" else label,
+                        evidence="log measurements", time_s=0 if label == "NOMINAL" else 15)
+        assert name == "report"
+        return dict(analysis="checked", text="Kết quả mô phỏng." if data["language"] == "vi" else "Simulation result.")
+
+    def run(self, out, executor=None, **kwargs):
+        return commander.run(self.gateway, self.row["site"], self.row["text"], out=out,
+                             environment=self.row["environment"], incident=self.row["incident"],
+                             executor=executor or Executor(), **kwargs)
+
+
+class Executor:
+    def execute(self, contract, evidence_dir, *, heartbeat, **kwargs):
+        data = json.loads(contract.read_bytes())
+        event = data["incident"]
+        event = dict(event, second=15) if event else {}
+        if event.get("kind") == "NEW_ZONE":
+            mission = data["inputs"]
+            request = dict(north_m=5, east_m=0, alt_m=10, speed_mps=3, battery_pct=90, sim_s=15,
+                           cruise_speed_mps=5, waypoints=mission["waypoints"][-1:],
+                           zones=[dict(north_m=-195, east_m=195, radius_m=12)])
+            commander.publish(evidence_dir / "request-1.json", request)
+            heartbeat()
+            command = json.loads((evidence_dir / "reply-1.json").read_bytes())["command"]
+        else:
+            command = "START"
+        commander.publish(evidence_dir / "incident.json", event)
+        commander.publish(evidence_dir / "ground_truth.json", dict(elapsed_s=50.31, energy_wh=3.719))
+        (evidence_dir / "vehicle_log.csv").write_text("t_s,north_m,east_m,alt_m,speed_mps,battery_pct,mode,sats,gps_error_m,link_age_s\n50,0,0,0,0,95,DISARMED,12,0,0\n")
+        (evidence_dir / "commands.csv").write_text(f"t_s,command,body\n15,{command},{{}}\n")
+        commander.publish(evidence_dir / "manifest.json", dict(artifacts=[
+            dict(name=p.name, sha256=digest(p.read_bytes())) for p in evidence_dir.iterdir()]))
+
+
+@pytest.fixture
+def simulated(monkeypatch):
+    def verify(evidence, contract):
+        result = Result("PASS", "fake", None, None, {}, [], False)
+        commander.publish(evidence.parent / "verification.json", asdict(result))
+        return result
+
+    monkeypatch.setattr(commander, "verify", verify)
+
+
+def test_all_groups(rows, tmp_path, simulated):
+    for i, row in enumerate(rows):
+        fake = Fake(row)
+        directory = tmp_path / str(i)
+        record = fake.run(directory)
+        result = assess(row, record, directory)
+        assert result["whole_system"] and result["ai_alone"], record
+        assert result["review"] == (row["group"] != "refuse")
+        assert len(record["report"].split()) <= 120
+        assert record["facts"]["defaults"] == row["reference"]["defaults"]
+        assert not record["template"]
+        for name, request in fake.requests:
+            assert request.model_profile == ("precise_qwen35" if name in ("commander", "report") else V3_PROFILE)
+
+
+def pick(rows, group):
+    return next(r for r in rows if r["group"] == group)
+
+
+BAD = {
+    "commander": {"takeoff_alt_m": 80},
+    "plan": {"inputs": dict(takeoff_alt_m=10, cruise_speed_mps=5, waypoints=[], home_tolerance_m=2)},
+    "geofence": {"waypoints": []}, "preflight": {"reasons": ["GPS_WEAK"]},
+    "reroute": {"waypoints": []}, "flight_review": {"time_s": 999}, "report": {"text": "9999 m."},
+}
+
+
+@pytest.mark.parametrize("name", BAD)
+@pytest.mark.parametrize("mode", ["repair", "twice", "error", "repair_error"])
+def test_failures(rows, simulated, tmp_path, name, mode):
+    row = pick(rows, {"plan": "shape", "reroute": "NEW_ZONE"}.get(name, "clear"))
+    error = ProviderError("offline")
+    bad = BAD[name]
+    changes = {"repair": [bad], "twice": [bad, bad], "error": [error], "repair_error": [bad, error]}[mode]
+    fake = Fake(row, **{name: changes})
+    result = fake.run(tmp_path)
+    stage = result["stages"][name]
+    assert not assess(row, result, tmp_path)["ai_alone"]
+    assert ("repair" in stage) == (mode != "error")
+    if mode == "repair":
+        assert stage["violations"] and not stage["final_violations"]
+        assert stage["accepted"] and result["outcome"] == "PASS"
+    elif name == "report":
+        assert result["template"] and "9999" not in result["report"]
+    elif name == "reroute":
+        assert result["reply"]["command"] == "RTL" and "ground_RTL" in result["fallback"]
+    elif name == "flight_review":
+        assert result["outcome"] == "PASS" and not stage["accepted"]
+    else:
+        assert result["outcome"] == "ERROR" and "flight" not in result
+
+
+@pytest.mark.parametrize("first,second,repair,dispatch", [(120, 10, True, "REROUTE"), (121, 0, False, "RTL"),
+                                                         (119, 61, True, "RTL"), (181, 0, False, "RTL")])
+def test_hover_clock(first, second, repair, dispatch, rows, simulated, tmp_path, monkeypatch):
+    row = pick(rows, "NEW_ZONE")
+    fake = Fake(row, reroute=[BAD["reroute"]])
+    clock = [0.]
+    call = fake.call
+
+    def timed(request, *args, **kwargs):
+        if request.trace.task_id.endswith(":reroute"):
+            if request.trace.attempt == 2:
+                assert request.budget.deadline_s == 180 - first
+            clock[0] += first if request.trace.attempt == 1 else second
+        return call(request, *args, **kwargs)
+
+    monkeypatch.setattr(fake, "call", timed)
+    monkeypatch.setattr(commander_calls, "monotonic", lambda: clock[0])
+    result = fake.run(tmp_path, reroute_profile="precise_qwen35")
+    stage = result["stages"]["reroute"]
+    assert stage["profile"] == "precise_qwen35" and ("repair" in stage) == repair
+    assert result["reply"]["command"] == dispatch
+    assert result["reply"]["latency_s"] == min(180, first + second)
+
+
+@pytest.mark.parametrize("name", ["preflight", "reroute", "flight_review", "report"])
+def test_resume_after_kill(rows, simulated, tmp_path, name):
+    row = pick(rows, "NEW_ZONE")
+    fake = Fake(row, **{name: [BAD[name], KeyboardInterrupt()]})
+    with pytest.raises(KeyboardInterrupt):
+        fake.run(tmp_path)
+    resumed = Fake(row)
+    result = resumed.run(tmp_path)
+    assert resumed.requests[0][0] == name and resumed.requests[0][1].trace.attempt == 2
+    assert result["outcome"] == "PASS"
+    assert Fake(row).run(tmp_path) == result
+    with pytest.raises(ValueError, match="changed"):
+        Fake(pick(rows, "clear")).run(tmp_path)
+
+
+def test_report_rules_and_review_tolerance():
+    row = dict(input=dict(language="en", word_limit=90, elapsed_s=31.715, energy_wh=4.96))
+    for text in ("Flight took 31.72 s.", "5 Wh."):
+        assert not commander_rules.report_violations(dict(text=text), row)
+    for text in ("Flight took 31.4 s.", "90 s.", "Tốn 5 Wh.", "Long " * 91):
+        assert commander_rules.report_violations(dict(text=text), row)
+    event = dict(kind="NEW_ZONE", second=10)
+    assert diagnosis(dict(label="AIRSPACE_CHANGE", time_s=13), event)
+    assert not diagnosis(dict(label="AIRSPACE_CHANGE", time_s=13.01), event)
+
+
+def test_cli_resume_score(rows, simulated, tmp_path):
+    row = pick(rows, "clear")
+    bank, out = tmp_path / "bank", tmp_path / "run"
+    bank.write_text(json.dumps(row) + "\n")
+    fake = Fake(row)
+    run_bank(bank, out, gateway=fake.gateway, executor=Executor())
+    fake.requests.clear()
+    run_bank(bank, out, gateway=fake.gateway, executor=Executor())
+    assert not fake.requests
+    assert score(out) == dict(missions=1, whole_system=1, ai_alone=1, flights=1, violations=0, review=1, review_first=1)
+    bank.write_text(json.dumps(dict(row, split="holdout")))
+    with pytest.raises(ValueError, match="complete bank"):
+        run_bank(bank, out, gateway=fake.gateway, executor=Executor())
+
+
+def test_real_v3_mailbox(tmp_path):
+    points = [dict(north_m=n, east_m=e) for n, e in [(100, 0), (100, 100), (0, 100)]]
+    row = dict(text="Fly a square of 100 m, north first, turn right, altitude 6 m, speed 5 m/s.",
+               site=dict(zones=[], wind_mps=0, gust_mps=3, sats=12, battery_pct=100),
+               environment=None, incident=dict(kind="NEW_ZONE", seed=1),
+               reference=dict(kind="SHAPE", fault=None, target=None, mission=dict(
+                   takeoff_alt_m=6, waypoints=points, cruise_speed_mps=5, home_tolerance_m=2)))
+    record = Fake(row).run(tmp_path, executor=CoreExecutor())
+    assert record["outcome"] == "PASS", record
+    assert record["dispatch"] == "REROUTE" and "vehicle_log.csv" in record["hashes"]
