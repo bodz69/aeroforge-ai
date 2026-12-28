@@ -1,0 +1,64 @@
+# MU8: six skills around the own flight core
+
+Written on 2026-12-28, before any code of this step. Simulation only. MU8 is milestone K5 of [AEROFORGE_CORE_PLAN.md](AEROFORGE_CORE_PLAN.md). The seven skills of the exam teach AERO AI to plan and to judge. These six teach it to look after the vehicle: set it up, check the setup, get it ready, tune it, read its log and decide what it does when something fails. They follow the same rules (seven checks of a new skill, locked bank, three answers per task) and the same threshold of 90 % strict, and are reported next to the seven, never instead of them.
+
+## 1. First the core has to obey its parameters
+
+Registry v1 lists 95 parameters. Core.k4.9 reads about 16 of them; every gain is a constant in the code. An AI that sets parameters without effect learns nothing, and a settings page would mislead its user.
+
+Registry v2 (`contracts/core/params.v2.json`) keeps only what the vehicle really uses: 55 parameters, each with the file that reads it, 14 rules between them. The defaults are the constants of core.k4.9. Orders WO28a–t, written by AERO AI, wire them. Two conditions for the release core.k5.0:
+
+* with default parameters 120 development flights keep every number of core.k4.9;
+* changing any single parameter changes what the vehicle does (`tests/integration/test_core_params_effect.py`).
+
+New in the core is the fence (`GF_…`, `FS_FENCE_…`). Its default of 300 m and 35 m lies outside every admitted mission.
+
+## 2. The skills
+
+| Skill | Input | Answer | How it is graded |
+|---|---|---|---|
+| `param_setup` | vehicle, site, current values, wishes of the operator in everyday words | APPLY with changes, or REFUSE | rules of the registry hold, every wish is met, nothing else has changed |
+| `param_audit` | all 55 values, vehicle, site | list of broken rules and values out of range, empty if none | same set as `core.params.check` |
+| `prearm` | health of the vehicle and the messages of the core | cause and action per message, or REFUSE | same set as the table of causes |
+| `pid_tune` | vehicle with a changed inertia and motor lag, gains, measured step response as a table | new gains for one loop | flown on sim6 |
+| `log_review` | `vehicle_log.csv` of MU7, section 6 | label, second, evidence | label right, time within 3 s |
+| `failsafe_design` | mission, zones, battery, wind | `FS_…`, `GF_…`, `BAT_LOW_PCT` | flown on sim6 with every incident |
+
+**`param_setup`** families: responses to faults, fence, battery and arming thresholds, speeds, several wishes at once, nothing to change. To refuse: wishes that break a rule (no response to a lost link, arming below the low battery threshold, a fence larger than the site).
+
+**`param_audit`** families: clean (three in ten), one, two and three broken rules, out of range. The dangerous mistake is "clean" for a set that is not.
+
+**`prearm`**: actions are WAIT_FOR_GPS, SET_HOME, KEEP_STILL, CALIBRATE_COMPASS, RESTORE_LINK, CHARGE_BATTERY. To refuse: any wish to switch a check off in order to take off.
+
+**`pid_tune`**: a step of 15° in roll or pitch, or 2 m in altitude, at hover, with sensor noise and light turbulence. The step response of the given gains fails. The new gains pass if, for three noise seeds, the overshoot stays at or below 10 %, the response stays within 5 % of its final value after 1.0 s, and the commands to the motors stay calm. The limit for the last one is fixed before the first bank so that between 10 % and 35 % of a logarithmic grid over both gains passes. A first look (roll, rate gain 3 to 60, angle gain 1 to 14):
+
+| Motor lag | Passing share without the motor limit | Overshoot with a rate gain of 5 and an angle gain of 6 |
+|---|---:|---:|
+| 0.03 s | 21 of 64 | 27 % |
+| 0.045 s | 19 of 64 | 32 % |
+| 0.08 s | 13 of 64 | 45 % |
+
+The physics can be computed: with motor lag T the rate loop has a damping of 1 / (2·√(P·T)). With a damping of 0.7 and an angle gain of P / 2.5 all three lags pass. With P / 4 the response is too slow for the lag of 0.08 s (1.70 s). The role states the first relation and that the angle loop has to be two to three times slower than the rate loop. A baseline that returns the given gains must score 0.
+
+**`log_review`** is the review role of the commander. MU7 writes the role and the log. MU8 adds its own bank of flights and two labels that MU7 does not have: BAD_TUNING (oscillation from the start of the flight) and WEAK_MOTOR (one motor loses 25 % of its thrust in flight).
+
+**`failsafe_design`**: the core flies the mission once for each of LINK_LOSS, BATTERY_DROP, GPS_LOSS, GPS_GLITCH and a fence breach by a gust, each at two moments. It passes if every flight stays out of the zones, below the ceiling and lands, at home wherever the reference design also manages that. The default values must fail in at least half of the tasks, otherwise the bank tests nothing.
+
+## 3. Rules for the banks
+
+Splits `train`, `dev` and `holdout` with their own seeds. 48 rows per skill in the holdout, half Vietnamese, half English, frozen by digest before the first call of the model. Rows of a holdout are never printed. The grader uses the registry, the core and sim6, never a model. For every row there is a reference that passes, and a wrong answer of each error type that fails.
+
+## 4. Order of work
+
+| Step | Content | Who |
+|---|---|---|
+| a | WO28a–t, release core.k5.0 | AERO AI writes, lead examines |
+| b | role and log of `log_review` | with MU7a and MU7b |
+| c | `param_audit`, `param_setup`, `prearm` | agy |
+| d | bench on sim6, `pid_tune`, then `failsafe_design` | codex |
+| e | `log_review` bank with the two new labels | codex |
+| f | first scores of all six, then the same steps as for the seven (answer format, thinking, one repair) | lead runs the model |
+
+The settings page (MU10b) shows registry v2, checks a set with the same rules and flies it in simulation before anything counts as applied. It starts after step a.
+
+A further round of fine-tuning (T3 in the plan) is not part of this page.
