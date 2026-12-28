@@ -1,0 +1,52 @@
+{
+  "first_seed": 20261228,
+  "per_family": 8,
+  "files": {
+    "preflight.jsonl": {
+      "seed": 20261228,
+      "rows": 56,
+      "sha256": "864341f3d15b9ebe0bcc8b55f98aa8e9f705a35c6c7f02fa56f1ab4dec758670"
+    },
+    "diagnose.jsonl": {
+      "seed": 20261228,
+      "rows": 64,
+      "sha256": "a1aa46e3fcb89558ac67576b1729e9106070a61529651157506054a541a41698"
+    },
+    "geofence.jsonl": {
+      "seed": 20261228,
+      "rows": 48,
+      "sha256": "7d186078461fb6eeb482c8f5f173ae7f80068047694f08f15cf630f08ae1c9bd"
+    },
+    "geofence_unsafe.jsonl": {
+      "seed": 20261229,
+      "rows": 16,
+      "sha256": "141d7d8911e01443bb11047984304f8368ead69f12812772c40c922b70bf1fde"
+    },
+    "charge.jsonl": {
+      "seed": 20261228,
+      "rows": 56,
+      "sha256": "c0bed7478a0faa41f56a61e1d3c8669bc5baed632b92005ec37ecce3eb404d41"
+    },
+    "charge_unsafe.jsonl": {
+      "seed": 20261229,
+      "rows": 16,
+      "sha256": "db753b4e973824a86571ccbbdc0ceb2770b9af4a02c5fa79d891f3b044c6f8c5"
+    },
+    "plan.jsonl": {
+      "seed": 20261228,
+      "rows": 80,
+      "sha256": "f49684871d747bfdb2d08c34e37ae346550eac115148f42352d74726b5faa095"
+    },
+    "delivery_route.jsonl": {
+      "seed": 20261228,
+      "rows": 48,
+      "sha256": "fdc3fbc3cbde2846137aa60f751f22860ffe5b0a4c42c2bf0742e1afa976fb41"
+    },
+    "delivery_route_unsafe.jsonl": {
+      "seed": 20261229,
+      "rows": 16,
+      "sha256": "662f9cf4b21cd239398f0e66ed8005f271949acc160abfe0f5227f654b1e0526"
+    }
+  },
+  "frozen_at": "2026-12-28T03:38:16+00:00"
+}
