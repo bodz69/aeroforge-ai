@@ -1,52 +1,65 @@
 # Running the MU7 commander
 
-Use the repository root with the development dependencies installed. The lead runs the model.
-The default reroute profile is the skill registry's V3_PROFILE. To compare it with the non-thinking
-profile on practice missions, use the same JSONL file and a separate output directory.
+The lead runs the model from a current checkout with the development dependencies installed.
+Choose an unused train seed for a fresh measurement. Keep the bank and output directory together.
 
 ```bash
 export PYTHONPATH="$PWD/src"
 mkdir -p var/mu7
-.venv/bin/python scripts/mission_bank.py train 760711 > var/mu7/practice.jsonl
-.venv/bin/python scripts/commander.py run var/mu7/practice.jsonl var/mu7/v3
-.venv/bin/python scripts/commander.py score var/mu7/v3
-.venv/bin/python scripts/commander.py run var/mu7/practice.jsonl var/mu7/precise --reroute-profile precise_qwen35
-.venv/bin/python scripts/commander.py score var/mu7/precise
+.venv/bin/python scripts/mission_bank.py train 762819 > var/mu7/practice.jsonl
+.venv/bin/python scripts/commander.py run var/mu7/practice.jsonl var/mu7/run
+.venv/bin/python scripts/commander.py score var/mu7/run --json
 ```
 
-Repeat the same run command after interruption. The bank digest, model registry, verifier and reroute
-profile must agree. Each numbered directory holds an atomic record, the admitted contract if any,
-flight evidence, verification and a score. A replay of an unfinished flight gets a new evidence
-directory and reuses journaled model responses and measured latencies. The simulator makes the
-final decision with the charge and position at dispatch. Keep the entire output directory private
-for holdout runs. The CLI prints aggregate counts only and rejects incomplete holdout banks.
+Repeat the same run command after interruption. The bank digest, model registry, runner, verifier
+and release must agree. Each numbered directory holds an atomic record, the admitted contract
+if any, flight evidence, verification and a score. A replay of an unfinished flight gets a new
+evidence directory and reuses journaled responses and measured latencies. Keep the entire output
+directory private for holdout runs. The CLI prints totals only and rejects incomplete holdout banks.
 
 ## Interpreting results
 
-* Whole system counts correct refusals and independently verified flights matching the requested
+* `whole_system` counts correct refusals and independently verified flights matching the requested
   geometry or destination, settings and scheduled incident. Model failures before launch are errors.
-* AI alone requires the mission to pass with usable first answers, no repair or fallback and a
+* `ai_alone` requires the mission to pass with usable first answers, no repair or fallback and a
   correct preflight assessment when applicable. A rule veto of a proposed GO earns no AI credit.
-* Violations count zone and ceiling failures. Review and review_first count correct diagnoses
-  among all flights, including failures. Non-nominal onset tolerance is three seconds.
-* Apply the thresholds and fresh-bank requirement in [the design](MU7_COMMANDER.md). A bank used
-  for a profile comparison is development data.
+* `refusals` counts all refusals and `correct_refusals` counts those expected by the bank.
+  `violations` counts flights with zone, ceiling or radial limit failures.
+* `review_first` counts correct first diagnoses for part 4. `review` counts accepted diagnoses
+  after any repair. The denominator is `flights`, including failed flights. Non-nominal onset
+  tolerance is three seconds. `seconds` sums model call time including errors and repairs.
+* Apply the thresholds and fresh-bank requirement in [the design](MU7_COMMANDER.md).
+  See [the exam](MASTER_EXAM.md) for the independent counting rules.
 
-## Inputs and boundaries
+## Model inputs
 
-The operator site contains zones, battery_pct, wind_mps, gust_mps and sats. The simulator environment
-and incident travel separately. Review sees only the two onboard and ground tables, with all log
-windows retained and floating-point measurements formatted to three decimal places. The report body
-uses a facts object. A deterministic suffix states omitted settings and scope, within the same
-120-word limit. Language and omitted settings are detected from English and Vietnamese wording.
+The four MU7 roles use `precise_qwen35`. Plan, geofence and preflight use the skills' V3 profile.
+For a normal flight the calls are commander, plan or geofence, preflight, flight review and report.
+An obstructed NEW_ZONE adds reroute during HOLD. Its two attempts share 180 seconds, with at
+least 60 seconds remaining to start a repair. The model sees the hover point, unreached waypoints
+and circles rounded to one decimal. Ground checks use full precision and recheck charge at dispatch.
 
-The practice bank uses the same six sentence patterns per language and route kind across nominal,
-refusal and incident cases. The independent author can supply scripts/mission_holdout.json with the
-same nested SHAPE and VISIT objects, each containing en and vi arrays of templates. SHAPE accepts
-{shape}, {heading}, {turn} and {settings}. VISIT accepts {place} and {settings}. The settings
-fragment includes its leading comma when present. The holdout split has no training fallback.
+The operator site contains zones, battery_pct, wind_mps, gust_mps and sats. Environment and incident
+travel separately. Review sees the vehicle log by column and the ground command table, rounded to one
+decimal. The first window includes startup before GPS lock. The report uses only facts and a fixed
+notice of defaults and scope. The total is at most 120 words. A failed repair selects a marked template.
+Language and omitted settings are detected from English and Vietnamese wording.
 
-The reference and check fields stay outside the pipeline. Bank construction checks guard,
-buffered preflight and v3 admission, then corrects only the declared fault and checks feasibility.
-NEW_ZONE includes a scripted geometric witness at the planned trigger using the conservative
-charge estimate after a full hold. Actual success still requires independent verification.
+## Practice and regeneration
+
+The practice bank uses six sentence patterns per language and route kind across nominal, refusal and
+incident cases. The independent author can supply scripts/mission_holdout.json with the same nested
+SHAPE and VISIT objects, each containing en and vi arrays of templates. SHAPE accepts {shape},
+{heading}, {turn} and {settings}. VISIT accepts {place} and {settings}. The settings fragment includes
+its leading comma when present. The holdout split has no training fallback.
+
+The reference and check fields stay outside the pipeline. Bank construction checks guard, buffered
+preflight and v3 admission, then corrects only the declared fault and checks feasibility. NEW_ZONE
+includes a geometric witness from the projected cruise stop with charge budgeted for a full hold.
+Actual success still requires independent verification.
+
+Rebuild roles and schemas with `.venv/bin/python scripts/build_commander_roles.py`. The builder
+uses the offline worksheet programs and the supplied reroute instruction and example inputs.
+Run `.venv/bin/python -m pytest -q tests/unit/test_commander_sheets.py tests/integration/test_commander.py`
+to check regeneration, practice grades, repairs, replay, timing, scoring and the real v3 mailbox
+with a fake provider.
