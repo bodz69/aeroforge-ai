@@ -1,5 +1,8 @@
 """Additional MU7 artifacts, finalized together under the simulator lease."""
 
+from collections.abc import Callable
+from aeroforge.core.fc.memory import Memory
+from aeroforge.core_runner_v3.incidents import Incident
 import json
 import os
 import time
@@ -24,6 +27,9 @@ def publish(path: Path, data: Row) -> None:
 
 
 class Recorder(Base):
+    incident_type = Incident
+    observe: Callable[[int, Memory, list[float]], None] | None = None
+
     def __init__(self, out: Path, experiment: Admitted, token: int):
         super().__init__(out, experiment, token)
         self.last: tuple[tuple[float, float, float], int, str] | None = None

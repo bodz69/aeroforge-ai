@@ -15,12 +15,11 @@ from aeroforge.core.fc.phase import phase
 from aeroforge.core.fc.pilot import fly_step
 from aeroforge.core.fc.reading import Reading
 from aeroforge.core.params import default_params
-from aeroforge.core.sim6 import Sim, Truth, Wind
+from aeroforge.core.sim6 import Sim, Truth, Wind, motor_fail
 from aeroforge.core.fc.link import Link
 from aeroforge.core.fc.link_gate import Commands
 from aeroforge.core_runner.flight import Health
 from aeroforge.core_runner_v3.vehicle_log import telemetry
-from aeroforge.core_runner_v3.incidents import Incident
 from aeroforge.core_runner_v3.recording import Recorder
 
 
@@ -36,7 +35,13 @@ def tick(s: Truth, cmd: list[float]) -> list[float]:
 
 
 def fly(
-    exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool]
+    exp: Admitted,
+    log: Recorder,
+    limit: int,
+    cancelled: Callable[[], bool],
+    *,
+    gains: dict[str, float] | None = None,
+    weak: tuple[int, float] | None = None,
 ) -> None:
     env = exp.data["environment"]
     wind = Wind(
@@ -46,8 +51,11 @@ def fly(
     )
     spec = vehicle.load(VEHICLES / (exp.data["simulator"]["vehicle_id"] + ".json"))
     sim = Sim(spec, seed=env["seed"], wind=wind, soc=exp.data["start"] / 100)
-    incident = Incident(exp.data["inputs"], exp.data["incident"], exp.data["zones"])
-    control = Controller(spec)
+    choice = exp.data["incident"]
+    if weak is not None:
+        choice = dict(kind="WEAK_MOTOR", seed=env["seed"])
+    incident = log.incident_type(exp.data["inputs"], choice, exp.data["zones"])
+    control = Controller(spec, default_params() | gains if gains else None)
     m = exp.inputs
     alt = m.takeoff_alt_m
     gate = Gate(
@@ -117,6 +125,8 @@ def fly(
                 raise InterruptedError("Flight cancelled")
             if time.monotonic() >= deadline:
                 raise TimeoutError("Host deadline expired")
+        if log.observe is not None:
+            log.observe(sim.tick, control.state, cmd)
         s = sim.step(cmd)
         sim.log.clear()
         log.t = s.t
@@ -127,6 +137,10 @@ def fly(
         )
         if fired:
             log.incident = incident.record
+            if weak is not None:
+                index, factor = weak
+                sim.faults.append(motor_fail(index, s.t, factor))
+                sim.eff[index] = factor
         if sim.tick % 200 == 0 and incident.connected:
             send("HEARTBEAT", {})
         readings = [
