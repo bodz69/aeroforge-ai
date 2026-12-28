@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None, *, planner: Planner = plan.planner) -> i
     experiment.add_argument("--profile", required=True)
     experiment.add_argument("--lessons", type=Path)
     experiment.add_argument("--limit", type=int)
-    experiment.add_argument("--answer-format", choices=ANSWER_FORMATS, default="v1")
+    experiment.add_argument("--answer-format", choices=ANSWER_FORMATS)
     summary = commands.add_parser("summarize")
     comparison = commands.add_parser("compare")
     comparison.add_argument("--a", required=True, type=_identifier)

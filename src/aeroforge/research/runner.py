@@ -21,8 +21,8 @@ from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
 from aeroforge.research.grader import VERSION, grade
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import plan
-from aeroforge.skills.base import Skill, ask
-from aeroforge.skills.registry import REASONS_FIRST, AnswerFormat, get, profile_for, role_for
+from aeroforge.skills.base import Skill, ask, ask_with_repair
+from aeroforge.skills.registry import REASONS_FIRST, AnswerFormat, default_format, get, profile_for, role_for
 
 type StageCallback = Callable[[str, str, str | None], None]
 type Planner = Callable[..., PlanOutcome]
@@ -77,24 +77,34 @@ def read_rows(path: Path) -> dict[Key, Row]:
 
 def _answer(
     skill: Skill, task: Row, gateway: Gateway, role: RoleProfile, profile: str, trace_id: str,
-    notes: str | None, on_stage: StageCallback | None,
+    notes: str | None, on_stage: StageCallback | None, system: bool,
 ) -> tuple[Row, Row]:
     def active(stage: str) -> None:
         if on_stage:
+            if stage == "repair":
+                on_stage("proposal", "done", None)
             on_stage(stage, "active", None)
 
     start = monotonic()
     error = None
     output = None
+    first = None
+    issues: list[str] = []
     detail = None
     try:
-        output = ask(gateway, role, skill.user_message(task), profile, trace_id, notes, active)
+        if system:
+            first, issues, output = ask_with_repair(gateway, role, skill, task, profile, trace_id, notes, active)
+        else:
+            output = ask(gateway, role, skill.user_message(task), profile, trace_id, notes, active)
     except (BudgetExceeded, ModelTimeout, ProviderError, InvalidStructuredOutput) as exc:
         error = "schema_invalid" if isinstance(exc, InvalidStructuredOutput) else "model_error"
         detail = f"{type(exc).__name__}: {exc}"
-    outcome = {"output": output, "error": detail, "latency_s": monotonic() - start}
+    outcome: Row = {"output": output, "error": detail, "latency_s": monotonic() - start}
+    if system:
+        outcome.update(output_first=first, violations=issues, repair_used=bool(issues),
+                       repair_failed=bool(issues) and output is first)
     if on_stage:
-        on_stage("proposal", "error" if error else "done", detail)
+        on_stage("repair" if issues else "proposal", "error" if error or outcome.get("repair_failed") else "done", detail)
         active("grade")
     return outcome, skill.grade(task, output, error)
 
@@ -102,22 +112,30 @@ def _answer(
 def observe(
     task: Row, repeat: int, exp_id: str, gateway: Gateway, role: RoleProfile, profile: str,
     notes: str | None, planner: Planner = plan.planner, *, on_stage: StageCallback | None = None,
+    condition: str | None = None,
 ) -> Row:
     trace_id = f"{exp_id}:{task['task_id']}:{repeat}"
     started_at = _now()
 
     skill = get(task.get("skill", "plan"))
+    system = condition == "system"
+    if system and skill.violations is None:
+        raise ValueError(f"No repair rules for {skill.name}")
     if role.role != skill.role:
         raise ValueError(f"Wrong role for skill {skill.name}")
     if skill.name == "plan":
         outcome, scores = _plan(task, gateway, role, profile, trace_id, notes, planner, on_stage)
     else:
-        outcome, scores = _answer(skill, task, gateway, role, profile, trace_id, notes, on_stage)
+        outcome, scores = _answer(skill, task, gateway, role, profile, trace_id, notes, on_stage, system)
+    paired = {}
+    if system:
+        first = outcome["output_first"]
+        paired["grade_first"] = scores if first is outcome["output"] else skill.grade(task, first, None)
     if on_stage:
         on_stage("grade", "done", ", ".join(scores["errors"]) or "PASS")
     return {
         **task, "exp_id": exp_id, "repeat": repeat, "trace_task_id": trace_id,
-        "started_at": started_at, "latency_s": outcome["latency_s"], "outcome": outcome, "grade": scores,
+        "started_at": started_at, "latency_s": outcome["latency_s"], "outcome": outcome, **paired, "grade": scores,
     }
 
 
@@ -165,11 +183,15 @@ def _plan(
 def run(
     root: Path, exp_id: str, tasks: Path, condition: str, repeats: int, profile: str,
     lessons: Path | None = None, limit: int | None = None, *, planner: Planner = plan.planner,
-    skill: str = "plan", answer_format: AnswerFormat = "v1",
+    skill: str = "plan", answer_format: AnswerFormat | None = None,
     on_row: Callable[[int, int, Row], StageCallback | None] | None = None,
 ) -> None:
     if repeats < 1 or (limit is not None and limit < 0):
         raise ValueError("Expected positive repeats and a nonnegative limit")
+    if condition == "system" and get(skill).violations is None:
+        raise ValueError(f"No repair rules for {skill}")
+    if answer_format is None:
+        answer_format = default_format(skill) if condition == "system" else "v1"
     if answer_format == "v2" and skill in REASONS_FIRST:
         raise ValueError(f"{skill} already reasons first and has no answer format {answer_format}")
     if answer_format == "v3" and lessons is not None:
@@ -181,11 +203,13 @@ def run(
     role = role_for(skill, answer_format=answer_format)
     schema = MODEL_CONTRACTS / f"{role.output_schema}.json"
     # v1 runs keep the original protocol fields so their preregistrations still resume.
-    answer: Row = {} if answer_format == "v1" else {
+    answer: Row = {} if answer_format == "v1" and condition != "system" else {
         "answer_format": answer_format, "output_schema_sha256": hashlib.sha256(schema.read_bytes()).hexdigest(),
     }
     if answer_format == "v3":
         answer["thinking"] = registry.entries[profile].thinking
+    if condition == "system":
+        answer.update(repair_protocol="repair_v1", max_repairs=1, grades=["grade_first", "grade"])
     data = tasks.read_bytes()
     bank = [json.loads(line) for line in data.splitlines()]
     if any(task.get("skill", "plan") != skill for task in bank):
@@ -225,7 +249,8 @@ def run(
                 if (task["task_id"], repeat) in done:
                     continue
                 stage = on_row(index * repeats + repeat, len(selected) * repeats, task) if on_row else None
-                row = observe(task, repeat, exp_id, gateway, role, profile, notes, planner, on_stage=stage)
+                row = observe(task, repeat, exp_id, gateway, role, profile, notes, planner, on_stage=stage,
+                              condition=condition)
                 line = json.dumps(row, ensure_ascii=False, allow_nan=False)
                 output.write(("\n" if needs_separator else "") + line + "\n")
                 needs_separator = False
