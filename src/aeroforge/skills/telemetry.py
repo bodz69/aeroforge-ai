@@ -5,6 +5,7 @@ import json
 import math
 import sqlite3
 from io import StringIO
+from itertools import pairwise
 
 from aeroforge.application.artifacts import ArtifactCAS
 from aeroforge.application.control_plane import experiment_artifacts
@@ -22,6 +23,40 @@ def telemetry_csv(rows: list[Row]) -> str:
     writer.writeheader()
     writer.writerows(rows)
     return stream.getvalue()
+
+
+def by_column(name: str, csv_text: str) -> str:
+    """The same log with one line per column. Nothing is computed, left out or judged.
+
+    An entry is t:value. Consecutive rows with the same value are one entry t1-t2:value.
+    """
+    header, *rows = csv.reader(StringIO(csv_text))
+    values = {key: [row[i] or "unknown" for row in rows] for i, key in enumerate(header)}
+    label = values.pop("t_s")
+    times = [float(t) for t in label]
+    step = min((b - a for a, b in pairwise(times)), default=1.0)
+    if "north_m" in values and "east_m" in values:
+        both = zip(values.pop("north_m"), values.pop("east_m"), strict=True)
+        values["position (north_m,east_m)"] = [f"({n},{e})" for n, e in both]
+    lines = [f"{name}, {len(rows)} rows, one every {step:g} s:"]
+    for key, column in values.items():
+        entries, first = [], 0
+        for i in range(1, len(rows) + 1):
+            if i == len(rows) or column[i] != column[first] or times[i] - times[i - 1] != step:
+                span = label[first] if i - first == 1 else f"{label[first]}-{label[i - 1]}"
+                entries.append(f"{span}:{column[first]}")
+                first = i
+        lines.append(f"{key}: " + " ".join(entries))
+    return "\n".join(lines)
+
+
+def column_view(message: str) -> str:
+    """Move every log out of the JSON message and show it by column."""
+    data = json.loads(message)
+    inputs = data["input"]
+    logs = [k for k, v in inputs.items() if isinstance(v, str) and v.startswith("t_s,")]
+    tables = [by_column(k, inputs.pop(k)) for k in logs]
+    return "\n".join([json.dumps(data, ensure_ascii=False), *tables])
 
 
 def _mode(sample: Row) -> str | None:

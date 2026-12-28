@@ -20,14 +20,15 @@ _POSITIVE_INT = {"type": "integer", "minimum": 1}
 _NONNEGATIVE_INT = {"type": "integer", "minimum": 0}
 
 
-def _object(**properties: object) -> dict[str, object]:
+def _object(optional: Mapping[str, object] = MappingProxyType({}), **properties: object) -> dict[str, object]:
     return {
-        "type": "object", "properties": properties, "required": list(properties),
+        "type": "object", "properties": {**properties, **optional}, "required": list(properties),
         "additionalProperties": False,
     }
 
 
 _PROFILE_SCHEMA = _object(
+    optional={"view": {"type": "string", "enum": ["columns"]}},
     role=_STRING,
     instruction=_STRING,
     context_policy=_object(
@@ -66,6 +67,8 @@ class RoleProfile:
     max_model_calls: int
     max_tool_calls: int
     evaluator_id: str
+    # "columns" shows every log in the user message column by column (skills/telemetry.py).
+    view: str | None = None
 
 
 def _parse_profile(
@@ -112,7 +115,7 @@ def _parse_profile(
             role, profile["instruction"], ContextPolicy(**context),
             profile["output_schema"], allowlist,
             ModelBudget(budget["max_input_tokens"], budget["max_output_tokens"], budget["deadline_s"]),
-            budget["max_model_calls"], budget["max_tool_calls"], profile["evaluator_id"],
+            budget["max_model_calls"], budget["max_tool_calls"], profile["evaluator_id"], profile.get("view"),
         )
     except (OSError, InvalidStructuredOutput, KeyError, TypeError, ValueError) as exc:
         raise ValueError(f"Invalid role profile {path}: {exc}") from exc

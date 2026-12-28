@@ -208,6 +208,8 @@ def run(
     }
     if answer_format == "v3":
         answer["thinking"] = registry.entries[profile].thinking
+        if role.view:
+            answer["view"] = role.view
     if condition == "system":
         answer.update(repair_protocol="repair_v1", max_repairs=1, grades=["grade_first", "grade"])
     data = tasks.read_bytes()
