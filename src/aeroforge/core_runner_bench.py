@@ -14,7 +14,7 @@ from aeroforge.core.fc.reading import Reading
 from aeroforge.core.params import default_params
 from aeroforge.core.sim6 import Sim, Wind
 
-QUAD = Path(__file__).resolve().parents[3] / "contracts/core/vehicles/quad_x_2kg.json"
+QUAD = Path(__file__).resolve().parents[2] / "contracts/core/vehicles/quad_x_2kg.json"
 GAINS = {
     "roll": ("RATE_ROLL_P", "ATT_ROLL_P"),
     "pitch": ("RATE_PITCH_P", "ATT_PITCH_P"),

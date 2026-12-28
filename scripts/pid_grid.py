@@ -3,7 +3,7 @@
 from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 
-from aeroforge.core_runner.bench import GAINS, limits, trials
+from aeroforge.core_runner_bench import GAINS, limits, trials
 
 
 def grid(a, b):

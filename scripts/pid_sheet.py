@@ -8,7 +8,7 @@ from random import Random
 from aeroforge.skills.bank import Sample
 
 from aeroforge.core.params import default_params
-from aeroforge.core_runner.bench import GAINS
+from aeroforge.core_runner_bench import GAINS
 from aeroforge.skills.pid_tune import FAMILIES, generate, grade, sample
 
 

@@ -5,7 +5,7 @@ from random import Random
 
 from aeroforge.application.tasks import TaskKind
 from aeroforge.core.params import Row, validate
-from aeroforge.core_runner.bench import GAINS, bench, limits, trials
+from aeroforge.core_runner_bench import GAINS, bench, limits, trials
 from aeroforge.skills import bank
 from aeroforge.skills.base import Skill
 

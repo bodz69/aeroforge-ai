@@ -459,9 +459,11 @@ def test_proposals_and_skills_api_auth_401_201_and_public_get(tmp_path: Path):
 
         code, catalog = _http(f"{base}/api/aero/skills")
         assert code == 200
-        assert [s["name"] for s in catalog["skills"]] == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route"]
+        assert [s["name"] for s in catalog["skills"]] == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route","pid_tune"]
         for item in catalog["skills"]:
-            if item["name"] == "delivery_route":
+            if item["name"] == "pid_tune":
+                assert item["status"] == "DRAFT"
+            elif item["name"] == "delivery_route":
                 assert item["status"] == "ACTIVE"
                 assert item["bank_sizes"] == {"dev": 30, "holdout": 48}
             else:
@@ -549,7 +551,7 @@ def test_snapshot_v3_domains_proposals_and_open_requests(control: ControlPlane, 
     db.execute("PRAGMA query_only=ON")
     snap = aero.snapshot(db, control.cas, tmp_path, system_probe=lambda: {})
     assert snap["schema"] == "aero.snapshot.v3"
-    assert [d["domain"] for d in snap["domains"]] == ["planning", "safety", "diagnostics", "maths", "delivery"]
+    assert [d["domain"] for d in snap["domains"]] == ["planning", "safety", "diagnostics", "maths", "delivery", "configuration"]
     safety = next(d for d in snap["domains"] if d["domain"] == "safety")
     assert [s["name"] for s in safety["skills"]] == ["geofence", "preflight"]
     assert all(s["status"] == "ACTIVE" for s in safety["skills"])

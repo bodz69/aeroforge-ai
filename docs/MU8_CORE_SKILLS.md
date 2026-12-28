@@ -80,3 +80,34 @@ Equal log spacing including endpoints, nominal inertia. Counts out of 64.
 | roll | 3–60 × 1–14 | .76 | 20 | 17 | 12 |
 | pitch | 3–60 × 1–14 | .76 | 20 | 17 | 12 |
 | altitude | 2–10 × .8–5 | 1.25 | 19 | 18 | 18 |
+
+### PID practice and validation
+
+The controller uses the file moments. The plant scales them by 0.70, 0.85, 1.15 or
+1.30 and has a 30–80 ms lag in 10 ms steps. Only the inner gain needs the inertia
+correction. The outer gain follows the effective inner gain. The worksheet estimates
+lag from displacement after 100 ms, normalized for both original gains and inertia.
+The thresholds are empirical for these step sizes and initial gains. Altitude uses
+VEL_D_P 4 and POS_D_P 1.6 because the climb limiter changes the early transient.
+
+With repository src on PYTHONPATH, run each command separately under nice -n 19.
+Use scripts/pid_grid.py for calibration, scripts/pid_sheet.py examples followed by
+scripts/roles_v3.py to rebuild the role, scripts/pid_sheet.py proof for independent
+practice (2,004 of 2,004 strict), and scripts/pid_sheet.py for the first 200 shuffled
+training rows at seed 20261216. The simple rule doubles fast and doubles slow up to
+an initial slow value of 1, otherwise halves slow. Only the last two methods refuse.
+
+| Family | Rows | Present | Defaults | Simple | Known lag | Sheet |
+|---|---:|---:|---:|---:|---:|---:|
+| overshoot | 33 | 0 | 33 | 33 | 33 | 33 |
+| sluggish | 34 | 0 | 34 | 0 | 34 | 34 |
+| oscillation | 34 | 0 | 34 | 1 | 34 | 34 |
+| pitch_like_roll | 32 | 0 | 32 | 32 | 32 | 32 |
+| altitude | 34 | 0 | 0 | 34 | 34 | 34 |
+| unsafe | 33 | 0 | 0 | 0 | 33 | 33 |
+
+Keep DRAFT. All 144 validation references passed, but only 119 of 144 cross-family
+substitutions failed (82.6%, required 95%). A different symptom on the same axis
+can have a valid interchangeable solution. Defaults plus the fixed vertical setting
+and correct refusals cover the entire baseline sample. A passing flight alone gives
+little evidence that a solver read the trace. No model results or frozen bank.

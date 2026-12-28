@@ -2,7 +2,7 @@ from time import process_time
 
 import pytest
 
-from aeroforge.core_runner.bench import bench
+from aeroforge.core_runner_bench import bench
 from aeroforge.skills.pid_tune import generate, grade
 from aeroforge.skills.registry import profile_for, role_for
 from aeroforge.skills.telemetry import column_view
