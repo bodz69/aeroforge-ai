@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import cast, get_args
 from urllib.parse import parse_qs, unquote
 
-from aeroforge.api import aero
+from aeroforge.api import aero, master
 from aeroforge.application.aero_requests import (
     QueueFullError,
     RequestNotFound,
@@ -166,6 +166,13 @@ class ApiHandler(BaseHTTPRequestHandler):
                     with closing(connect(config.database)) as db:
                         item = get_request(db, segments[3])
                     self._json(200, item)
+                    return
+                if segments == ["api", "aero", "master"]:
+                    try:
+                        board = master.scoreboard()
+                    except (OSError, ValueError, RecursionError) as exc:
+                        raise RequestError(503, "Tạm thời chưa có bảng điểm Master.") from exc
+                    self._json(200, board)
                     return
                 if segments == ["api", "aero", "skills"]:
                     with closing(connect(config.database)) as db:

@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from aeroforge.api import aero
+from aeroforge.api import aero, master
 from aeroforge.api.server import ApiConfig, ApiHandler, ApiServer, UI_ROOT
 from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.tasks import TaskService
@@ -198,6 +198,28 @@ def test_public_route(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert "private" not in json.dumps(data)
     assert request(config, "GET", "/api/tasks")[0] == 401
     assert request(config, "POST", "/api/aero/snapshot")[0] == 401
+
+
+def test_public_master(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config = ApiConfig(tmp_path, "private")
+    path = "/api/aero/master"
+    status, headers, board = request(config, "GET", path)
+    assert status == 200 and headers["Cache-Control"] == "no-store"
+    assert board == json.loads((master.DIRECTORY / "scoreboard.v1.json").read_bytes())
+    assert request(config, "POST", path)[0] == 401
+
+    schema = "scoreboard.schema.v1.json"
+    (tmp_path / schema).write_bytes((master.DIRECTORY / schema).read_bytes())
+    monkeypatch.setattr(master, "DIRECTORY", tmp_path)
+    file = tmp_path / "scoreboard.v1.json"
+    for contents in (None, "{", '{"private": true}'):
+        if contents is not None:
+            file.write_text(contents)
+        status, _, data = request(config, "GET", path)
+        assert status == 503 and data == {"error": "Tạm thời chưa có bảng điểm Master."}
+    assert request(config, "GET", "/api/aero/requests")[0] == 200
+    file.write_text(json.dumps(board))
+    assert request(config, "GET", path)[0] == 200
 
 
 def test_cached_probe(monkeypatch: pytest.MonkeyPatch) -> None:
