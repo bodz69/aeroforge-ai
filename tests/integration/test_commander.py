@@ -30,6 +30,10 @@ def test_bank(rows):
     assert Counter(r["reference"]["fault"] for r in rows if r["group"] == "refuse") == Counter(mission_bank.REFUSALS)
     assert all(r["check"]["corrected_admitted"] for r in rows)
     assert all(r["check"]["placement_seed"] is not None for r in rows if r["group"] == "NEW_ZONE")
+    for row in rows:
+        if recovery := row["check"]["recovery"]:
+            assert row["group"] == "NEW_ZONE"
+            assert not commander_rules.reroute_violations(recovery, dict(input=recovery["request"]))
     assert all(len(set(prompts)) >= 6 for group in mission_bank.TRAIN.values() for prompts in group.values())
     assert rows == mission_bank.generate("train", 31)
     incidents = [r["reference"]["kind"] for r in rows if r["incident"]]
@@ -85,10 +89,7 @@ class Fake:
         ref = self.row["reference"]
         mission = ref["mission"]
         if name == "commander":
-            refuse = ref["fault"] == "target_zone"
-            return dict(sheet=work_sheets.commander(data)["sheet"], kind="REFUSE" if refuse else ref["kind"],
-                        target=None if refuse else ref["target"], takeoff_alt_m=mission["takeoff_alt_m"],
-                        cruise_speed_mps=mission["cruise_speed_mps"], reason="zone" if refuse else "requested")
+            return work_sheets.commander(data)
         if name == "geofence":
             return dict(feasible=True, rationale="clear", **{k: v for k, v in mission.items() if k != "home_tolerance_m"})
         if name == "plan":

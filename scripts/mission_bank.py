@@ -11,6 +11,7 @@ from aeroforge.application.core_admission_v3 import admit, proposal
 from aeroforge.application.ground import xy
 from aeroforge.application.uav_admission import AdmissionRejected
 from aeroforge.application.uav_goal_guard import check_goal
+from aeroforge.core.params import default_params
 from aeroforge.core_runner_v3.incidents import Incident
 from aeroforge.skills import geofence, preflight
 
@@ -74,24 +75,27 @@ def templates(split):
 
 
 def recovery(placement, mission, site):
-    """Witness at the planned trigger. The live ground station never sees this solution."""
+    """Witness from the planned cruise stop. The live ground station never sees this solution."""
     at = placement.fraction * placement.lengths[-1]
     i = next(j for j, end in enumerate(placement.lengths[1:]) if end > at)
     start, end = placement.lengths[i:i+2]
-    n, e = placement.interpolate(i, (at - start) / (end - start))
-    # Budget the flight to the trigger, then the full hover allowance.
     alt, speed = mission["takeoff_alt_m"], mission["cruise_speed_mps"]
-    seconds = 180 + 1.1 * (at / speed + alt / 1.5 + 3 * (i+1) + 6)
+    # Amendment 2. The core slows into a corner, so cap the projected stop at the leg end.
+    brake = default_params()["NAV_BRAKE_MPS2"]
+    stop = min(end, at + speed**2 / (2 * brake)) if speed > 3.5 else at
+    n, e = placement.interpolate(i, (stop - start) / (end - start))
+    seconds = 180 + 1.1 * (stop / speed + alt / 1.5 + 3 * (i+1) + 6)
     remaining = site["battery_pct"] - 100 * seconds * POWER["power_w"] / (3600 * POWER["battery_wh"])
     public = dict(north_m=n, east_m=e, cruise_speed_mps=speed, alt_m=alt, battery_pct=remaining,
                   waypoints=mission["waypoints"][i:], zones=[*site["zones"], placement.zone])
-    answer = scripted_reply(public)
-    if answer["command"] == "RTL":
-        if any(math.dist(xy(w), xy(placement.zone)) >= 14 for w in public["waypoints"]):
-            raise ValueError("Missing recovery route for reachable destinations")
-    elif issues := reroute_violations(answer, {"input": public}):
+    keep = any(math.dist(xy(w), xy(placement.zone)) >= placement.zone["radius_m"] + 2
+               for w in public["waypoints"])
+    answer = scripted_reply(public) if keep else dict(command="RTL")
+    if keep and answer["command"] != "REROUTE":
+        raise ValueError("Missing recovery route for reachable destinations")
+    if issues := reroute_violations(dict(answer, waypoints=answer.get("waypoints", [])), {"input": public}):
         raise ValueError(issues)
-    return answer
+    return dict(request=public, command=answer["command"], waypoints=answer.get("waypoints", []))
 
 
 def check(row):
