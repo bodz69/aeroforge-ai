@@ -1,7 +1,7 @@
 {
   "id": "uav.v2",
-  "release_id": "core.k4.7",
-  "release_sha256": "7929d63b4f95e152fea6abda10f598c9a3f3bdf53fa683d6aca725966a37f8ba",
+  "release_id": "core.k4.8",
+  "release_sha256": "e1a93aa41d452a3eadeac3eb8f1942a56a0039c5a5a9d5d3971a8354271629af",
   "vehicles": [
     "quad_x_2kg",
     "hexa_x_8kg"
