@@ -3,6 +3,9 @@ from aeroforge.core.fc.link_name import name
 from aeroforge.core.fc.link_upload import upload
 from aeroforge.core.fc.link_arm import arm
 from aeroforge.core.fc.link_action import action
+from aeroforge.core.fc.link_route import read_route
+from aeroforge.core.fc.link_zones import read_zones
+from aeroforge.core.fc.reroute import reroute
 from typing import Any
 
 
@@ -18,6 +21,23 @@ class Commands:
         
         if not cmd_name:
             return "LINK_MODE"
+        
+        if cmd_name == "SET_ZONES":
+            if not self.loaded:
+                return "LINK_MODE"
+            zones = read_zones(body["zones"])
+            if zones is None:
+                return "LINK_MISSION"
+            self.gate.zones = zones
+            return "accepted"
+        
+        if cmd_name == "REROUTE":
+            if not self.started:
+                return "LINK_MODE"
+            route = read_route(body["waypoints"])
+            if route is None:
+                return "LINK_MISSION"
+            return reroute(self.gate, route)
         
         if cmd_name == "UPLOAD_MISSION":
             result = upload(body, self.inputs, self.loaded, self.gate.flight.mode)
