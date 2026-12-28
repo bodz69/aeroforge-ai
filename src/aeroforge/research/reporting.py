@@ -48,18 +48,22 @@ def _percentile(sorted_values: list[float], p: float) -> float | None:
     return sorted_values[lo] + (index - lo) * (sorted_values[hi] - sorted_values[lo])
 
 
-def _aggregate(rows: list[Row], skill: str) -> Row:
+def _scores(rows: list[Row], skill: str, grade: str) -> Row:
     metrics = {}
     for metric in _metrics(skill):
-        values = [row["grade"][metric] for row in rows if _eligible(row, metric)]
+        values = [row[grade][metric] for row in rows if _eligible(row, metric)]
         k, n = sum(values), len(values)
         metrics[metric] = {
             "k": k, "n": n, "p": k / n if n else None, "ci95": wilson_ci(k, n) if n else None,
         }
+    return {"metrics": metrics, "errors": dict(Counter(label for row in rows for label in row[grade]["errors"]))}
+
+
+def _aggregate(rows: list[Row], skill: str, system: bool) -> Row:
     latency = sorted(row["latency_s"] for row in rows)
     return {
-        "n": len(rows), "metrics": metrics,
-        "errors": dict(Counter(label for row in rows for label in row["grade"]["errors"])),
+        "n": len(rows), **_scores(rows, skill, "grade"),
+        **({"first": _scores(rows, skill, "grade_first")} if system else {}),
         "latency_s": {"p50": _percentile(latency, 0.5), "p95": _percentile(latency, 0.95)},
     }
 
@@ -80,6 +84,11 @@ def _report(summary: Row) -> str:
     ]
     groups = {"Overall": summary["overall"], **summary["by_family"], **summary["by_lang"]}
     for name, group in groups.items():
+        if "first" in group:
+            first = group["first"]["metrics"]["pass_strict"]
+            final = group["metrics"]["pass_strict"]
+            lines.extend(["", f"**{name} strict passes** · AI alone {first['k']}/{first['n']} "
+                          f"· System {final['k']}/{final['n']}"])
         lines.extend(["", f"## {name} ({group['n']} rows)", "",
                       "| Metric | k/n | Rate | Wilson 95% CI |", "|---|---:|---:|---:|"])
         for metric, estimate in group["metrics"].items():
@@ -102,13 +111,14 @@ def summarize(root: Path, exp_id: str) -> None:
     protocol = json.loads((directory / "prereg.json").read_bytes())
     rows = list(read_rows(directory / "raw.jsonl").values())
     skill = protocol.get("skill", "plan")
+    system = protocol["condition"] == "system"
     summary: Row = {
         **({"skill": skill} if skill != "plan" else {}),
-        "exp_id": exp_id, "condition": protocol["condition"], "n": len(rows), "overall": _aggregate(rows, skill),
+        "exp_id": exp_id, "condition": protocol["condition"], "n": len(rows), "overall": _aggregate(rows, skill, system),
     }
     for field in ("family", "lang"):
         summary[f"by_{field}"] = {
-            value: _aggregate([row for row in rows if row[field] == value], skill)
+            value: _aggregate([row for row in rows if row[field] == value], skill, system)
             for value in sorted({row[field] for row in rows})
         }
     (directory / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

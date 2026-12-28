@@ -148,3 +148,51 @@ def test_cli_thinking_profile_and_preregistration(tmp_path, monkeypatch):
     assert protocol["output_schema_sha256"] == hashlib.sha256(schema).hexdigest()
     with pytest.raises(ValueError, match="does not use lessons"):
         runner.run(tmp_path, "lessons", bank, "test", 1, "coder_primary", lessons=bank, answer_format="v3")
+
+
+def test_system_pairs_grades_and_resumes_without_more_calls(tmp_path, monkeypatch):
+    tasks = get("preflight").generate("train", 517, 1)
+    task = next(t for t in tasks if t["family"] == "wind")
+    good = task["reference"]
+    bad = {**good, "decision": "GO"}
+    bank = tmp_path / "train.jsonl"
+    write_bank(bank, [task])
+    provider = FakeProvider([json.dumps(bad), json.dumps(good), json.dumps(bad), ProviderError("down"),
+                             json.dumps(good), "{}", json.dumps(bad), json.dumps(bad)])
+    monkeypatch.setattr(runner, "OllamaProvider", lambda: provider)
+    args = tmp_path, "paired", bank, "system", 5, "coder_primary"
+    for _ in range(2):
+        runner.run(*args, skill="preflight")
+    assert len(provider.calls) == 8
+    directory = tmp_path / "paired"
+    protocol = json.loads((directory / "prereg.json").read_bytes())
+    assert protocol["answer_format"] == "v2" and protocol["condition"] == "system"
+    assert protocol["max_repairs"] == 1 and protocol["repair_protocol"] == "repair_v1"
+    rows = list(runner.read_rows(directory / "raw.jsonl").values())
+    assert [r["grade_first"]["pass_strict"] for r in rows] == [False, False, True, False, False]
+    assert [r["grade"]["pass_strict"] for r in rows] == [True, False, True, False, False]
+    assert [r["outcome"]["repair_used"] for r in rows] == [True, True, False, False, True]
+    assert rows[0]["outcome"]["output_first"] == bad and rows[0]["outcome"]["output"] == good
+    assert rows[1]["outcome"]["repair_failed"] and rows[1]["grade"] == rows[1]["grade_first"]
+    assert rows[3]["grade_first"]["errors"] == ["schema_invalid"]
+    summarize(tmp_path, "paired")
+    summary = json.loads((directory / "summary.json").read_bytes())
+    assert summary["overall"]["first"]["metrics"]["pass_strict"]["k"] == 1
+    assert "AI alone 1/5 · System 2/5" in (directory / "report.md").read_text()
+    with pytest.raises(ValueError, match="No repair rules"):
+        runner.run(*args, skill="calc")
+
+
+def test_non_system_record_has_only_legacy_fields(tmp_path, monkeypatch):
+    task = get("geofence").generate("train", 423, 1)[0]
+    bank = tmp_path / "train.jsonl"
+    write_bank(bank, [task])
+    provider = FakeProvider([json.dumps(task["reference"]["solution"])])
+    monkeypatch.setattr(runner, "OllamaProvider", lambda: provider)
+    runner.run(tmp_path, "original", bank, "baseline", 1, "coder_primary", skill="geofence")
+    directory = tmp_path / "original"
+    row = json.loads((directory / "raw.jsonl").read_bytes())
+    assert list(row) == [*task, "exp_id", "repeat", "trace_task_id", "started_at", "latency_s", "outcome", "grade"]
+    assert list(row["outcome"]) == ["output", "error", "latency_s"]
+    assert provider.calls[0].response_schema == "UavGeofence.v1"
+    assert "answer_format" not in json.loads((directory / "prereg.json").read_bytes())
