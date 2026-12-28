@@ -10,6 +10,6 @@ def inertial(
     accel: tuple[float, float, float],
     dt: float,
 ) -> tuple[float, float, float]:
-    s.q = complementary(s.q, gyro, accel, dt, 0.04)
+    s.q = complementary(s.q, gyro, accel, dt, s.params['EST_ACCEL_WEIGHT'])
     b_accel = rotate(s.q, accel)
     return (b_accel[0], b_accel[1], GRAVITY + b_accel[2])
