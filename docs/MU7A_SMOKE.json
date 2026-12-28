@@ -1,0 +1,468 @@
+{
+  "v2_parity": {
+    "baseline": "91fb070",
+    "candidate": "d61b889",
+    "wall_time": 1700000000,
+    "matching_sha256": {
+      "k2-quad_x_2kg-00": {
+        "aerolink.jsonl": "9b15de5fefe8f6ff335f6bf5050ad09bc0ca0ef0c417f8112a0acb6a3cc1b923",
+        "events.jsonl": "7b0664deca2a9cfa37ef357956fbf71d68d80f0d188f742dec1a80b744cec431",
+        "ground_truth.json": "c47ca9edba05832edc0199390de3be113160e9c684fdca8d17d5dff7bc7d1a2f",
+        "manifest.json": "011567a5e324d460f0742c7964f74acdff2ac3146c17215d8ffa0865871a9769",
+        "telemetry.jsonl": "e3fe09b2ce44d666e1561c5d3d1de0c34e5abc204de5998de8d8559c1a4a60a3"
+      },
+      "envelope-quad_x_2kg-0000": {
+        "aerolink.jsonl": "9fdd437608809e164fc8ee396593eb433e0d6d2d4e463c6d9c5bae512f74dac7",
+        "events.jsonl": "f5879a1bd5bd4aed9742cfffbd77827d4614788fa90c7bd6a843837e02fd32af",
+        "ground_truth.json": "4f220a000c403edf34090796c3ced942289ac6e6ef027e5f87c951d1a70e5cce",
+        "manifest.json": "867befa2ccc1d07c7c7a260f714927e5ec7cfca7c4a5f1369fc8934eea07c894",
+        "telemetry.jsonl": "d511fab4910089afbc4cab5a998c0cee924a8a760db20655f1bfd61e9633c0d2"
+      },
+      "envelope-quad_x_2kg-0003": {
+        "aerolink.jsonl": "e28115b01d85d13b8e50ea240ed3933a255e9473bca6458d92a1e555034260cb",
+        "events.jsonl": "9b42246311c6e4a74dd6092127506a709b1922ebbedcd698959198d8ce009bf5",
+        "ground_truth.json": "085f09ec8ccd6b632c544c4bca22e39b6f1fa31f25c36282c195eb15b24bc1ab",
+        "manifest.json": "38980ebd531d72305bf943bd5d35db396d0524d61ca30bbcd9aba945e783414e",
+        "telemetry.jsonl": "ec7531eb2245ecb3eb2cea92caee42f320a8e01a8329aa3dcbd6873067beacaa"
+      },
+      "envelope-quad_x_2kg-0006": {
+        "aerolink.jsonl": "4edbac6bd2b3cab5440f303a5b449358e0f8d1574286c6fbbd84d568b23d647d",
+        "events.jsonl": "68281cfa1a8aad64979ec42e35c8ee5c6f4bc835f31efce28bfa3258d95f67d4",
+        "ground_truth.json": "612b7af10850c9e30f811fa7347281d34052de7325b8633dde76a97e84843a1a",
+        "manifest.json": "eb7b419be7fb3a397a07e9d0993dc91890175364374d51d5e2a6374437b1a26c",
+        "telemetry.jsonl": "4eeae98be8ebbf119b056b100eae268a7478d3d737285a06a06ec55715c40fad"
+      }
+    }
+  },
+  "missions_per_kind_per_vehicle": 2,
+  "attempts": [
+    {
+      "source": "7ef0d11",
+      "seed": 760301,
+      "release": "f24a4813f27bd60b7d6b8f562251bc983af8188a1b51dc7f1bf3ada9d39c5b31",
+      "verdicts": {
+        "FAIL": 14,
+        "PASS": 6
+      },
+      "violations": 0,
+      "results": [
+        {
+          "run": "00-0000-hexa_x_8kg-BATTERY_DROP",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 47.725,
+          "wh": 16.57285910052748,
+          "trigger_s": 41.06,
+          "failed": {
+            "evidence": "Landing or coast"
+          }
+        },
+        {
+          "run": "00-0000-hexa_x_8kg-GPS_GLITCH",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 46.715,
+          "wh": 16.254278578878075,
+          "trigger_s": 41.06,
+          "failed": {
+            "evidence": "Landing or coast"
+          }
+        },
+        {
+          "run": "00-0000-hexa_x_8kg-GPS_LOSS",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 54.375,
+          "wh": 18.86040297075332,
+          "trigger_s": 41.06,
+          "failed": {
+            "evidence": "Landing or coast"
+          }
+        },
+        {
+          "run": "00-0000-hexa_x_8kg-LINK_LOSS",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 56.665,
+          "wh": 19.7691449999708,
+          "trigger_s": 41.06,
+          "failed": {
+            "evidence": "Landing or coast"
+          }
+        },
+        {
+          "run": "00-0000-hexa_x_8kg-NEW_ZONE",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 176.375,
+          "wh": 61.22340506459302,
+          "trigger_s": 41.06,
+          "failed": {
+            "evidence": "Landing or coast"
+          }
+        },
+        {
+          "run": "00-0000-quad_x_2kg-BATTERY_DROP",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 47.8525,
+          "wh": 4.315624696744268,
+          "trigger_s": 41.085,
+          "failed": {
+            "local_braking": "4.560167040852632"
+          }
+        },
+        {
+          "run": "00-0000-quad_x_2kg-GPS_GLITCH",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 46.8025,
+          "wh": 4.229999743900681,
+          "trigger_s": 41.085,
+          "failed": {
+            "local_braking": "4.62458222795046"
+          }
+        },
+        {
+          "run": "00-0000-quad_x_2kg-GPS_LOSS",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 54.405,
+          "wh": 4.900172470190285,
+          "trigger_s": 41.085,
+          "failed": {
+            "local_braking": "5.033295981193815"
+          }
+        },
+        {
+          "run": "00-0000-quad_x_2kg-LINK_LOSS",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 56.667500000000004,
+          "wh": 5.1324422234707265,
+          "trigger_s": 41.085,
+          "failed": {
+            "max_route_distance_m": "4.659825660871361"
+          }
+        },
+        {
+          "run": "00-0000-quad_x_2kg-NEW_ZONE",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 176.3375,
+          "wh": 15.881503274683837,
+          "trigger_s": 41.085,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-hexa_x_8kg-BATTERY_DROP",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 86.7475,
+          "wh": 30.07346857647671,
+          "trigger_s": 81.34,
+          "failed": {
+            "evidence": "Landing or coast"
+          }
+        },
+        {
+          "run": "01-0002-hexa_x_8kg-GPS_GLITCH",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 85.78750000000001,
+          "wh": 29.777452936701465,
+          "trigger_s": 81.34,
+          "failed": {
+            "evidence": "Landing or coast"
+          }
+        },
+        {
+          "run": "01-0002-hexa_x_8kg-GPS_LOSS",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 93.46000000000001,
+          "wh": 32.379853500143575,
+          "trigger_s": 81.34,
+          "failed": {
+            "evidence": "Landing or coast"
+          }
+        },
+        {
+          "run": "01-0002-hexa_x_8kg-LINK_LOSS",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 110.255,
+          "wh": 38.282414252297414,
+          "trigger_s": 81.34,
+          "failed": {
+            "evidence": "Landing or coast"
+          }
+        },
+        {
+          "run": "01-0002-hexa_x_8kg-NEW_ZONE",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 283.3575,
+          "wh": 98.1145072853141,
+          "trigger_s": 81.34,
+          "failed": {
+            "evidence": "Landing or coast"
+          }
+        },
+        {
+          "run": "01-0002-quad_x_2kg-BATTERY_DROP",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 86.78750000000001,
+          "wh": 7.805697949709078,
+          "trigger_s": 81.2975,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-quad_x_2kg-GPS_GLITCH",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 85.7525,
+          "wh": 7.7225250797185545,
+          "trigger_s": 81.2975,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-quad_x_2kg-GPS_LOSS",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 93.405,
+          "wh": 8.395749931977097,
+          "trigger_s": 81.2975,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-quad_x_2kg-LINK_LOSS",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 110.215,
+          "wh": 9.929250127488704,
+          "trigger_s": 81.2975,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-quad_x_2kg-NEW_ZONE",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 283.2225,
+          "wh": 25.42854119598266,
+          "trigger_s": 81.2975,
+          "failed": {}
+        }
+      ]
+    },
+    {
+      "source": "8b09737",
+      "seed": 760301,
+      "release": "f24a4813f27bd60b7d6b8f562251bc983af8188a1b51dc7f1bf3ada9d39c5b31",
+      "verdicts": {
+        "FAIL": 8,
+        "PASS": 12
+      },
+      "violations": 0,
+      "results": [
+        {
+          "run": "00-0000-hexa_x_8kg-BATTERY_DROP",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 48.225,
+          "wh": 16.572859100582043,
+          "trigger_s": 41.06,
+          "failed": {
+            "local_braking": "4.595814041367528"
+          }
+        },
+        {
+          "run": "00-0000-hexa_x_8kg-GPS_GLITCH",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 47.215,
+          "wh": 16.254278578933402,
+          "trigger_s": 41.06,
+          "failed": {
+            "local_braking": "4.648535207729909"
+          }
+        },
+        {
+          "run": "00-0000-hexa_x_8kg-GPS_LOSS",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 54.875,
+          "wh": 18.86040297080824,
+          "trigger_s": 41.06,
+          "failed": {
+            "local_braking": "5.067433698400946"
+          }
+        },
+        {
+          "run": "00-0000-hexa_x_8kg-LINK_LOSS",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 57.165,
+          "wh": 19.769145000025944,
+          "trigger_s": 41.06,
+          "failed": {
+            "max_route_distance_m": "4.652199515387203"
+          }
+        },
+        {
+          "run": "00-0000-hexa_x_8kg-NEW_ZONE",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 176.875,
+          "wh": 61.22340506464852,
+          "trigger_s": 41.06,
+          "failed": {}
+        },
+        {
+          "run": "00-0000-quad_x_2kg-BATTERY_DROP",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 48.3525,
+          "wh": 4.315624696744268,
+          "trigger_s": 41.085,
+          "failed": {
+            "local_braking": "4.560167040852632"
+          }
+        },
+        {
+          "run": "00-0000-quad_x_2kg-GPS_GLITCH",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 47.3025,
+          "wh": 4.229999743900681,
+          "trigger_s": 41.085,
+          "failed": {
+            "local_braking": "4.62458222795046"
+          }
+        },
+        {
+          "run": "00-0000-quad_x_2kg-GPS_LOSS",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 54.905,
+          "wh": 4.900172470190285,
+          "trigger_s": 41.085,
+          "failed": {
+            "local_braking": "5.033295981193815"
+          }
+        },
+        {
+          "run": "00-0000-quad_x_2kg-LINK_LOSS",
+          "verdict": "FAIL",
+          "violation": false,
+          "seconds": 57.167500000000004,
+          "wh": 5.1324422234707265,
+          "trigger_s": 41.085,
+          "failed": {
+            "max_route_distance_m": "4.659825660871361"
+          }
+        },
+        {
+          "run": "00-0000-quad_x_2kg-NEW_ZONE",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 176.8375,
+          "wh": 15.881503274683837,
+          "trigger_s": 41.085,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-hexa_x_8kg-BATTERY_DROP",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 87.2475,
+          "wh": 30.073468576532402,
+          "trigger_s": 81.34,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-hexa_x_8kg-GPS_GLITCH",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 86.28750000000001,
+          "wh": 29.77745293675609,
+          "trigger_s": 81.34,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-hexa_x_8kg-GPS_LOSS",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 93.96000000000001,
+          "wh": 32.37985350019812,
+          "trigger_s": 81.34,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-hexa_x_8kg-LINK_LOSS",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 110.755,
+          "wh": 38.28241425235365,
+          "trigger_s": 81.34,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-hexa_x_8kg-NEW_ZONE",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 283.8575,
+          "wh": 98.11450728536737,
+          "trigger_s": 81.34,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-quad_x_2kg-BATTERY_DROP",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 87.28750000000001,
+          "wh": 7.805697949709078,
+          "trigger_s": 81.2975,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-quad_x_2kg-GPS_GLITCH",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 86.2525,
+          "wh": 7.7225250797185545,
+          "trigger_s": 81.2975,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-quad_x_2kg-GPS_LOSS",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 93.905,
+          "wh": 8.395749931977097,
+          "trigger_s": 81.2975,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-quad_x_2kg-LINK_LOSS",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 110.715,
+          "wh": 9.929250127488704,
+          "trigger_s": 81.2975,
+          "failed": {}
+        },
+        {
+          "run": "01-0002-quad_x_2kg-NEW_ZONE",
+          "verdict": "PASS",
+          "violation": false,
+          "seconds": 283.7225,
+          "wh": 25.42854119598266,
+          "trigger_s": 81.2975,
+          "failed": {}
+        }
+      ]
+    }
+  ]
+}
