@@ -39,7 +39,10 @@ def bench(
     spec["motor"]["tau_s"] = lag
     spec["inertia_kgm2"] = {k: v * scale for k, v in spec["inertia_kgm2"].items()}
     rate, angle = GAINS[loop]
-    controller = Controller(spec, {**default_params(), rate: fast, angle: slow})
+    # The core still uses the nominal file while the simulated airframe has changed.
+    controller = Controller(
+        vehicle.load(QUAD), {**default_params(), rate: fast, angle: slow}
+    )
     s = controller.state
     weight = spec["mass_kg"] * vehicle.GRAVITY
     cmd = motors(spec, weight, (0.0, 0.0, 0.0))
