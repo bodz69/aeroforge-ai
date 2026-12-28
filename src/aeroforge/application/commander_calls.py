@@ -16,10 +16,10 @@ from aeroforge.domain.model import (
 )
 from aeroforge.domain.uav import canonical_contract_json as encode
 from aeroforge.skills import geofence, preflight
-from aeroforge.skills.base import RepairRules, Skill, ask_with_repair
-from aeroforge.skills.registry import V3_PROFILE, role_for
+from aeroforge.skills.base import CheckedRole, RepairRules, Skill, ask_with_repair
+from aeroforge.skills.registry import V3_PROFILE, V4_SKILLS, default_format, get, profile_for, role_for
 
-PRECISE = "precise_qwen35"
+PRECISE = V3_PROFILE
 ERRORS = (BudgetExceeded, InvalidStructuredOutput, ModelTimeout, ProviderError)
 
 
@@ -66,11 +66,13 @@ TASKS: dict[str, Skill | RepairRules] = {
 
 
 class _Journal:
-    def __init__(self, gateway: Gateway, stage: Row, save: Callable[[], None], hover: bool):
+    def __init__(self, gateway: Gateway, stage: Row, save: Callable[[], None], hover: bool,
+                 checked: bool = False):
+        self.keys = ("goal_check", "first", "repair") if checked else ("first", "repair")
         self.gateway, self.stage, self.save, self.hover = gateway, stage, save, hover
 
     def call(self, request: ModelRequest, *, repair_invalid: bool) -> ModelResponse:
-        key = "first" if request.trace.attempt == 1 else "repair"
+        key = self.keys[request.trace.attempt - 1]
         fingerprint = digest(encode(asdict(request)))
         if key in self.stage:
             saved = self.stage[key]
@@ -110,10 +112,11 @@ def ask_stage(
     gateway: Gateway, stages: Row, save: Callable[[], None], run_id: str, name: str,
     inputs: Row, goal: str = "",
 ) -> Row | None:
-    task = TASKS[name]
-    if name in ("plan", "geofence", "preflight"):
-        profile = V3_PROFILE
-        role = role_for(name, answer_format="v3")
+    task = get(name) if name in V4_SKILLS else TASKS[name]
+    if name in V4_SKILLS or name in ("plan", "geofence", "preflight"):
+        fmt = default_format(name)
+        profile = profile_for(fmt, "coder_primary", name)
+        role = role_for(name, answer_format=fmt)
     else:
         profile = PRECISE
         role = load_named_role("uav_" + name)
@@ -124,7 +127,7 @@ def ask_stage(
         raise ValueError("Stage input or profile changed during resume")
     if "accepted" in stage:
         return cast(Row | None, stage["accepted"])
-    journal = _Journal(gateway, stage, save, name == "reroute")
+    journal = _Journal(gateway, stage, save, name == "reroute", isinstance(role, CheckedRole))
     try:
         first, issues, final = ask_with_repair(journal, role, task, row, profile, run_id + ":" + name)
     except ERRORS:

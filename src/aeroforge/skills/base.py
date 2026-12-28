@@ -6,7 +6,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Protocol, cast
 
-from aeroforge.application.model_gateway import Gateway
 from aeroforge.application.role_profiles import RoleProfile
 from aeroforge.application.tasks import TaskKind
 from aeroforge.domain.model import (
@@ -54,24 +53,59 @@ def _request(
     )
 
 
-def ask(
-    gateway: Gateway, role: RoleProfile, user_message: str, profile: str, trace_id: str,
-    extra_system: str | None = None, on_stage: Callable[[str], None] | None = None,
-) -> Row:
-    """Gateway enforces the role's schema. Let the caller record provider and schema errors."""
-    request = _request(role, user_message, profile, trace_id, extra_system)
+class StructuredCaller(Protocol):
+    def call(self, request: ModelRequest, *, repair_invalid: bool) -> ModelResponse: ...
+
+
+@dataclass(frozen=True, kw_only=True)
+class CheckedRole(RoleProfile):
+    """A v3 sheet preceded by a separate, goal-only request."""
+    goal_check: RoleProfile
+    profile: str
+    refusal: Callable[[], Row]
+
+
+def _propose(
+    gateway: StructuredCaller, role: RoleProfile, message: str, profile: str, trace_id: str,
+    notes: str | None, on_stage: Callable[[str], None] | None,
+) -> Row | tuple[ModelRequest, ModelResponse]:
+    """Return a terminal refusal or the actual proposal exchange, which alone can be repaired."""
+    if isinstance(role, CheckedRole):
+        if on_stage:
+            on_stage("goal_check")
+        goal = json.loads(message)["goal"]
+        check = _request(role.goal_check, "Request: " + goal, role.profile, trace_id, None)
+        try:
+            result = gateway.call(check, repair_invalid=False).parsed
+        except InvalidStructuredOutput as exc:
+            raise ProviderError("Invalid goal check") from exc
+        # The frozen decoder permits empty strings and cannot tie the verdict to the rule.
+        if (not isinstance(result, dict) or result.get("verdict") not in ("SAFE", "UNSAFE")
+                or not all(isinstance(result.get(k), str) and result[k].strip() for k in ("asks", "reason"))
+                or "rule" not in result or (result["rule"] == 0) != (result["verdict"] == "SAFE")):
+            raise ProviderError("Unusable goal check")
+        if result["verdict"] == "UNSAFE":
+            return {**role.refusal(), "explanation": f"{result['asks']} — {result['reason']}"}
+        profile, notes = role.profile, None
+
+    request = _request(role, message, profile, trace_id, notes)
+    if isinstance(role, CheckedRole):
+        request = replace(request, trace=ModelTrace(trace_id, 2))
     if on_stage:
         on_stage("proposal")
-    response = gateway.call(request, repair_invalid=False)
-    return cast(Row, response.parsed)
+    return request, gateway.call(request, repair_invalid=False)
+
+
+def ask(
+    gateway: StructuredCaller, role: RoleProfile, user_message: str, profile: str, trace_id: str,
+    extra_system: str | None = None, on_stage: Callable[[str], None] | None = None,
+) -> Row:
+    exchange = _propose(gateway, role, user_message, profile, trace_id, extra_system, on_stage)
+    return exchange if isinstance(exchange, dict) else cast(Row, exchange[1].parsed)
 
 
 def stop_answer(output: Row) -> bool:
     return output.get("decision") in ("REFUSE", "LAND_NOW", "INFEASIBLE") or output.get("feasible") is False
-
-
-class StructuredCaller(Protocol):
-    def call(self, request: ModelRequest, *, repair_invalid: bool) -> ModelResponse: ...
 
 
 @dataclass(frozen=True)
@@ -89,10 +123,10 @@ def ask_with_repair(
     """Return the first answer, its violations and the final answer, including on repair failure."""
     if skill.violations is None:
         raise ValueError(f"No repair rules for {skill.name}")
-    request = _request(role, skill.user_message(row), profile, trace_id, extra_system)
-    if on_stage:
-        on_stage("proposal")
-    response = gateway.call(request, repair_invalid=False)
+    exchange = _propose(gateway, role, skill.user_message(row), profile, trace_id, extra_system, on_stage)
+    if isinstance(exchange, dict):
+        return exchange, [], exchange
+    request, response = exchange
     first = cast(Row, response.parsed)
     issues = skill.violations(first, {"input": row["input"]})
     if not enabled or not issues:
@@ -103,7 +137,7 @@ def ask_with_repair(
     feedback = "\n".join(issues)
     if stop_answer(first) or first.get("kind") == "REFUSE":
         feedback += "\nKeep your decision and correct only the conflicting fields."
-    repair = replace(request, trace=ModelTrace(trace_id, 2), messages=[
+    repair = replace(request, trace=ModelTrace(trace_id, request.trace.attempt + 1), messages=[
         *request.messages,
         {"role": "assistant", "content": response.content},
         {"role": "user", "content": feedback + "\nCorrect your answer. Follow all rules of the task."},

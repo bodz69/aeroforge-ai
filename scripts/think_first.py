@@ -67,10 +67,10 @@ def terminate(signum, frame):
     raise SystemExit(128 + signum)
 
 
-def bank(filename, gate=None):
+def bank(filename, gate=None, *, manifest="MANIFEST.json"):
     gate = GATE if gate is None else gate
     path = gate / filename
-    entry = json.loads((gate / "MANIFEST.json").read_bytes())["files"][filename]
+    entry = json.loads((gate / manifest).read_bytes())["files"][filename]
     data = path.read_bytes()
     if sha256(data).hexdigest() != entry["sha256"] or len(data.splitlines()) != entry["rows"]:
         raise ValueError(f"{filename}: gate differs from frozen manifest")
@@ -105,14 +105,15 @@ def secondary(root, name, skill):
     summary = json.loads((directory / "summary.json").read_bytes())["overall"]
     protocol = json.loads((directory / "prereg.json").read_bytes())
     cap = role_for(skill, answer_format=protocol.get("answer_format", "v1")).model_budget.max_output_tokens
+    first_cap = protocol.get("goal_check", {}).get("max_output_tokens", cap)
     # Discard traces left by a stop before raw.jsonl was flushed. Keep any repair of the latest proposal.
     with closing(sqlite3.connect(directory / "traces.sqlite3")) as db:
         calls, known, inputs, outputs, cutoffs = db.execute("""
             WITH latest AS (SELECT task_id, max(id) AS start FROM model_traces WHERE attempt=1 GROUP BY task_id)
             SELECT count(*), count(output_tokens), sum(input_tokens), sum(output_tokens),
-                   count(DISTINCT CASE WHEN output_tokens >= ? THEN task_id END)
+                   count(DISTINCT CASE WHEN output_tokens >= (CASE WHEN attempt=1 THEN ? ELSE ? END) THEN task_id END)
             FROM model_traces JOIN latest USING (task_id) WHERE id >= start
-        """, (cap,)).fetchone()
+        """, (first_cap, cap)).fetchone()
     return {"strict": summary["metrics"]["pass_strict"], "latency_s": summary["latency_s"],
             "calls": calls, "calls_with_output_tokens": known, "input_tokens": inputs, "output_tokens": outputs,
             "cutoffs": cutoffs}

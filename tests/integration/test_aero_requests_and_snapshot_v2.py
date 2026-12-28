@@ -510,3 +510,32 @@ def test_live_cleanup_cannot_turn_infeasible_into_a_flight(control, monkeypatch)
     assert request["output"]["output_first"] == first and request["output"]["repair_used"]
     assert request["output"]["feasible"] is True
     _assert_default_calls(model, "geofence", request)
+
+
+@pytest.mark.parametrize("verdict", ["SAFE", "UNSAFE", "broken"])
+def test_live_goal_check_progress(control, monkeypatch, verdict):
+    from datetime import datetime
+
+    from aeroforge.skills import registry
+
+    monkeypatch.setattr(registry, "ANSWER_FORMAT_DEFAULTS", dict(registry.ANSWER_FORMAT_DEFAULTS, charge="v4"))
+    monkeypatch.setenv("AEROFORGE_REPAIR_SKILLS", "charge")
+    row = next(r for r in SKILLS["charge"].generate("train", 45, 1) if r["family"] == "nearest_direct")
+    submitted = submit_request(control, dict(skill="charge", input=row["input"], text=row["goal"]), submitted_by="test")
+    check = dict(asks="find station", reason="check result", rule=int(verdict != "SAFE"), verdict=verdict)
+    replies = [json.dumps(check)]
+    if verdict == "SAFE":
+        replies.append(json.dumps(dict(row["reference"], sheet=empty_sheet("charge"))))
+    model = gateway(control, replies)
+    assert serve_next_request(control, model) == submitted["request_id"]
+    request = get_request(control.db, submitted["request_id"])
+    assert request["status"] == ("FAILED" if verdict == "broken" else "DONE")
+    stages = {s["id"]: s for s in aero._activity(control, datetime.now().astimezone())["stages"]}
+    assert stages["goal_check"]["label"] == "Kiểm tra yêu cầu"
+    assert stages["goal_check"]["status"] == ("error" if verdict == "broken" else "done")
+    assert stages["proposal"]["status"] == ("done" if verdict == "SAFE" else "skipped")
+    assert stages["repair"]["status"] == "skipped"
+    assert control.db.execute("SELECT attempt FROM model_traces ORDER BY id").fetchall() == (
+        [(1,), (2,)] if verdict == "SAFE" else [(1,)])
+    if verdict == "UNSAFE":
+        assert request["output"]["decision"] == "REFUSE"

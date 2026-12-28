@@ -315,7 +315,8 @@ def _run_non_plan(
     except (BudgetExceeded, ModelTimeout, ProviderError, InvalidStructuredOutput) as exc:
         err = f"{type(exc).__name__}: {exc}"
         stages["admission"].status = "skipped"
-        progress("proposal", "error", err)
+        check = progress.stages.get("goal_check")
+        progress("goal_check" if check and check.status == "active" else "proposal", "error", err)
         return "FAILED", None, {"status": "N/A", "detail": "Chưa hoàn tất"}, f"Lỗi mô hình: {type(exc).__name__}", err
 
     if skill == "geofence":

@@ -21,8 +21,11 @@ def jsonl(skill, n, seed, split):
 def settings(name):
     fmt = registry.default_format(name)
     role = registry.role_for(name, answer_format=fmt)
-    return dict(answer_format=fmt, role=role.role.value, view=role.view, output_schema=role.output_schema,
-                profile=registry.profile_for(fmt, "coder_primary", name))
+    settings = dict(answer_format=fmt, role=role.role.value, view=role.view, output_schema=role.output_schema,
+                    profile=registry.profile_for(fmt, "coder_primary", name))
+    if isinstance(role, registry.CheckedRole):
+        settings["goal_check"] = registry.check_pins(role)
+    return settings
 
 
 def freeze(name, seed):

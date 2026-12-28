@@ -21,6 +21,10 @@ class Progress:
     stages: dict[str, store.Stage] = field(default_factory=store.new_stages)
 
     def __call__(self, stage: str, status: str = "active", detail: str | None = None) -> None:
+        if stage == "goal_check" and stage not in self.stages:
+            fresh = store.new_stages(goal_check=True, repair="repair" in self.stages)
+            self.stages = {**fresh, **self.stages}
+            self.stages["proposal"].status = "skipped"
         stages = self.stages
         for item in stages.values():
             if item.status == "active":

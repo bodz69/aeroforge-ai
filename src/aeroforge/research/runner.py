@@ -21,8 +21,10 @@ from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
 from aeroforge.research.grader import VERSION, grade
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import plan
-from aeroforge.skills.base import Skill, ask, ask_with_repair
-from aeroforge.skills.registry import REASONS_FIRST, SHEET_SKILLS, AnswerFormat, default_format, get, profile_for, role_for
+from aeroforge.skills.base import CheckedRole, Skill, ask, ask_with_repair
+from aeroforge.skills.registry import (
+    REASONS_FIRST, SHEET_SKILLS, AnswerFormat, check_pins, default_format, get, profile_for, role_for,
+)
 
 type StageCallback = Callable[[str, str, str | None], None]
 type Planner = Callable[..., PlanOutcome]
@@ -79,11 +81,17 @@ def _answer(
     skill: Skill, task: Row, gateway: Gateway, role: RoleProfile, profile: str, trace_id: str,
     notes: str | None, on_stage: StageCallback | None, system: bool,
 ) -> tuple[Row, Row]:
+    current = "proposal"
+
     def active(stage: str) -> None:
+        nonlocal current
         if on_stage:
+            if current == "goal_check":
+                on_stage(current, "done", None)
             if stage == "repair":
                 on_stage("proposal", "done", None)
             on_stage(stage, "active", None)
+        current = stage
 
     start = monotonic()
     error = None
@@ -103,9 +111,13 @@ def _answer(
     if system:
         outcome.update(output_first=first, violations=issues, repair_used=bool(issues),
                        repair_failed=bool(issues) and output is first)
+    if isinstance(role, CheckedRole) and output and output.get("decision") == "REFUSE":
+        outcome["refusal_source"] = "check" if current == "goal_check" else "sheet"
     if on_stage:
-        on_stage("repair" if issues else "proposal", "error" if error or outcome.get("repair_failed") else "done", detail)
-        active("grade")
+        on_stage(current, "error" if error or outcome.get("repair_failed") else "done", detail)
+        if current == "goal_check":
+            on_stage("proposal", "skipped", None)
+        on_stage("grade", "active", None)
     return outcome, skill.grade(task, output, error)
 
 
@@ -194,8 +206,8 @@ def run(
         answer_format = default_format(skill) if condition == "system" or skill in SHEET_SKILLS else "v1"
     if answer_format == "v2" and skill in REASONS_FIRST:
         raise ValueError(f"{skill} already reasons first and has no answer format {answer_format}")
-    if answer_format == "v3" and lessons is not None:
-        raise ValueError("Answer format v3 does not use lessons")
+    if answer_format in ("v3", "v4") and lessons is not None:
+        raise ValueError(f"Answer format {answer_format} does not use lessons")
     profile = profile_for(answer_format, profile, skill)
     registry = ModelRegistry.load()
     if profile not in registry.entries:
@@ -206,10 +218,13 @@ def run(
     answer: Row = {} if answer_format == "v1" and condition != "system" else {
         "answer_format": answer_format, "output_schema_sha256": hashlib.sha256(schema.read_bytes()).hexdigest(),
     }
-    if answer_format == "v3":
+    if answer_format in ("v3", "v4"):
         answer["thinking"] = registry.entries[profile].thinking
         if role.view:
             answer["view"] = role.view
+    if isinstance(role, CheckedRole):
+        answer.update(goal_check=check_pins(role), output_schema=role.output_schema,
+                      max_output_tokens=role.model_budget.max_output_tokens, role=role.evaluator_id)
     if condition == "system":
         answer.update(repair_protocol="repair_v1", max_repairs=1, grades=["grade_first", "grade"])
     data = tasks.read_bytes()

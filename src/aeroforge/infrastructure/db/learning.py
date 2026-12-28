@@ -70,9 +70,11 @@ class Stage:
     detail: str | None = None
 
 
-def new_stages(*, repair: bool = False) -> dict[str, Stage]:
+def new_stages(*, repair: bool = False, goal_check: bool = False) -> dict[str, Stage]:
     labels = {
-        "goal": "Mục tiêu", "guard": "Kiểm tra mục tiêu", "proposal": "Đề xuất",
+        "goal": "Mục tiêu", "guard": "Kiểm tra mục tiêu",
+        **({"goal_check": "Kiểm tra yêu cầu"} if goal_check else {}),
+        "proposal": "Đề xuất",
         **({"repair": "Sửa câu trả lời"} if repair else {}),
         "admission": "Xét duyệt", "flight": "Bay mô phỏng", "verify": "Xác minh",
         "grade": "Chấm điểm", "lesson": "Bài học",

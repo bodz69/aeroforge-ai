@@ -119,7 +119,7 @@ def freeze():
                 role = registry.role_for(name, answer_format=fmt)
                 path = registry.manifest(name).role_path()
                 if fmt != "v1":
-                    path = ROLE_CONTRACTS / fmt / path.name
+                    path = ROLE_CONTRACTS / ("v3" if fmt == "v4" else fmt) / path.name
                 profile = registry.profile_for(fmt, "coder_primary", name)
                 if scope == "commander" and profile != commander_calls.V3_PROFILE:
                     raise Stop("Commander and skill profiles differ.")
@@ -136,6 +136,8 @@ def freeze():
             pins["roles"][scope + "/" + name] = dict(
                 role_sha256=fingerprint(path), profile=asdict(entry), answer_format=fmt, view=role.view,
                 schema_sha256=fingerprint(MODEL_CONTRACTS / (role.output_schema + ".json")))
+            if isinstance(role, registry.CheckedRole):
+                pins["roles"][scope + "/" + name]["goal_check"] = registry.check_pins(role)
     policy = read(v3.POLICY)
     check_release(policy["release_id"], policy["release_sha256"])
     pins.update(release=policy["release_sha256"], runner=pinned_runner_hash(), runner_v3=v3.runner_sha256(),

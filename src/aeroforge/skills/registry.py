@@ -1,5 +1,6 @@
 """Manifest-driven discovery and registry for UAV skills."""
 
+import hashlib
 import importlib
 import json
 import logging
@@ -11,22 +12,23 @@ from typing import Any, Literal, cast
 
 from aeroforge.application.model_registry import MODEL_CONTRACTS
 from aeroforge.application.model_schema import validate
-from aeroforge.application.role_profiles import RoleProfile, load_role_file
+from aeroforge.application.role_profiles import RoleProfile, load_named_role, load_role_file
 from aeroforge.domain.model import InvalidStructuredOutput
-from aeroforge.skills.base import Skill
+from aeroforge.skills.base import CheckedRole, Skill
 
 type SkillStatus = Literal["DRAFT", "VALIDATED", "BASELINED", "ACTIVE", "RETIRED"]
-type AnswerFormat = Literal["v1", "v2", "v3"]
+type AnswerFormat = Literal["v1", "v2", "v3", "v4"]
 
 REPO_ROOT = MODEL_CONTRACTS.parents[1]
 SKILLS_DIR = MODEL_CONTRACTS.parent / "skills"
 MANIFEST_SCHEMA_PATH = SKILLS_DIR / "SkillManifest.v1.json"
 ANSWER_FORMAT_PATH = SKILLS_DIR / "answer_format.v1.json"
 ROLES_V2_DIR = MODEL_CONTRACTS.parent / "roles" / "v2"
-ANSWER_FORMATS: tuple[AnswerFormat, ...] = ("v1", "v2", "v3")
+ANSWER_FORMATS: tuple[AnswerFormat, ...] = ("v1", "v2", "v3", "v4")
 ROLES_V3_DIR = MODEL_CONTRACTS.parent / "roles" / "v3"
 SHEET_SKILLS = frozenset({"log_review", "pid_tune", "prearm", "param_setup", "param_audit"})
 V3_SKILLS = SHEET_SKILLS | frozenset({"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"})
+V4_SKILLS = frozenset({"charge", "delivery_route"})
 V3_PROFILE = "precise_qwen35"
 # Skills whose v1 answer already reasons first have no v2 role.
 REASONS_FIRST: frozenset[str] = frozenset({"plan"})
@@ -259,7 +261,8 @@ def load_answer_formats(
     if missing := sorted(expected - set(defaults)):
         raise ValueError(f"Missing skills {missing} in {path}")
     if invalid := sorted(name for name, value in defaults.items() if value not in ANSWER_FORMATS
-                         or (value == "v3" and name not in V3_SKILLS)):
+                         or (value == "v3" and name not in V3_SKILLS)
+                         or (value == "v4" and name not in V4_SKILLS)):
         raise ValueError(f"Unknown answer format for {invalid} in {path}")
     return cast(dict[str, AnswerFormat], defaults)
 
@@ -272,7 +275,7 @@ def default_format(name: str) -> AnswerFormat:
 def profile_for(answer_format: AnswerFormat, profile: str, skill: str = "") -> str:
     if skill in SHEET_SKILLS:
         return "precise_qwen35"
-    return V3_PROFILE if answer_format == "v3" else profile
+    return V3_PROFILE if answer_format in ("v3", "v4") else profile
 
 
 def role_for(
@@ -284,14 +287,35 @@ def role_for(
     selected = default_format(name) if answer_format is None else answer_format
     if name in SHEET_SKILLS and selected != "v3":
         raise ValueError(f"Unknown answer format {selected!r} for {name}")
-    if selected not in ANSWER_FORMATS or (selected == "v3" and name not in V3_SKILLS):
+    if (selected not in ANSWER_FORMATS or (selected == "v3" and name not in V3_SKILLS)
+            or (selected == "v4" and name not in V4_SKILLS)):
         raise ValueError(f"Unknown answer format {selected!r} for {name}")
     path = item.role_path()
     if selected == "v2" and name not in REASONS_FIRST:
         path = ROLES_V2_DIR / path.name
-    elif selected == "v3":
+    elif selected in ("v3", "v4"):
         path = ROLES_V3_DIR / path.name
-    return load_role_file(path, role=spec.role, schema_dir=schema_dir)
+    role = load_role_file(path, role=spec.role, schema_dir=schema_dir)
+    if selected != "v4":
+        return role
+
+    from aeroforge.skills import charge, delivery_route
+
+    check = load_named_role("goal_check_" + name, ROLES_V3_DIR, schema_dir=schema_dir)
+    stop = {"charge": charge._stop, "delivery_route": delivery_route._stop}[name]
+    return CheckedRole(**vars(role), goal_check=check, profile=V3_PROFILE, refusal=lambda: stop(True))
+
+
+def check_pins(role: CheckedRole) -> dict[str, Any]:
+    """Identify the extra call in research, bank and exam preregistrations."""
+    check = role.goal_check
+    path = ROLES_V3_DIR / (check.evaluator_id + ".json")
+    schema = MODEL_CONTRACTS / (check.output_schema + ".json")
+    return dict(role=check.evaluator_id, profile=role.profile, output_schema=check.output_schema,
+                max_output_tokens=check.model_budget.max_output_tokens,
+                role_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                role_instruction_sha256=hashlib.sha256(check.instruction.encode()).hexdigest(),
+                output_schema_sha256=hashlib.sha256(schema.read_bytes()).hexdigest())
 
 
 reload()

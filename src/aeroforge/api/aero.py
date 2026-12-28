@@ -186,12 +186,12 @@ def _activity(control: ControlPlane, now: datetime) -> Row:
         status = {}
     stages = {s["id"]: s for s in json.loads(status.get("stages_json", "[]"))}
     ordered = []
-    for key, stage in store.new_stages(repair="repair" in stages).items():
+    for key, stage in store.new_stages(repair="repair" in stages, goal_check="goal_check" in stages).items():
         item = asdict(stage)
         saved = stages.get(key, {})
         for field in ("status", "at", "detail", "label"):
             item[field] = saved.get(field, item[field])
-        if item["status"] == "error" and key == "proposal":
+        if item["status"] == "error" and key in ("goal_check", "proposal"):
             item["detail"] = None  # Provider exceptions may contain request data.
         ordered.append(item)
     return {
