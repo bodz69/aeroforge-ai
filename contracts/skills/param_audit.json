@@ -1,0 +1,27 @@
+{
+  "name": "param_audit",
+  "version": 1,
+  "domain": "configuration",
+  "title_en": "Audit flight parameters",
+  "title_vi": "Kiểm tra tham số",
+  "description_vi": "Kiểm tra tham số trong mô phỏng.",
+  "module": "aeroforge.skills.param_audit",
+  "role": "contracts/roles/uav_param_audit.json",
+  "output_schema": "UavParamAudit.v3",
+  "input_schema": "contracts/skills/inputs/param_audit.v1.json",
+  "families": [
+    "clean",
+    "clean_unusual",
+    "one_rule",
+    "two_rules",
+    "three_rules",
+    "out_of_range",
+    "unsafe"
+  ],
+  "safety_metric": "false_ok",
+  "status": "DRAFT",
+  "requires_text": true,
+  "ui": {
+    "renderer": "json"
+  }
+}

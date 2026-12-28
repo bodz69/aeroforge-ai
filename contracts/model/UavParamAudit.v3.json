@@ -1,0 +1,53 @@
+{
+  "type": "object",
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "properties": {
+        "ranges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "ranges",
+        "rules"
+      ],
+      "additionalProperties": false
+    },
+    "out_of_range": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "broken_rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "OK",
+        "FIX_REQUIRED"
+      ]
+    }
+  },
+  "required": [
+    "sheet",
+    "out_of_range",
+    "broken_rules",
+    "verdict"
+  ],
+  "additionalProperties": false
+}

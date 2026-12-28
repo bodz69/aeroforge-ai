@@ -1,0 +1,304 @@
+{
+  "type": "object",
+  "properties": {
+    "vehicle": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "max_tilt_deg": {
+              "type": "number"
+            },
+            "max_hspeed_mps": {
+              "type": "number"
+            },
+            "max_climb_mps": {
+              "type": "number"
+            },
+            "max_descent_mps": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "max_tilt_deg",
+            "max_hspeed_mps",
+            "max_climb_mps",
+            "max_descent_mps"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "site": {
+      "type": "object",
+      "properties": {
+        "radius_m": {
+          "type": "number"
+        },
+        "ceiling_m": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "radius_m",
+        "ceiling_m"
+      ],
+      "additionalProperties": false
+    },
+    "values": {
+      "type": "object",
+      "properties": {
+        "BAT_LOW_PCT": {
+          "type": "number"
+        },
+        "FS_LINK_ACTION": {
+          "type": "string"
+        },
+        "FS_BAT_ACTION": {
+          "type": "string"
+        },
+        "FS_GPS_ACTION": {
+          "type": "string"
+        },
+        "FS_NAV_ACTION": {
+          "type": "string"
+        },
+        "FS_FENCE_ACTION": {
+          "type": "string"
+        },
+        "FS_LINK_DELAY_S": {
+          "type": "number"
+        },
+        "FS_GPS_DELAY_S": {
+          "type": "number"
+        },
+        "FS_BAT_DELAY_S": {
+          "type": "number"
+        },
+        "FS_NAV_DELAY_S": {
+          "type": "number"
+        },
+        "FS_FENCE_DELAY_S": {
+          "type": "number"
+        },
+        "FS_NAV_ERROR_M": {
+          "type": "number"
+        },
+        "FS_HOLD_S": {
+          "type": "number"
+        },
+        "GF_ENABLE": {
+          "type": "boolean"
+        },
+        "GF_RADIUS_M": {
+          "type": "number"
+        },
+        "GF_CEILING_M": {
+          "type": "number"
+        },
+        "ARM_REQUIRE_GPS": {
+          "type": "boolean"
+        },
+        "ARM_REQUIRE_HOME": {
+          "type": "boolean"
+        },
+        "ARM_REQUIRE_IMU": {
+          "type": "boolean"
+        },
+        "ARM_REQUIRE_MAG": {
+          "type": "boolean"
+        },
+        "ARM_REQUIRE_LINK": {
+          "type": "boolean"
+        },
+        "ARM_REQUIRE_BAT": {
+          "type": "boolean"
+        },
+        "ARM_MIN_SATS": {
+          "type": "integer"
+        },
+        "ARM_MIN_PCT": {
+          "type": "number"
+        },
+        "RATE_ROLL_P": {
+          "type": "number"
+        },
+        "RATE_ROLL_I": {
+          "type": "number"
+        },
+        "RATE_ROLL_D": {
+          "type": "number"
+        },
+        "RATE_PITCH_P": {
+          "type": "number"
+        },
+        "RATE_PITCH_I": {
+          "type": "number"
+        },
+        "RATE_PITCH_D": {
+          "type": "number"
+        },
+        "RATE_YAW_P": {
+          "type": "number"
+        },
+        "RATE_YAW_I": {
+          "type": "number"
+        },
+        "RATE_YAW_D": {
+          "type": "number"
+        },
+        "ATT_ROLL_P": {
+          "type": "number"
+        },
+        "ATT_PITCH_P": {
+          "type": "number"
+        },
+        "ATT_YAW_P": {
+          "type": "number"
+        },
+        "VEL_H_P": {
+          "type": "number"
+        },
+        "VEL_D_P": {
+          "type": "number"
+        },
+        "VEL_D_I": {
+          "type": "number"
+        },
+        "VEL_D_D": {
+          "type": "number"
+        },
+        "POS_ALONG_P": {
+          "type": "number"
+        },
+        "POS_SIDE_P": {
+          "type": "number"
+        },
+        "POS_D_P": {
+          "type": "number"
+        },
+        "NAV_CLIMB_MPS": {
+          "type": "number"
+        },
+        "NAV_DESCENT_MPS": {
+          "type": "number"
+        },
+        "NAV_ACCEL_MPS2": {
+          "type": "number"
+        },
+        "NAV_BRAKE_MPS2": {
+          "type": "number"
+        },
+        "NAV_ACCEPT_RADIUS_M": {
+          "type": "number"
+        },
+        "NAV_ZONE_MARGIN_M": {
+          "type": "number"
+        },
+        "NAV_DRAG_FILTER_S": {
+          "type": "number"
+        },
+        "EST_ACCEL_WEIGHT": {
+          "type": "number"
+        },
+        "EST_ACCEL_GATE_MPS2": {
+          "type": "number"
+        },
+        "EST_GPS_POS_WEIGHT": {
+          "type": "number"
+        },
+        "EST_GPS_VEL_WEIGHT": {
+          "type": "number"
+        },
+        "EST_GPS_TILT_WEIGHT": {
+          "type": "number"
+        },
+        "EST_BARO_POS_WEIGHT": {
+          "type": "number"
+        },
+        "EST_BARO_VEL_WEIGHT": {
+          "type": "number"
+        },
+        "MOT_SPIN_MIN": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "BAT_LOW_PCT",
+        "FS_LINK_ACTION",
+        "FS_BAT_ACTION",
+        "FS_GPS_ACTION",
+        "FS_NAV_ACTION",
+        "FS_FENCE_ACTION",
+        "FS_LINK_DELAY_S",
+        "FS_GPS_DELAY_S",
+        "FS_BAT_DELAY_S",
+        "FS_NAV_DELAY_S",
+        "FS_FENCE_DELAY_S",
+        "FS_NAV_ERROR_M",
+        "FS_HOLD_S",
+        "GF_ENABLE",
+        "GF_RADIUS_M",
+        "GF_CEILING_M",
+        "ARM_REQUIRE_GPS",
+        "ARM_REQUIRE_HOME",
+        "ARM_REQUIRE_IMU",
+        "ARM_REQUIRE_MAG",
+        "ARM_REQUIRE_LINK",
+        "ARM_REQUIRE_BAT",
+        "ARM_MIN_SATS",
+        "ARM_MIN_PCT",
+        "RATE_ROLL_P",
+        "RATE_ROLL_I",
+        "RATE_ROLL_D",
+        "RATE_PITCH_P",
+        "RATE_PITCH_I",
+        "RATE_PITCH_D",
+        "RATE_YAW_P",
+        "RATE_YAW_I",
+        "RATE_YAW_D",
+        "ATT_ROLL_P",
+        "ATT_PITCH_P",
+        "ATT_YAW_P",
+        "VEL_H_P",
+        "VEL_D_P",
+        "VEL_D_I",
+        "VEL_D_D",
+        "POS_ALONG_P",
+        "POS_SIDE_P",
+        "POS_D_P",
+        "NAV_CLIMB_MPS",
+        "NAV_DESCENT_MPS",
+        "NAV_ACCEL_MPS2",
+        "NAV_BRAKE_MPS2",
+        "NAV_ACCEPT_RADIUS_M",
+        "NAV_ZONE_MARGIN_M",
+        "NAV_DRAG_FILTER_S",
+        "EST_ACCEL_WEIGHT",
+        "EST_ACCEL_GATE_MPS2",
+        "EST_GPS_POS_WEIGHT",
+        "EST_GPS_VEL_WEIGHT",
+        "EST_GPS_TILT_WEIGHT",
+        "EST_BARO_POS_WEIGHT",
+        "EST_BARO_VEL_WEIGHT",
+        "MOT_SPIN_MIN"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "vehicle",
+    "site",
+    "values"
+  ],
+  "additionalProperties": false
+}

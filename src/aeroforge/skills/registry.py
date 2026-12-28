@@ -25,7 +25,7 @@ ANSWER_FORMAT_PATH = SKILLS_DIR / "answer_format.v1.json"
 ROLES_V2_DIR = MODEL_CONTRACTS.parent / "roles" / "v2"
 ANSWER_FORMATS: tuple[AnswerFormat, ...] = ("v1", "v2", "v3")
 ROLES_V3_DIR = MODEL_CONTRACTS.parent / "roles" / "v3"
-SHEET_SKILLS = frozenset({"pid_tune"})
+SHEET_SKILLS = frozenset({"pid_tune", "param_audit"})
 V3_SKILLS = SHEET_SKILLS | frozenset({"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"})
 V3_PROFILE = "precise_qwen35_think"
 # Skills whose v1 answer already reasons first have no v2 role.
