@@ -63,9 +63,13 @@ def fly(
         if kind == "COMMAND":
             log.commands.append((log.t, body))
         raw = log.frame(kind, body)
-        p = control.state.p
+        p, v = control.state.p, control.state.v
         ack = link.receive(
-            raw, log.t, health.arm_inputs(link.alive(log.t)), (p[0], p[1], p[2])
+            raw,
+            log.t,
+            health.arm_inputs(link.alive(log.t)),
+            (p[0], p[1], p[2]),
+            (v[0], v[1], v[2]),
         )
         if ack is not None:
             log.frame("ACK", ack)
@@ -96,6 +100,7 @@ def fly(
     dispatch = -1
     request: Row = {}
     reply: Row = {}
+    hover: Row = {}
     deadline = time.monotonic() + exp.max_duration_s
     log.event("run", "start")
     log.horizontal.append(tick(sim.truth, [0.0]))
@@ -146,13 +151,16 @@ def fly(
             )
             if not remaining_clear(request):
                 send("COMMAND", dict(command="HOLD"))
+                # The vehicle hovers at its stop point: every new route starts there.
+                hover = dict(north_m=gate.anchor[0], east_m=gate.anchor[1])
+                request |= hover
                 reply, wait = exchange(log.out, request, cancelled)
                 log.host_wait = wait
                 deadline += wait
                 log.extra.extend(["request-1.json", "reply-1.json"])
                 dispatch = sim.tick + delay_ticks(reply)
         if sim.tick == dispatch:
-            send("COMMAND", decision(request | position(), reply, spec))
+            send("COMMAND", decision(request | position() | hover, reply, spec))
         if sim.tick < ready_tick:
             continue
         if sim.tick == ready_tick:

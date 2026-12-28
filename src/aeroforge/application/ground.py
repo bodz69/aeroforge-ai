@@ -1,4 +1,7 @@
-"""Pure on-ground rules. All positions and charge come from vehicle reports."""
+"""Pure on-ground rules. All positions and charge come from vehicle reports.
+
+A report names the place where the vehicle hovers. The 2 m margin covers the hover itself.
+"""
 
 import math
 from itertools import pairwise

@@ -253,7 +253,9 @@ def reported(r: Row) -> Row:
     )
 
 
-def authorized(exp: Admitted, r: Row, reply: Row, zones: list[Row]) -> Row:
+def authorized(
+    exp: Admitted, r: Row, reply: Row, zones: list[Row], place: Point
+) -> Row:
     fallback = dict(command="RTL")
     if reply.get("latency_s", 180) >= 180:
         return fallback
@@ -265,7 +267,7 @@ def authorized(exp: Admitted, r: Row, reply: Row, zones: list[Row]) -> Row:
     points = reply["waypoints"]
     if not isinstance(points, list) or not 1 <= len(points) <= 5:
         return fallback
-    path = [(r["north"], r["east"])]
+    path = [place]
     for w in points:
         if (
             not isinstance(w, dict)
@@ -320,9 +322,16 @@ def airspace(
     if not clear([(r["north"], r["east"]), *route[idx + 1 :]], zones):
         commands.append((t, dict(command="HOLD")))
         request = v1._object(raw["request-1.json"])
+        place = (request["north_m"], request["east_m"])
+        require(
+            math.dist(place, stop(r["north"], r["east"], r["vx"], r["vy"])[1]) < 1e-6,
+            "Hover place",
+        )
         expected = dict(
+            reported(r),
             sim_s=t,
-            **reported(r),
+            north_m=place[0],
+            east_m=place[1],
             cruise_speed_mps=exp.inputs.cruise_speed_mps,
             waypoints=exp.data["inputs"]["waypoints"][idx:],
             zones=zones,
@@ -339,9 +348,11 @@ def airspace(
             ),
             "Interrupted hover",
         )
-        commands.append(
-            (samples[due]["sim_s"], authorized(exp, samples[due], reply, zones))
+        end = samples[due]
+        require(
+            math.dist((end["north"], end["east"]), place) <= 1, "Hover away from its place"
         )
+        commands.append((end["sim_s"], authorized(exp, end, reply, zones, place)))
     else:
         require(
             "request-1.json" not in raw and "reply-1.json" not in raw,
@@ -436,6 +447,14 @@ def navigation(
             )
 
 
+def stop(n: float, e: float, vn: float, ve: float) -> tuple[bool, Point]:
+    """Where a steady 6 m/s² brings the vehicle to rest. Below 3.5 m/s its own place."""
+    speed = math.hypot(vn, ve)
+    if speed <= 3.5:
+        return False, (n, e)
+    return True, (n + vn * speed / 12, e + ve * speed / 12)
+
+
 def reaction(
     exp: Admitted,
     incident: Row,
@@ -523,13 +542,19 @@ def reaction(
     if active not in after:
         after.insert(0, active)
     paths = list(pairwise(route))
+    here = samples[start]
+    moving, place = stop(here["north"], here["east"], here["vx"], here["vy"])
     if action == "RTL":
-        here = (samples[start]["north"], samples[start]["east"])
-        home = path_home(here, route[1:-1], active["index"], exp.data["zones"])
+        home = path_home(place, route[1:-1], active["index"], exp.data["zones"])
         paths.extend(pairwise(home))
+        points = [r["point"] for r in after if r["mode"] == "RTL"]
+        planned = home if moving else home[1:]
         require(
-            [r["point"] for r in after if r["mode"] == "RTL"]
-            == [[*a, -exp.inputs.takeoff_alt_m] for a in home[1:]],
+            len(points) == len(planned)
+            and all(
+                math.dist(a, [*b, -exp.inputs.takeoff_alt_m]) < 1e-6
+                for a, b in zip(points, planned)
+            ),
             "Incorrect RTL targets",
         )
         require(
@@ -549,7 +574,8 @@ def reaction(
         anchor = active["point"]
         pos = ticks[start][:2]
         require(
-            math.dist(anchor[:2], pos) <= p["anchor_error_m"]
+            math.dist(anchor[:2], place) < 1e-6
+            and math.dist((here["north"], here["east"]), pos) <= p["anchor_error_m"]
             and all(r["point"][:2] == anchor[:2] for r in after),
             "Local anchor",
         )
@@ -574,7 +600,10 @@ def reaction(
             "Abandoned landing",
         )
         drift = max(math.dist(pos, s[:2]) for s in ticks[start:])
-        report.check("local_braking", drift <= p["braking_radius_m"], str(drift))
+        allowed = max(
+            p["braking_radius_m"], math.hypot(*ticks[start][2:4]) ** 2 / 12 + 2
+        )
+        report.check("local_braking", drift <= allowed, f"{drift} of {allowed}")
         require(
             ticks[land][4] - ticks[land + round(400 * p["descent_after_s"])][4]
             >= p["min_descent_m"]

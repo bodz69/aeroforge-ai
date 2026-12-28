@@ -51,6 +51,12 @@ Release `core.k4.9` prepares the mission commander ([MU7](MU7_COMMANDER.md), sec
 
 Release `core.k5.0` reads its settings from [registry v2](../contracts/core/params.v2.json) (55 parameters) instead of constants in the code (WO28a–t). The defaults are the constants of `core.k4.9`. On the same 120 private development missions (seed 880301) both releases gave the same numbers in every flight, and the 338 K3 cases pass in a development run. `tests/integration/test_core_params_effect.py` shows for every parameter that a changed value changes what the vehicle does. New on board is a fence around home (`GF_…`, `FS_FENCE_…`). Its defaults, 300 m and 35 m, lie outside every admitted mission, so it never acts in a campaign flight. Campaign contracts carry no parameters. No population, seed, criterion or threshold changes.
 
+## Amendment 6 · 2026-12-28 · after campaign 01, before campaign 02
+
+Release `core.k5.1` comes from the incident flights of the mission commander ([MU7](MU7_COMMANDER.md), amendment 2) and changes two things in the core (WO29a–l). A HOLD, RTL or LAND that begins above 3.5 m/s first flies to the place where the vehicle can stop. The accelerometer corrects the attitude only while it shows gravity alone, and the speed of the GPS corrects it as well. Registry v2 now has 58 parameters and 15 rules.
+
+The second change concerns every flight, so the numbers differ from core.k5.0. The first one is never used in these campaigns: a K4 mission has no protective action and no command during the flight, and K3 flies at 3 m/s. The runner of K4 stays as it is. On the 120 private development missions (seed 880301) every flight passes, and the 338 K3 cases pass in a development run. No population, seed, criterion or threshold changes. Campaign 02 flies the complete matrix.
+
 ## Campaign 01 · 2026-12-28
 
 Flown at `fc5e4c1`, release `core.k4.8`, eight workers on wisdom1. **Not accepted**: every flight passed, one of the twenty spoken goals did not reach the simulator. The [complete summary](K4_CAMPAIGN_01.json) lists every run and the archive digests.

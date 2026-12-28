@@ -73,11 +73,12 @@ def watch(params, zones=(), **inputs):
     g = gate(params, zones)
     g.flight.mode, g.flight.index = "MISSION", 1
     link, pct, fix, gps, here = (inputs.get(k, d) for k, d in [("link", True), ("pct", 90.0), ("fix", True), ("gps", (30.0, 12.0)), ("here", (30.0, 12.0, -ALT))])
-    return [(*fly_step(g, k / 4, here, (0.0, 0.0, 0.0), 0.25, link, pct, fix, gps), g.flight.mode) for k in range(80)]
+    speed = inputs.get("speed", (0.0, 0.0, 0.0))
+    return [(*fly_step(g, k / 4, here, speed, 0.25, link, pct, fix, gps), g.flight.mode) for k in range(80)]
 
 
 FLIGHT = "RATE ATT VEL POS EST".split() + ["NAV_CLIMB_MPS", "NAV_ACCEL_MPS2", "NAV_ACCEPT_RADIUS_M", "NAV_DRAG_FILTER_S"]
-CHANGED = dict(NAV_ACCEL_MPS2=1.0, NAV_CLIMB_MPS=0.6, NAV_DESCENT_MPS=0.5, NAV_ACCEPT_RADIUS_M=1.5, NAV_ZONE_MARGIN_M=5.0, FS_HOLD_S=2.0, FS_NAV_ERROR_M=30.0,
+CHANGED = dict(NAV_ACCEL_MPS2=1.0, NAV_BRAKE_MPS2=4.0, NAV_CLIMB_MPS=0.6, NAV_DESCENT_MPS=0.5, NAV_ACCEPT_RADIUS_M=1.5, NAV_ZONE_MARGIN_M=5.0, FS_HOLD_S=2.0, FS_NAV_ERROR_M=30.0,
                FS_LINK_ACTION="LAND", FS_BAT_ACTION="RTL", FS_GPS_ACTION="LAND", FS_NAV_ACTION="HOLD", FS_FENCE_ACTION="LAND", GF_ENABLE=False,
                GF_RADIUS_M=40.0, GF_CEILING_M=9.0, BAT_LOW_PCT=15.0, EST_GPS_VEL_WEIGHT=0.4, ARM_MIN_SATS=9, ARM_MIN_PCT=31.0)
 
@@ -94,6 +95,8 @@ def outcome(name, **changes):
         return gate(params).arm({**OK, name.removeprefix("ARM_REQUIRE_"): False})
     if name.startswith("ARM_"):
         return gate(params).arm(OK)
+    if name == "NAV_BRAKE_MPS2":
+        return watch(params, link=False, speed=(0.0, 9.0, 0.0))
     if name == "NAV_ZONE_MARGIN_M":
         return watch(params, [(15.0, -4.0, 6.0)], link=False)
     if name.startswith("FS_LINK"):

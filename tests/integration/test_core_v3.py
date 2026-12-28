@@ -96,6 +96,26 @@ def test_k3_on_admitted_mission(tmp_path, kind):
         assert verify(out, contract).verdict != "PASS"
 
 
+@pytest.mark.parametrize("kind,mode", [("LINK_LOSS", "RTL"), ("GPS_LOSS", "HOLD")])
+def test_planned_stop_at_speed(tmp_path, kind, mode):
+    """At 9 m/s the vehicle first flies to the place where it can stop."""
+    points = [dict(north_m=n, east_m=e) for n, e in [(110, 0), (110, 110), (0, 110)]]
+    data = proposal(
+        "smoke",
+        dict(takeoff_alt_m=6, cruise_speed_mps=9, home_tolerance_m=2, waypoints=points),
+        incident=dict(kind=kind, seed=1),
+    )
+    out, contract = run(tmp_path, data)
+
+    def shift(b):
+        truth = json.loads(b)
+        target = next(t for t in truth["targets"] if t["mode"] == mode)
+        target["point"][0] += 0.01
+        return canonical_contract_json(truth)
+
+    tamper(out, contract, "ground_truth.json", shift)
+
+
 def test_zone_hover_and_resealed_mailbox(tmp_path):
     from aeroforge.core_runner_v3.recording import publish
 
@@ -123,6 +143,14 @@ def test_zone_hover_and_resealed_mailbox(tmp_path):
         "incident.json",
         lambda b: canonical_contract_json(
             dict(json.loads(b), zone=dict(north_m=99, east_m=100, radius_m=12))
+        ),
+    )
+    tamper(
+        out,
+        contract,
+        "request-1.json",
+        lambda b: canonical_contract_json(
+            (r := json.loads(b)) | dict(north_m=r["north_m"] + 0.01)
         ),
     )
     tamper(

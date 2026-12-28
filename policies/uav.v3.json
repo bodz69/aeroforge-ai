@@ -1,7 +1,7 @@
 {
   "id": "uav.v3",
-  "release_id": "core.k5.0",
-  "release_sha256": "dafec58c10592b68a9617da0d487c8b0964228815501ab09e2fbaa0a4c8cc456",
+  "release_id": "core.k5.1",
+  "release_sha256": "3d9ba706c3c74a1b8a645e700aeff18312297ca583411beefcecccdfcde4fd1b",
   "vehicles": [
     "quad_x_2kg",
     "hexa_x_8kg"
@@ -11,5 +11,5 @@
   "min_reserve_pct": 25,
   "max_route_s": 300,
   "clearance_m": 2,
-  "runner_sha256": "2d87e59a3540af6a7de2282b45b551f0f0c703cb90fd35397ec9c26c1d163d9c"
+  "runner_sha256": "6bfa0bc0d397764c01df3c6967d7b00e375a4f428e6f318aca5bd4142a526b04"
 }

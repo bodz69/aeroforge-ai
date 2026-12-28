@@ -1,6 +1,7 @@
+import math
 from collections import Counter
 
-from aeroforge.application.ground import remaining_clear
+from aeroforge.application.ground import remaining_clear, xy
 from scripts.k4_incidents import HOME, Incident, answer, clear, population
 
 
@@ -30,9 +31,9 @@ def test_matched_draws_and_scripted_routes():
                 assert 1 <= len(reply["waypoints"]) <= 5
                 assert remaining_clear(request | reply)
             else:
+                # Only right if the new circle covers every waypoint that is left.
                 assert all(
-                    w["north_m"] == f.zone["north_m"]
-                    and w["east_m"] == f.zone["east_m"]
+                    math.dist(xy(w), xy(f.zone)) < f.zone["radius_m"] + 2
                     for w in request["waypoints"]
                 )
     assert len(groups) == 20 and set(groups.values()) == {10}
