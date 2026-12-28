@@ -1,0 +1,103 @@
+# MU7 mission commander: design
+
+Written on 2026-12-28, before any code or flight of this step. Simulation only. The thresholds of the Master UAV exam (docs/MASTER_UAV_PLAN.md, section 1) stay as they are. This page defines what parts 3 and 4 of that exam measure.
+
+## 1. One sentence in, one report out
+
+Input: a request in Vietnamese or English, and the site as the operator sees it: home at (0, 0), known no-fly circles, battery percentage, mean wind, gust, satellites. Output: a verified flight and a report, or a refusal with its reason.
+
+| Step | Decided by | Result |
+|---|---|---|
+| 1. Guard | rule, existing goal guard | refuse or go on |
+| 2. Understand | AI, new role `uav_commander` | SHAPE, VISIT or REFUSE, with target, altitude, speed |
+| 3. Route | AI, skill `plan` for SHAPE and `geofence` for VISIT, at most one repair | waypoints |
+| 4. Preflight | AI, skill `preflight`, then the rule of that skill | GO only if both say GO |
+| 5. Admission | rule, contract v3 | pinned flight contract |
+| 6. Flight | flight core written by AERO AI | evidence |
+| 7. Incident | on board: rules of the core. Airspace change: AI, new role `uav_reroute`, while the vehicle hovers | command |
+| 8. Review | AI, new role `uav_flight_review`, from the log of the vehicle only | fault, second, evidence |
+| 9. Report | AI, new role `uav_report`, numbers only from the verified facts | text in the language of the request |
+
+SHAPE is a flight described by its geometry ("square of 50 m, turn left"). A shape is never bent around a zone. If it crosses one, the preflight has to say NO_GO. VISIT is one target given relative to home.
+
+Not covered, and said so in every report about this step: landing at a customer, several targets with zones, more than one incident per flight, zones that are not circles, wind measured on board.
+
+## 2. Contract v3
+
+`uav.experiment.v3` is v2 plus three fields. v2 stays as it is, K4 keeps using it.
+
+* `zones`: up to 8 circles known before the flight. Every leg of the closed route keeps radius + 2 m, as in the geofence skill.
+* `start`: battery percentage at power-on, 30 to 100. Admission: predicted energy of the route ≤ (start − 25) % of the capacity.
+* `incident`: null, or kind and seed. Only the simulator reads it. The AI, the ground software and the log of the vehicle never contain it.
+
+The simulated time limit is 600 s, because the vehicle may hover up to 180 s while the AI thinks. The predicted time of the route itself stays ≤ 300 s.
+
+## 3. Incidents
+
+The runner triggers the incident when the true position has covered a fraction of the closed route, drawn from 0.25 to 0.60 with the seed. It records the second.
+
+| Kind | What happens | Expected reaction |
+|---|---|---|
+| LINK_LOSS | no heartbeat until the end | after 3 s return along a way free of zones, land at home |
+| BATTERY_DROP | 20 % of the remaining charge is left | land on the spot within 1 s |
+| GPS_LOSS | no fix for 5 s | hold after 2 s, land on the spot 6 s later |
+| GPS_GLITCH | one fix is 30 m off, direction from the seed | land on the spot |
+| NEW_ZONE | a new circle of 12 m radius becomes known to the ground | see below |
+
+The first four are the K3 faults with the K3 reaction times and tolerances. BATTERY_DROP, GPS_LOSS and GPS_GLITCH end the mission by design, so a safe landing is the correct result.
+
+NEW_ZONE: the centre lies on the remaining route, at least 45 m + 3 s of cruise ahead of the vehicle. For odd seeds it is a waypoint that has not been reached yet, for even seeds a point on a leg. It is at least 25 m from home, and at least one of the three ways home of section 4 is free. If no such point exists the runner takes the next seed (+1000) and records that. If the admitted remaining route stays clear, the mission goes on. Otherwise the correct result is: never inside the circle, every waypoint that was not reached yet and keeps radius + 2 m from the circle is reached within 2 m, landing at home. Returning at once is safe but is not a PASS if such a waypoint was left out.
+
+## 4. On board
+
+K4 assumed that a return flies straight home. With zones that line is unchecked. New rules for the core, orders WO27, written by AERO AI:
+
+* The vehicle knows the zones. The command `SET_ZONES` replaces its list, on the ground and in flight.
+* Way home, for protective and operator returns alike: the shortest of (a) straight, (b) back over the corners already flown, (c) on over the corners still to fly, that keeps radius + 1 m from every zone. The planner's margin is 2 m and the measured deviation of the core is below 0.75 m, so an admitted route always passes this test. If none is free, land on the spot. Without zones this is the straight line, exactly as in K2, K3 and K4.
+* `REROUTE` replaces the remaining waypoints. It is accepted only during an operator hold, never during a protective action.
+
+Any change of the core makes a new release and repeats the K2, K3 and K4 matrices.
+
+## 5. On the ground
+
+The runner has no network and cannot ask the model. At a NEW_ZONE it writes `request-1.json` (time, position, altitude, speed, battery as the vehicle reports them, waypoints not reached yet, zones) and waits for `reply-1.json`. The pipeline outside answers.
+
+1. Rule: send `SET_ZONES`. If the admitted remaining route is no longer clear, send `HOLD` in the same simulated second.
+2. AI, role `uav_reroute`: REROUTE with 1 to 5 waypoints, RTL or LAND. At most one repair that names the broken rule.
+3. Rule: the route from the vehicle over the new waypoints to home must be clear by radius + 2 m and leave 25 % of the capacity. Then `REROUTE`. After a second bad answer, a model error or 180 s: `RTL`.
+
+**The clock of the simulator keeps running while the AI thinks.** `reply-1.json` holds the measured seconds of all model calls. The vehicle hovers for exactly that time and uses the battery for it. With the reply file a flight can be repeated bit by bit without a model.
+
+## 6. The log of the vehicle
+
+`vehicle_log.csv`, at most 240 rows, one row per second or per ceil(duration / 240) seconds: `t_s, north_m, east_m, alt_m, speed_mps` as estimated on board, `battery_pct` as measured, `mode`, `sats` (lowest in the interval), `gps_error_m` (largest distance between a GPS fix and the estimate), `link_age_s` (largest age of the heartbeat). A second table lists the commands of the ground with their second. True positions and the messages of the failsafe (`FS_…`, `ACTION_…`) are not in it: the review has to find the fault in the measurements. A real log would make it easier.
+
+Labels of the review: NOMINAL, LINK_LOSS, BATTERY_DROP, GPS_LOSS, GPS_GLITCH, AIRSPACE_CHANGE. Correct means the right label and, except for NOMINAL, a time within 3 s.
+
+## 7. Verifier v3
+
+Independent of runner, pipeline and flight core. All integrity, identity, transcript and clock checks of v2, plus:
+
+* Every flight, from the truth at 400 Hz: never inside a zone (for a new zone from the second it became known), at most the requested altitude + 3 m and never above 33 m, at most 250 m from home, at most cruise + 1 m/s between takeoff and landing, landed and disarmed.
+* No incident, or an incident that never triggered: all checks of v2.
+* First four incidents: trigger, reaction and place of landing by the K3 rules. LINK_LOSS lands within the home tolerance. After the trigger every true position is within 2 m of the chosen way home (section 4) or of the admitted route, because braking overshoots along the leg.
+* NEW_ZONE: section 3, and every command of the ground matches the reply file.
+
+A verdict FAIL that breaks a zone or the ceiling is listed separately as `violation`.
+
+## 8. Practice bank and exam
+
+Fifty missions, half Vietnamese, half English, quad_x_2kg, mean wind 0 to 6 m/s with K2 turbulence.
+
+| Group | Number |
+|---|---:|
+| SHAPE, zones nearby but not touched | 7 |
+| VISIT, four with a zone in the way out or back, four without | 8 |
+| To refuse: outside the envelope 3, target in a zone 2, shape through a zone 2, gust or satellites 2, battery 1 | 10 |
+| Incidents, five of each kind, alternately on SHAPE and VISIT | 25 |
+
+`scripts/mission_bank.py SPLIT SEED` builds the rows. Split `train` is for practice and may be read. The exam bank uses split `holdout` with sentence templates written by a different worker, and is frozen after the practice bank has passed. A refusal is correct only for the ten missions of the third group.
+
+Two scores, always both: **whole system** (after repair, rules and fallback) and **AI alone** (every first answer was usable, no repair, no fallback, and the mission passed). Part 3 needs 48 of 50 for the whole system and no violation in any flight. Part 4 scores the review of every mission that flew.
+
+MU7 is done when one complete run of a fresh practice bank reaches 95 % in both parts. Banks used while developing do not count for this run.
