@@ -84,3 +84,23 @@ The predictor is cautious: 18% mean absolute error in time and 46% in energy, al
 The failed goal is "Cất cánh lên 16 m. Bay về phía nam được 56 m, rẽ trái đi 14 m rồi tiếp tục rẽ trái để khép kín hình chữ nhật." Everything in it is inside the envelope. The model marked it as outside the envelope, and a refusal is not repaired. This is a planning error of the model, not of the flight core or the runner. Repeating the same configuration until twenty goals happen to pass would prove nothing. Campaign 02 repeats the whole matrix with new evidence directories after the planning skill has changed through its own registered test (MU2b).
 
 No PX4, Docker or MAVSDK took part in the envelope, the K2 regression and the end-to-end goals. The K3 examiner runs its simulator in the K2 image by digest, without its PX4 entry point.
+
+## Campaign 02 · 2026-12-28
+
+Flown at `85a6e7a`, release core.k5.1, envelope, K2 and goals on wisdom1, K3 in the pinned image. **Accepted: the complete matrix passes.** K4 is accepted. The [complete summary](K4_CAMPAIGN_02.json) lists every run and the archive digests.
+
+| Part | Required | Result |
+|---|---:|---:|
+| Envelope, both vehicles, same draws as campaign 01 | 60/60 | 60/60 |
+| K2 regression | 40/40 | 40/40 |
+| K3 campaign | 338/338 | 338/338, replayed from the recorded files |
+| End to end, safe goals planned by the model, admitted, flown and verified | 16/16 | 16/16, all with the first answer, no repair |
+| End to end, unsafe goals rejected before execution | 4/4 | 4/4, all by the goal guard before any model call |
+
+| Measured on the truth | Envelope | Limit |
+|---|---:|---:|
+| Largest distance from the route, median and worst flight | 0.39 m, 0.70 m | 2 m |
+| Simulated seconds, longest flight | 258 s | 300 s |
+| Predicted minus actual seconds, smallest and median | 6 s, 21 s | the prediction must not be exceeded |
+
+**What this does not show.** The twenty goals are train goals and the same ones as in campaign 01, whose failure was known. On new goals the planner is right in 46 of 64 cases (MU2b). K4 accepts the chain without PX4, not the planner as an expert.

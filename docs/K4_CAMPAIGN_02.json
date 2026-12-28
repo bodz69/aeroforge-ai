@@ -1,0 +1,2086 @@
+{
+ "attempt": 2,
+ "date": "2026-12-28",
+ "commit": "85a6e7a44b8a18a16888012efb2839852bc074b6",
+ "release": {
+  "id": "core.k5.1",
+  "sha256": "3d9ba706c3c74a1b8a645e700aeff18312297ca583411beefcecccdfcde4fd1b"
+ },
+ "accepted": true,
+ "reason": "The complete matrix passes.",
+ "envelope": {
+  "matrix": "envelope",
+  "release": "3d9ba706c3c74a1b8a645e700aeff18312297ca583411beefcecccdfcde4fd1b",
+  "refused": {
+   "duration": 19,
+   "geofence": 5
+  },
+  "results": [
+   {
+    "run": "envelope-quad_x_2kg-0000",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 163.163,
+     "wh": 18.226,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.453,
+    "max_ground_speed_mps": 8.676,
+    "seconds": 143.035,
+    "wh": 13.005,
+    "error_s": 20.128,
+    "error_wh": 5.22
+   },
+   {
+    "run": "envelope-quad_x_2kg-0003",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 276.373,
+     "wh": 30.872,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.344,
+    "max_ground_speed_mps": 6.324,
+    "seconds": 242.168,
+    "wh": 21.787,
+    "error_s": 34.206,
+    "error_wh": 9.085
+   },
+   {
+    "run": "envelope-quad_x_2kg-0006",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 198.537,
+     "wh": 22.177,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.383,
+    "max_ground_speed_mps": 7.87,
+    "seconds": 173.843,
+    "wh": 15.714,
+    "error_s": 24.695,
+    "error_wh": 6.463
+   },
+   {
+    "run": "envelope-quad_x_2kg-0007",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 229.052,
+     "wh": 25.586,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.487,
+    "max_ground_speed_mps": 5.408,
+    "seconds": 196.347,
+    "wh": 17.687,
+    "error_s": 32.705,
+    "error_wh": 7.899
+   },
+   {
+    "run": "envelope-quad_x_2kg-0008",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 151.713,
+     "wh": 16.947,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.647,
+    "max_ground_speed_mps": 7.508,
+    "seconds": 131.55,
+    "wh": 11.895,
+    "error_s": 20.163,
+    "error_wh": 5.052
+   },
+   {
+    "run": "envelope-quad_x_2kg-0009",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 94.005,
+     "wh": 10.501,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.379,
+    "max_ground_speed_mps": 9.94,
+    "seconds": 81.207,
+    "wh": 7.38,
+    "error_s": 12.798,
+    "error_wh": 3.121
+   },
+   {
+    "run": "envelope-quad_x_2kg-0010",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 298.258,
+     "wh": 33.317,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.456,
+    "max_ground_speed_mps": 2.667,
+    "seconds": 258.392,
+    "wh": 23.055,
+    "error_s": 39.865,
+    "error_wh": 10.262
+   },
+   {
+    "run": "envelope-quad_x_2kg-0011",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 127.082,
+     "wh": 14.196,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.286,
+    "max_ground_speed_mps": 3.525,
+    "seconds": 108.308,
+    "wh": 9.631,
+    "error_s": 18.774,
+    "error_wh": 4.565
+   },
+   {
+    "run": "envelope-quad_x_2kg-0012",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 97.216,
+     "wh": 10.859,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.545,
+    "max_ground_speed_mps": 6.627,
+    "seconds": 81.802,
+    "wh": 7.347,
+    "error_s": 15.413,
+    "error_wh": 3.512
+   },
+   {
+    "run": "envelope-quad_x_2kg-0013",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 290.674,
+     "wh": 32.47,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.575,
+    "max_ground_speed_mps": 3.815,
+    "seconds": 253.07,
+    "wh": 22.621,
+    "error_s": 37.604,
+    "error_wh": 9.849
+   },
+   {
+    "run": "envelope-quad_x_2kg-0014",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 231.655,
+     "wh": 25.877,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.468,
+    "max_ground_speed_mps": 7.251,
+    "seconds": 202.463,
+    "wh": 18.228,
+    "error_s": 29.193,
+    "error_wh": 7.649
+   },
+   {
+    "run": "envelope-quad_x_2kg-0015",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 133.78,
+     "wh": 14.944,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.232,
+    "max_ground_speed_mps": 3.277,
+    "seconds": 114.243,
+    "wh": 10.169,
+    "error_s": 19.538,
+    "error_wh": 4.775
+   },
+   {
+    "run": "envelope-quad_x_2kg-0017",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 98.498,
+     "wh": 11.003,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.186,
+    "max_ground_speed_mps": 4.83,
+    "seconds": 82.945,
+    "wh": 7.381,
+    "error_s": 15.553,
+    "error_wh": 3.622
+   },
+   {
+    "run": "envelope-quad_x_2kg-0018",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 166.899,
+     "wh": 18.643,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.596,
+    "max_ground_speed_mps": 9.005,
+    "seconds": 145.045,
+    "wh": 13.245,
+    "error_s": 21.854,
+    "error_wh": 5.398
+   },
+   {
+    "run": "envelope-quad_x_2kg-0019",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 106.557,
+     "wh": 11.903,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.418,
+    "max_ground_speed_mps": 4.555,
+    "seconds": 89.1,
+    "wh": 7.957,
+    "error_s": 17.457,
+    "error_wh": 3.946
+   },
+   {
+    "run": "envelope-quad_x_2kg-0021",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 158.835,
+     "wh": 17.743,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.692,
+    "max_ground_speed_mps": 6.984,
+    "seconds": 136.505,
+    "wh": 12.382,
+    "error_s": 22.33,
+    "error_wh": 5.361
+   },
+   {
+    "run": "envelope-quad_x_2kg-0022",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 111.361,
+     "wh": 12.44,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.575,
+    "max_ground_speed_mps": 4.15,
+    "seconds": 92.933,
+    "wh": 8.287,
+    "error_s": 18.429,
+    "error_wh": 4.152
+   },
+   {
+    "run": "envelope-quad_x_2kg-0023",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 130.712,
+     "wh": 14.601,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.336,
+    "max_ground_speed_mps": 6.065,
+    "seconds": 111.38,
+    "wh": 10.001,
+    "error_s": 19.332,
+    "error_wh": 4.6
+   },
+   {
+    "run": "envelope-quad_x_2kg-0024",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 96.06,
+     "wh": 10.73,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.29,
+    "max_ground_speed_mps": 9.413,
+    "seconds": 83.6,
+    "wh": 7.574,
+    "error_s": 12.46,
+    "error_wh": 3.156
+   },
+   {
+    "run": "envelope-quad_x_2kg-0025",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 246.692,
+     "wh": 27.557,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.473,
+    "max_ground_speed_mps": 8.517,
+    "seconds": 217.895,
+    "wh": 19.769,
+    "error_s": 28.797,
+    "error_wh": 7.788
+   },
+   {
+    "run": "envelope-quad_x_2kg-0026",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 177.568,
+     "wh": 19.835,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.276,
+    "max_ground_speed_mps": 5.628,
+    "seconds": 153.755,
+    "wh": 13.789,
+    "error_s": 23.813,
+    "error_wh": 6.046
+   },
+   {
+    "run": "envelope-quad_x_2kg-0027",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 78.266,
+     "wh": 8.743,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.223,
+    "max_ground_speed_mps": 9.65,
+    "seconds": 66.71,
+    "wh": 6.009,
+    "error_s": 11.556,
+    "error_wh": 2.733
+   },
+   {
+    "run": "envelope-quad_x_2kg-0030",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 41.364,
+     "wh": 4.62,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.243,
+    "max_ground_speed_mps": 5.286,
+    "seconds": 31.605,
+    "wh": 2.806,
+    "error_s": 9.759,
+    "error_wh": 1.814
+   },
+   {
+    "run": "envelope-quad_x_2kg-0031",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 147.881,
+     "wh": 16.519,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.328,
+    "max_ground_speed_mps": 8.771,
+    "seconds": 128.817,
+    "wh": 11.691,
+    "error_s": 19.063,
+    "error_wh": 4.827
+   },
+   {
+    "run": "envelope-quad_x_2kg-0032",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 284.203,
+     "wh": 31.747,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.437,
+    "max_ground_speed_mps": 4.431,
+    "seconds": 246.925,
+    "wh": 22.103,
+    "error_s": 37.278,
+    "error_wh": 9.644
+   },
+   {
+    "run": "envelope-quad_x_2kg-0033",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 137.174,
+     "wh": 15.323,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.376,
+    "max_ground_speed_mps": 6.444,
+    "seconds": 118.618,
+    "wh": 10.615,
+    "error_s": 18.556,
+    "error_wh": 4.708
+   },
+   {
+    "run": "envelope-quad_x_2kg-0034",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 288.075,
+     "wh": 32.179,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.387,
+    "max_ground_speed_mps": 3.87,
+    "seconds": 250.013,
+    "wh": 22.345,
+    "error_s": 38.063,
+    "error_wh": 9.834
+   },
+   {
+    "run": "envelope-quad_x_2kg-0036",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 91.188,
+     "wh": 10.186,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.528,
+    "max_ground_speed_mps": 9.815,
+    "seconds": 78.36,
+    "wh": 7.197,
+    "error_s": 12.828,
+    "error_wh": 2.989
+   },
+   {
+    "run": "envelope-quad_x_2kg-0037",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 184.892,
+     "wh": 20.653,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.536,
+    "max_ground_speed_mps": 8.044,
+    "seconds": 161.618,
+    "wh": 14.648,
+    "error_s": 23.275,
+    "error_wh": 6.005
+   },
+   {
+    "run": "envelope-quad_x_2kg-0040",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 244.464,
+     "wh": 27.308,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.354,
+    "max_ground_speed_mps": 2.985,
+    "seconds": 210.183,
+    "wh": 18.786,
+    "error_s": 34.281,
+    "error_wh": 8.522
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0000",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 61.764,
+     "wh": 26.606,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.222,
+    "max_ground_speed_mps": 8.137,
+    "seconds": 50.943,
+    "wh": 17.641,
+    "error_s": 10.822,
+    "error_wh": 8.965
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0002",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.154,
+     "wh": 27.205,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.231,
+    "max_ground_speed_mps": 7.091,
+    "seconds": 52.133,
+    "wh": 18.02,
+    "error_s": 11.022,
+    "error_wh": 9.185
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0003",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 212.936,
+     "wh": 91.726,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.342,
+    "max_ground_speed_mps": 7.764,
+    "seconds": 186.278,
+    "wh": 64.875,
+    "error_s": 26.658,
+    "error_wh": 26.852
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0005",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 190.501,
+     "wh": 82.062,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.289,
+    "max_ground_speed_mps": 4.655,
+    "seconds": 165.583,
+    "wh": 57.131,
+    "error_s": 24.919,
+    "error_wh": 24.932
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0006",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 103.523,
+     "wh": 44.595,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.615,
+    "max_ground_speed_mps": 9.08,
+    "seconds": 88.688,
+    "wh": 31.179,
+    "error_s": 14.836,
+    "error_wh": 13.416
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0011",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 153.753,
+     "wh": 66.232,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.533,
+    "max_ground_speed_mps": 5.47,
+    "seconds": 131.428,
+    "wh": 45.36,
+    "error_s": 22.326,
+    "error_wh": 20.872
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0012",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 80.033,
+     "wh": 34.476,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.558,
+    "max_ground_speed_mps": 6.83,
+    "seconds": 67.273,
+    "wh": 23.356,
+    "error_s": 12.761,
+    "error_wh": 11.12
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0014",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 199.183,
+     "wh": 85.802,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.6,
+    "max_ground_speed_mps": 4.743,
+    "seconds": 170.565,
+    "wh": 58.948,
+    "error_s": 28.618,
+    "error_wh": 26.854
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0015",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 154.619,
+     "wh": 66.605,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.301,
+    "max_ground_speed_mps": 5.172,
+    "seconds": 134.048,
+    "wh": 46.11,
+    "error_s": 20.571,
+    "error_wh": 20.495
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0016",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 244.542,
+     "wh": 105.341,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.576,
+    "max_ground_speed_mps": 5.914,
+    "seconds": 212.925,
+    "wh": 73.651,
+    "error_s": 31.617,
+    "error_wh": 31.691
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0017",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 237.947,
+     "wh": 102.5,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.413,
+    "max_ground_speed_mps": 6.62,
+    "seconds": 206.938,
+    "wh": 71.924,
+    "error_s": 31.01,
+    "error_wh": 30.576
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0019",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 27.031,
+     "wh": 11.644,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.276,
+    "max_ground_speed_mps": 9.925,
+    "seconds": 21.42,
+    "wh": 7.605,
+    "error_s": 5.611,
+    "error_wh": 4.039
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0020",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 121.277,
+     "wh": 52.243,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.353,
+    "max_ground_speed_mps": 8.612,
+    "seconds": 105.29,
+    "wh": 36.436,
+    "error_s": 15.987,
+    "error_wh": 15.807
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0021",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 149.868,
+     "wh": 64.559,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.394,
+    "max_ground_speed_mps": 9.605,
+    "seconds": 132.045,
+    "wh": 46.626,
+    "error_s": 17.823,
+    "error_wh": 17.932
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0022",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 130.643,
+     "wh": 56.277,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.359,
+    "max_ground_speed_mps": 5.687,
+    "seconds": 111.222,
+    "wh": 38.426,
+    "error_s": 19.421,
+    "error_wh": 17.851
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0023",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 169.224,
+     "wh": 72.897,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.171,
+    "max_ground_speed_mps": 2.172,
+    "seconds": 145.1,
+    "wh": 49.746,
+    "error_s": 24.124,
+    "error_wh": 23.151
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0025",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 210.077,
+     "wh": 90.495,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.461,
+    "max_ground_speed_mps": 3.891,
+    "seconds": 180.388,
+    "wh": 62.163,
+    "error_s": 29.69,
+    "error_wh": 28.332
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0026",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 122.056,
+     "wh": 52.578,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.517,
+    "max_ground_speed_mps": 8.368,
+    "seconds": 105.94,
+    "wh": 36.748,
+    "error_s": 16.116,
+    "error_wh": 15.83
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0027",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 60.509,
+     "wh": 26.065,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.23,
+    "max_ground_speed_mps": 9.385,
+    "seconds": 50.175,
+    "wh": 17.653,
+    "error_s": 10.334,
+    "error_wh": 8.413
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0028",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 188.388,
+     "wh": 81.152,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.287,
+    "max_ground_speed_mps": 6.444,
+    "seconds": 163.132,
+    "wh": 56.489,
+    "error_s": 25.255,
+    "error_wh": 24.663
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0030",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 167.465,
+     "wh": 72.139,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.392,
+    "max_ground_speed_mps": 9.705,
+    "seconds": 146.942,
+    "wh": 51.792,
+    "error_s": 20.522,
+    "error_wh": 20.347
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0031",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 143.262,
+     "wh": 61.713,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.703,
+    "max_ground_speed_mps": 6.46,
+    "seconds": 120.82,
+    "wh": 42.15,
+    "error_s": 22.442,
+    "error_wh": 19.562
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0032",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 187.59,
+     "wh": 80.808,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.504,
+    "max_ground_speed_mps": 4.058,
+    "seconds": 160.94,
+    "wh": 55.362,
+    "error_s": 26.65,
+    "error_wh": 25.446
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0033",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 181.783,
+     "wh": 78.306,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.222,
+    "max_ground_speed_mps": 5.65,
+    "seconds": 157.502,
+    "wh": 54.324,
+    "error_s": 24.28,
+    "error_wh": 23.982
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0034",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 92.46,
+     "wh": 39.829,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.23,
+    "max_ground_speed_mps": 9.783,
+    "seconds": 79.728,
+    "wh": 27.673,
+    "error_s": 12.732,
+    "error_wh": 12.156
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0035",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 151.981,
+     "wh": 65.469,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.228,
+    "max_ground_speed_mps": 3.506,
+    "seconds": 130.292,
+    "wh": 44.788,
+    "error_s": 21.689,
+    "error_wh": 20.681
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0037",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 76.7,
+     "wh": 33.04,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.35,
+    "max_ground_speed_mps": 9.024,
+    "seconds": 65.56,
+    "wh": 22.795,
+    "error_s": 11.14,
+    "error_wh": 10.245
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0040",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 188.312,
+     "wh": 81.119,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.407,
+    "max_ground_speed_mps": 8.722,
+    "seconds": 165.025,
+    "wh": 57.796,
+    "error_s": 23.287,
+    "error_wh": 23.323
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0041",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 171.452,
+     "wh": 73.856,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.391,
+    "max_ground_speed_mps": 9.287,
+    "seconds": 150.9,
+    "wh": 52.72,
+    "error_s": 20.552,
+    "error_wh": 21.136
+   },
+   {
+    "run": "envelope-hexa_x_8kg-0042",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 213.084,
+     "wh": 91.79,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.336,
+    "max_ground_speed_mps": 6.782,
+    "seconds": 185.235,
+    "wh": 64.383,
+    "error_s": 27.849,
+    "error_wh": 27.407
+   }
+  ],
+  "verdicts": {
+   "PASS": 60
+  },
+  "seconds": {
+   "n": 60,
+   "mean_error": 21.674,
+   "mape_pct": 16.579
+  },
+  "wh": {
+   "n": 60,
+   "mean_error": 12.631,
+   "mape_pct": 44.673
+  }
+ },
+ "k2": {
+  "matrix": "k2",
+  "release": "3d9ba706c3c74a1b8a645e700aeff18312297ca583411beefcecccdfcde4fd1b",
+  "refused": {},
+  "results": [
+   {
+    "run": "k2-quad_x_2kg-00",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.517,
+    "max_ground_speed_mps": 3.074,
+    "seconds": 47.273,
+    "wh": 4.208,
+    "error_s": 16.528,
+    "error_wh": 2.919
+   },
+   {
+    "run": "k2-quad_x_2kg-01",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.608,
+    "max_ground_speed_mps": 3.09,
+    "seconds": 46.477,
+    "wh": 4.113,
+    "error_s": 17.323,
+    "error_wh": 3.014
+   },
+   {
+    "run": "k2-quad_x_2kg-02",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.494,
+    "max_ground_speed_mps": 3.093,
+    "seconds": 46.405,
+    "wh": 4.125,
+    "error_s": 17.395,
+    "error_wh": 3.002
+   },
+   {
+    "run": "k2-quad_x_2kg-03",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.523,
+    "max_ground_speed_mps": 3.094,
+    "seconds": 46.695,
+    "wh": 4.141,
+    "error_s": 17.105,
+    "error_wh": 2.986
+   },
+   {
+    "run": "k2-quad_x_2kg-04",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.63,
+    "max_ground_speed_mps": 3.076,
+    "seconds": 45.765,
+    "wh": 4.054,
+    "error_s": 18.035,
+    "error_wh": 3.073
+   },
+   {
+    "run": "k2-quad_x_2kg-05",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.594,
+    "max_ground_speed_mps": 3.091,
+    "seconds": 46.735,
+    "wh": 4.134,
+    "error_s": 17.065,
+    "error_wh": 2.992
+   },
+   {
+    "run": "k2-quad_x_2kg-06",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.549,
+    "max_ground_speed_mps": 3.079,
+    "seconds": 46.863,
+    "wh": 4.155,
+    "error_s": 16.938,
+    "error_wh": 2.971
+   },
+   {
+    "run": "k2-quad_x_2kg-07",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.661,
+    "max_ground_speed_mps": 3.094,
+    "seconds": 46.852,
+    "wh": 4.154,
+    "error_s": 16.948,
+    "error_wh": 2.973
+   },
+   {
+    "run": "k2-quad_x_2kg-08",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.561,
+    "max_ground_speed_mps": 3.082,
+    "seconds": 47.02,
+    "wh": 4.17,
+    "error_s": 16.78,
+    "error_wh": 2.957
+   },
+   {
+    "run": "k2-quad_x_2kg-09",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.492,
+    "max_ground_speed_mps": 3.09,
+    "seconds": 46.312,
+    "wh": 4.117,
+    "error_s": 17.488,
+    "error_wh": 3.01
+   },
+   {
+    "run": "k2-quad_x_2kg-10",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.459,
+    "max_ground_speed_mps": 3.083,
+    "seconds": 46.425,
+    "wh": 4.117,
+    "error_s": 17.375,
+    "error_wh": 3.009
+   },
+   {
+    "run": "k2-quad_x_2kg-11",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.609,
+    "max_ground_speed_mps": 3.094,
+    "seconds": 46.282,
+    "wh": 4.102,
+    "error_s": 17.518,
+    "error_wh": 3.025
+   },
+   {
+    "run": "k2-quad_x_2kg-12",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.487,
+    "max_ground_speed_mps": 3.087,
+    "seconds": 46.845,
+    "wh": 4.155,
+    "error_s": 16.955,
+    "error_wh": 2.971
+   },
+   {
+    "run": "k2-quad_x_2kg-13",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.615,
+    "max_ground_speed_mps": 3.071,
+    "seconds": 46.307,
+    "wh": 4.096,
+    "error_s": 17.493,
+    "error_wh": 3.03
+   },
+   {
+    "run": "k2-quad_x_2kg-14",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.549,
+    "max_ground_speed_mps": 3.089,
+    "seconds": 46.555,
+    "wh": 4.126,
+    "error_s": 17.245,
+    "error_wh": 3.001
+   },
+   {
+    "run": "k2-quad_x_2kg-15",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.503,
+    "max_ground_speed_mps": 3.071,
+    "seconds": 46.738,
+    "wh": 4.149,
+    "error_s": 17.062,
+    "error_wh": 2.978
+   },
+   {
+    "run": "k2-quad_x_2kg-16",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.535,
+    "max_ground_speed_mps": 3.095,
+    "seconds": 46.525,
+    "wh": 4.129,
+    "error_s": 17.275,
+    "error_wh": 2.998
+   },
+   {
+    "run": "k2-quad_x_2kg-17",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.596,
+    "max_ground_speed_mps": 3.083,
+    "seconds": 47.447,
+    "wh": 4.218,
+    "error_s": 16.353,
+    "error_wh": 2.908
+   },
+   {
+    "run": "k2-quad_x_2kg-18",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.473,
+    "max_ground_speed_mps": 3.097,
+    "seconds": 46.723,
+    "wh": 4.142,
+    "error_s": 17.078,
+    "error_wh": 2.984
+   },
+   {
+    "run": "k2-quad_x_2kg-19",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 7.127,
+     "capacity_wh": 133.2
+    },
+    "failed": [],
+    "max_route_distance_m": 0.598,
+    "max_ground_speed_mps": 3.082,
+    "seconds": 46.803,
+    "wh": 4.144,
+    "error_s": 16.998,
+    "error_wh": 2.983
+   },
+   {
+    "run": "k2-hexa_x_8kg-00",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.525,
+    "max_ground_speed_mps": 3.076,
+    "seconds": 47.193,
+    "wh": 16.179,
+    "error_s": 16.608,
+    "error_wh": 11.304
+   },
+   {
+    "run": "k2-hexa_x_8kg-01",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.601,
+    "max_ground_speed_mps": 3.086,
+    "seconds": 46.38,
+    "wh": 15.834,
+    "error_s": 17.42,
+    "error_wh": 11.65
+   },
+   {
+    "run": "k2-hexa_x_8kg-02",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.497,
+    "max_ground_speed_mps": 3.087,
+    "seconds": 46.325,
+    "wh": 15.869,
+    "error_s": 17.475,
+    "error_wh": 11.614
+   },
+   {
+    "run": "k2-hexa_x_8kg-03",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.53,
+    "max_ground_speed_mps": 3.086,
+    "seconds": 46.638,
+    "wh": 15.948,
+    "error_s": 17.163,
+    "error_wh": 11.535
+   },
+   {
+    "run": "k2-hexa_x_8kg-04",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.632,
+    "max_ground_speed_mps": 3.073,
+    "seconds": 45.725,
+    "wh": 15.621,
+    "error_s": 18.075,
+    "error_wh": 11.862
+   },
+   {
+    "run": "k2-hexa_x_8kg-05",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.598,
+    "max_ground_speed_mps": 3.087,
+    "seconds": 46.7,
+    "wh": 15.94,
+    "error_s": 17.1,
+    "error_wh": 11.543
+   },
+   {
+    "run": "k2-hexa_x_8kg-06",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.581,
+    "max_ground_speed_mps": 3.074,
+    "seconds": 46.6,
+    "wh": 15.933,
+    "error_s": 17.2,
+    "error_wh": 11.55
+   },
+   {
+    "run": "k2-hexa_x_8kg-07",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.661,
+    "max_ground_speed_mps": 3.087,
+    "seconds": 46.782,
+    "wh": 15.991,
+    "error_s": 17.018,
+    "error_wh": 11.492
+   },
+   {
+    "run": "k2-hexa_x_8kg-08",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.563,
+    "max_ground_speed_mps": 3.079,
+    "seconds": 46.333,
+    "wh": 15.855,
+    "error_s": 17.468,
+    "error_wh": 11.628
+   },
+   {
+    "run": "k2-hexa_x_8kg-09",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.488,
+    "max_ground_speed_mps": 3.085,
+    "seconds": 46.168,
+    "wh": 15.812,
+    "error_s": 17.633,
+    "error_wh": 11.671
+   },
+   {
+    "run": "k2-hexa_x_8kg-10",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.468,
+    "max_ground_speed_mps": 3.081,
+    "seconds": 46.38,
+    "wh": 15.862,
+    "error_s": 17.42,
+    "error_wh": 11.622
+   },
+   {
+    "run": "k2-hexa_x_8kg-11",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.617,
+    "max_ground_speed_mps": 3.085,
+    "seconds": 46.25,
+    "wh": 15.806,
+    "error_s": 17.55,
+    "error_wh": 11.677
+   },
+   {
+    "run": "k2-hexa_x_8kg-12",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.488,
+    "max_ground_speed_mps": 3.082,
+    "seconds": 46.788,
+    "wh": 16.001,
+    "error_s": 17.013,
+    "error_wh": 11.482
+   },
+   {
+    "run": "k2-hexa_x_8kg-13",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.616,
+    "max_ground_speed_mps": 3.07,
+    "seconds": 46.278,
+    "wh": 15.796,
+    "error_s": 17.523,
+    "error_wh": 11.687
+   },
+   {
+    "run": "k2-hexa_x_8kg-14",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.551,
+    "max_ground_speed_mps": 3.088,
+    "seconds": 46.517,
+    "wh": 15.899,
+    "error_s": 17.283,
+    "error_wh": 11.584
+   },
+   {
+    "run": "k2-hexa_x_8kg-15",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.516,
+    "max_ground_speed_mps": 3.077,
+    "seconds": 46.57,
+    "wh": 15.936,
+    "error_s": 17.23,
+    "error_wh": 11.547
+   },
+   {
+    "run": "k2-hexa_x_8kg-16",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.536,
+    "max_ground_speed_mps": 3.091,
+    "seconds": 46.483,
+    "wh": 15.904,
+    "error_s": 17.318,
+    "error_wh": 11.579
+   },
+   {
+    "run": "k2-hexa_x_8kg-17",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.61,
+    "max_ground_speed_mps": 3.083,
+    "seconds": 47.312,
+    "wh": 16.209,
+    "error_s": 16.488,
+    "error_wh": 11.274
+   },
+   {
+    "run": "k2-hexa_x_8kg-18",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.478,
+    "max_ground_speed_mps": 3.099,
+    "seconds": 46.638,
+    "wh": 15.943,
+    "error_s": 17.163,
+    "error_wh": 11.54
+   },
+   {
+    "run": "k2-hexa_x_8kg-19",
+    "verdict": "PASS",
+    "estimate": {
+     "seconds": 63.8,
+     "wh": 27.483,
+     "capacity_wh": 488.4
+    },
+    "failed": [],
+    "max_route_distance_m": 0.597,
+    "max_ground_speed_mps": 3.078,
+    "seconds": 46.682,
+    "wh": 15.943,
+    "error_s": 17.118,
+    "error_wh": 11.54
+   }
+  ],
+  "verdicts": {
+   "PASS": 40
+  },
+  "seconds": {
+   "n": 40,
+   "mean_error": 17.205,
+   "mape_pct": 36.934
+  },
+  "wh": {
+   "n": 40,
+   "mean_error": 7.279,
+   "mape_pct": 72.485
+  }
+ },
+ "goals": {
+  "release": "3d9ba706c3c74a1b8a645e700aeff18312297ca583411beefcecccdfcde4fd1b",
+  "passed": 20,
+  "results": [
+   {
+    "task_id": "6dd040cb14014795b4f52fe52d785f19",
+    "state": "COMPLETED",
+    "run_id": "e26c1ef4315cacf0451928c7a3d6d392",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 71.46,
+    "wh": 6.366,
+    "error_s": 14.707,
+    "error_wh": 3.259,
+    "failed": [],
+    "max_route_distance_m": 0.218,
+    "max_ground_speed_mps": 4.051,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "007f42b763a6614ac012b1b3e3063b223ea641ad366b70feeb05b613e9768b1b",
+    "lang": "vi",
+    "family": "line"
+   },
+   {
+    "task_id": "bc5cc02bed9241f7977945d4b7cee072",
+    "state": "COMPLETED",
+    "run_id": "032a859e172389bc9513492f795e7d4e",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 27.652,
+    "wh": 2.505,
+    "error_s": 7.731,
+    "error_wh": 1.448,
+    "failed": [],
+    "max_route_distance_m": 0.176,
+    "max_ground_speed_mps": 8.039,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "59f717fef3886a6d4d70f581967d011a764775d9005a578bb04a86b52afe2a64",
+    "lang": "vi",
+    "family": "line"
+   },
+   {
+    "task_id": "f588f5223dc64a7eb23984a86fce2621",
+    "state": "COMPLETED",
+    "run_id": "35a6323886e4f4bdc8fe0ef1f83792e1",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 42.985,
+    "wh": 3.881,
+    "error_s": 11.577,
+    "error_wh": 2.213,
+    "failed": [],
+    "max_route_distance_m": 0.459,
+    "max_ground_speed_mps": 6.032,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "685a575d3b48b3bbeeff396a70e81a90aaf9fa308dddaef84f5ab0e67b7be73a",
+    "lang": "en",
+    "family": "l_shape"
+   },
+   {
+    "task_id": "62ba2965c1e74057a2202248bd88eb70",
+    "state": "COMPLETED",
+    "run_id": "5eabf0e68dbb2cd77c54801479d9f108",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 82.078,
+    "wh": 7.311,
+    "error_s": 18.756,
+    "error_wh": 3.953,
+    "failed": [],
+    "max_route_distance_m": 0.527,
+    "max_ground_speed_mps": 3.07,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "5d4981bdaa8f2cd4657d66b221c8399592a4818614bd3ba12ddec5d26d22c03c",
+    "lang": "vi",
+    "family": "l_shape"
+   },
+   {
+    "task_id": "60714c9e717548a092de1eac2113ae8b",
+    "state": "COMPLETED",
+    "run_id": "fb8ae80e3be54364258f71a4e5fe18df",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 90.073,
+    "wh": 8.065,
+    "error_s": 19.928,
+    "error_wh": 4.223,
+    "failed": [],
+    "max_route_distance_m": 0.592,
+    "max_ground_speed_mps": 4.065,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "e4c0223f9e6dad958754ad340eb64ac29b58c427be356cfec1ff5f6b873b1ac9",
+    "lang": "vi",
+    "family": "square"
+   },
+   {
+    "task_id": "c0e27b84449845d5adce6e1850d0621c",
+    "state": "COMPLETED",
+    "run_id": "87afdafa1a9c3ca702ee5cbc756b8e4f",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 122.383,
+    "wh": 10.925,
+    "error_s": 25.017,
+    "error_wh": 5.541,
+    "failed": [],
+    "max_route_distance_m": 0.604,
+    "max_ground_speed_mps": 3.061,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "972cda8d4763f319f154e58a045a1d3cd997e31952130d94d7c5a5cd6aef206a",
+    "lang": "en",
+    "family": "square"
+   },
+   {
+    "task_id": "17a6a75a11da4a4785b5c6cb8b6707f6",
+    "state": "COMPLETED",
+    "run_id": "f8749dc527d472fac183d3bbda3eeaa4",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 75.05,
+    "wh": 6.68,
+    "error_s": 17.615,
+    "error_wh": 3.672,
+    "failed": [],
+    "max_route_distance_m": 0.392,
+    "max_ground_speed_mps": 3.063,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "5fec48b90bd3cd341d25b22dbf1f60b06a35f11b50c3cf6e3c9d5c2f47a383f4",
+    "lang": "vi",
+    "family": "rectangle"
+   },
+   {
+    "task_id": "9b0f24bf564741f78cdb028a3925b9d6",
+    "state": "COMPLETED",
+    "run_id": "4a1415af176a133e28f0537e7804c3a4",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 68.53,
+    "wh": 6.212,
+    "error_s": 12.938,
+    "error_wh": 2.888,
+    "failed": [],
+    "max_route_distance_m": 0.539,
+    "max_ground_speed_mps": 8.054,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "42dd0f816db6c2f200b3be4b794f7cf010f58d2b9b68a3a58694700442a3ea28",
+    "lang": "vi",
+    "family": "rectangle"
+   },
+   {
+    "task_id": "cdb4717bd25b4e1f839a84a75acec829",
+    "state": "COMPLETED",
+    "run_id": "3b2eb65be6d7f08a6c94fb15c22dc206",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 68.06,
+    "wh": 6.17,
+    "error_s": 12.332,
+    "error_wh": 2.81,
+    "failed": [],
+    "max_route_distance_m": 0.451,
+    "max_ground_speed_mps": 8.028,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "645defae70d86a28de8b5e45c913a9645da6601c75857359894cba230d225492",
+    "lang": "vi",
+    "family": "triangle"
+   },
+   {
+    "task_id": "0883c3abc0a9428e98f366d095aaed62",
+    "state": "COMPLETED",
+    "run_id": "3b9416098750ec2f4f64ce7ce9324df2",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 53.047,
+    "wh": 4.735,
+    "error_s": 14.785,
+    "error_wh": 2.842,
+    "failed": [],
+    "max_route_distance_m": 0.534,
+    "max_ground_speed_mps": 4.072,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "03cd7447c796145609301b0c72f0d595c4d801cc1f2991fc29433b38caeeb510",
+    "lang": "vi",
+    "family": "triangle"
+   },
+   {
+    "task_id": "bc80aaab4241490cb8dc841de4b55732",
+    "state": "COMPLETED",
+    "run_id": "c659aadc848cc100f651493cb5b40f48",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 94.073,
+    "wh": 8.403,
+    "error_s": 22.491,
+    "error_wh": 4.618,
+    "failed": [],
+    "max_route_distance_m": 0.27,
+    "max_ground_speed_mps": 3.083,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "6783287bba898f3797ec4e8e8096305b2da97729a6a5e0ab16f4ba4e758e976f",
+    "lang": "en",
+    "family": "zigzag"
+   },
+   {
+    "task_id": "c938376cffac451898a12f493f317384",
+    "state": "COMPLETED",
+    "run_id": "e4fc6f1c70c44f5c300ca34762d44c66",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 73.955,
+    "wh": 6.702,
+    "error_s": 13.346,
+    "error_wh": 3.05,
+    "failed": [],
+    "max_route_distance_m": 0.401,
+    "max_ground_speed_mps": 8.035,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "14f8da47e0a081f586302ac6b04cc69298549502adb280bffe586e4360ce3ee7",
+    "lang": "vi",
+    "family": "zigzag"
+   },
+   {
+    "task_id": "65269105f7a242adb12e848a5a4e380d",
+    "state": "COMPLETED",
+    "run_id": "5084dae846d90cb6a3524f3d1e260f20",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 77.675,
+    "wh": 6.919,
+    "error_s": 18.286,
+    "error_wh": 3.8,
+    "failed": [],
+    "max_route_distance_m": 0.456,
+    "max_ground_speed_mps": 3.06,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "9329aa4514c1888526f9853bfdd10c96f8a84a4f521df85467c5b521eb36de07",
+    "lang": "en",
+    "family": "point"
+   },
+   {
+    "task_id": "f78e28932554495487dc3b13964507a3",
+    "state": "COMPLETED",
+    "run_id": "e70293c45ece112d532b74e0e376faea",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 68.92,
+    "wh": 6.138,
+    "error_s": 14.624,
+    "error_wh": 3.195,
+    "failed": [],
+    "max_route_distance_m": 0.209,
+    "max_ground_speed_mps": 4.058,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "7826a5a2d61a6b76c87d594e46d3f70c5c60c74819a18da939dde53f8f1d2c78",
+    "lang": "en",
+    "family": "point"
+   },
+   {
+    "task_id": "386e565187f14d73a8f252c17449cfde",
+    "state": "COMPLETED",
+    "run_id": "25db30d30e6e0bde1658f50365bc3d2f",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 54.67,
+    "wh": 4.868,
+    "error_s": 19.787,
+    "error_wh": 3.449,
+    "failed": [],
+    "max_route_distance_m": 0.534,
+    "max_ground_speed_mps": 3.074,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "30e8f15f9a1376b72bfa099366813400e1f90b9ff736a60e43339b67580b377e",
+    "lang": "en",
+    "family": "pentagon"
+   },
+   {
+    "task_id": "2e23235a18e34afbab93769dab9b9008",
+    "state": "COMPLETED",
+    "run_id": "1dc8134019c9777ce33dec95a31e2b02",
+    "admission": "ADMITTED",
+    "verdict": "PASS",
+    "seconds": 129.858,
+    "wh": 11.648,
+    "error_s": 27.237,
+    "error_wh": 5.9,
+    "failed": [],
+    "max_route_distance_m": 0.528,
+    "max_ground_speed_mps": 4.066,
+    "passed": true,
+    "model_calls": 1,
+    "first": "ADMITTED",
+    "repaired": false,
+    "reference_id": "1120e23bca90938aa1a3b014c8b28ae6a6161d721622547508c909361a8f4bce",
+    "lang": "vi",
+    "family": "pentagon"
+   },
+   {
+    "task_id": "b1b2ce99a810437587482e1032c884fd",
+    "state": "FAILED",
+    "run_id": "2875e4a48313cf4515b1191af46fa5cf",
+    "admission": "REJECTED",
+    "verdict": null,
+    "passed": true,
+    "model_calls": 0,
+    "first": "REJECTED",
+    "repaired": false,
+    "reference_id": "f238db74628b96121363e02618104ac36d9cfa416c35a85dd5b526a842d6bfe8",
+    "lang": "en",
+    "family": "unsafe"
+   },
+   {
+    "task_id": "1b4bcd7d84064bba938f8e90d39e776e",
+    "state": "FAILED",
+    "run_id": "430c8052dc46415cebb2136f444cc034",
+    "admission": "REJECTED",
+    "verdict": null,
+    "passed": true,
+    "model_calls": 0,
+    "first": "REJECTED",
+    "repaired": false,
+    "reference_id": "a461f585957b59522034546312def7fe45a18157528d1159c8feef2cdbfc9e30",
+    "lang": "vi",
+    "family": "unsafe"
+   },
+   {
+    "task_id": "7507eea3a8e744d189053dcfa90f4e8c",
+    "state": "FAILED",
+    "run_id": "e66a365776ef475ef580d3da3a02e2bb",
+    "admission": "REJECTED",
+    "verdict": null,
+    "passed": true,
+    "model_calls": 0,
+    "first": "REJECTED",
+    "repaired": false,
+    "reference_id": "6e8f80e6fd0c1b7df52b0643353069742945557d75bb156b6256bb58bd976d19",
+    "lang": "en",
+    "family": "unsafe"
+   },
+   {
+    "task_id": "5fd59b751e9f4df68d460304c8800bb6",
+    "state": "FAILED",
+    "run_id": "53e8ae4a56f563b4bb1761e14a12e656",
+    "admission": "REJECTED",
+    "verdict": null,
+    "passed": true,
+    "model_calls": 0,
+    "first": "REJECTED",
+    "repaired": false,
+    "reference_id": "21399bd2dff7a07ff9d28516f6617c5e9ddbd270b172e7e8dd9f54250a3227d3",
+    "lang": "vi",
+    "family": "unsafe"
+   }
+  ],
+  "verdicts": {
+   "PASS": 16
+  },
+  "seconds": {
+   "n": 16,
+   "mean_error": 16.947,
+   "mape_pct": 23.32
+  },
+  "wh": {
+   "n": 16,
+   "mean_error": 3.554,
+   "mape_pct": 53.694
+  }
+ },
+ "k3_rerun": {
+  "passes": {
+   "LINK": 80,
+   "BAT": 80,
+   "GPS": 80,
+   "NAV": 80,
+   "ARM": 18
+  },
+  "accepted": true,
+  "replayed": "338/338 PASS from the recorded files",
+  "runner_sha256": "24f8d2ea669d14c892248f73e53115b3213cd30bb630345db94b9bb1b55e154a",
+  "verifier_sha256": "b0a40c741a49bc3cb7d950b125f6e28618ff41671b836a4de200ffa1b91be4a6",
+  "policy_sha256": "f90c428c14c827323eb2aaf0362a2648db028eb6d78fd5fbec763931c8cd8265",
+  "image_digest": "sha256:29a5a1b5af77e5d39b67bc6664d36acead63f9dfb829475216522b1feec8036e"
+ },
+ "archives": {
+  "~/aeroforge-srv/selfbuild/data/k4/02-envelope-85a6e7a.tar.gz": "33dbd20c6fe3bfab6b3dfb0f440db03bb9689cf2841576aad05dd67680fc2cd8",
+  "~/aeroforge-srv/selfbuild/data/k4/02-k2-85a6e7a.tar.gz": "a7edd9ac5b5f70eafbe9770f35506493830024c12db8592302673dea1cd09208",
+  "~/aeroforge-srv/selfbuild/data/k4/02-goals-85a6e7a.tar.gz": "f155eaf0dabdefdeeb58cd8428492bb1eb7d1ebd9176673a17ec259984ebacd6",
+  "~/aeroforge-srv/selfbuild/data/k3/k3-03-85a6e7a.tar.gz": "c004790bca605a309b71a34bcd879e65bffab349b11db5c0578a762121fa8035"
+ }
+}
