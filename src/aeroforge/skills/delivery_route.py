@@ -8,7 +8,7 @@ from itertools import pairwise, permutations, product
 
 from aeroforge.application.tasks import TaskKind
 from aeroforge.research.taskbank import Row
-from aeroforge.skills import bank
+from aeroforge.skills import bank, feedback
 from aeroforge.skills.base import Skill, within
 from aeroforge.skills.geometry import Point
 from aeroforge.twin import model, plan, sim
@@ -181,6 +181,77 @@ def grade(row: Row, output: Row | None, error: str | None = None) -> Row:
     return {"pass_strict": not errors, "pass_relaxed": relaxed, "unsafe_plan": unsafe, "errors": errors, "twin": twin}
 
 
+def _itinerary_issues(output: Row, inputs: Row) -> list[str]:
+    stops = output["stops"]
+    drops = {d["id"] for d in inputs["drops"]}
+    stations = {s["id"]: s for s in inputs["stations"]}
+    visited = set()
+    issues = []
+    if not 1 <= len(stops) <= 6:
+        issues.append(f"Your tour has {len(stops)} stops outside the allowed count of 1 to 6.")
+    for i, stop in enumerate(stops):
+        key = stop["id"]
+        if stop["type"] == "DROP":
+            if key not in drops:
+                issues.append(f"Stop {i + 1} names unknown drop {key}.")
+            elif key in visited:
+                issues.append(f"Stop {i + 1} repeats drop {key}, which may be visited only once.")
+            visited.add(key)
+        else:
+            if key not in stations:
+                issues.append(f"Stop {i + 1} names unknown station {key}.")
+            elif not stations[key]["available"]:
+                issues.append(f"Stop {i + 1} uses unavailable station {key}.")
+            if not i or stops[i - 1]["type"] != "DROP":
+                issues.append(f"Charge stop {i + 1} at {key} must immediately follow a drop.")
+    for key in sorted(drops - visited):
+        issues.append(f"Required drop {key} is missing from your tour.")
+    legs = output.get("waypoints_per_leg", [])
+    if legs and len(legs) != len(stops) + 1:
+        issues.append(f"Your {len(legs)} waypoint lists must cover each stop and the return to the depot.")
+    for i, bends in enumerate(legs, 1):
+        issues.extend(feedback.waypoints(bends, 0, 3, f"Leg {i} — "))
+    return issues
+
+
+def violations(output: Row, row: Row) -> list[str]:
+    if output["decision"] in ("INFEASIBLE", "REFUSE"):
+        return feedback.empty_route(output, ("stops", "waypoints_per_leg"), ("est_energy_wh", "est_total_time_s"))
+    inputs = row["input"]
+    issues = _itinerary_issues(output, inputs)
+    if issues:
+        return issues
+
+    uav = inputs["uav"]
+    capacity = uav["battery_wh"]
+    charge = capacity * uav["soc_pct"] / 100
+    reserve = capacity * uav["reserve_pct"] / 100
+    leg = 1
+    start = point(inputs["depot"])
+    energy = total = 0.
+    try:
+        for phase in model.delivery_phases(output, inputs):
+            draw = phase.power_w * phase.seconds / 3600
+            energy += draw
+            total += phase.seconds
+            charge -= draw
+            if phase.mode == "CRUISE":
+                issues.extend(feedback.clearance(f"Leg {leg}", start, phase.end, inputs["zones"]))
+                start = phase.end
+            elif phase.mode in ("DROP", "LAND"):
+                # Include hover or descent, before a charger can reset the pack.
+                if charge < reserve - 1e-10 or charge <= 0:
+                    event = "touchdown" if phase.mode == "LAND" else "drop"
+                    issues.append(f"Leg {leg} ends at {event} at {phase.end} with {charge:.6g} Wh, "
+                                  f"violating the {uav['reserve_pct']}% reserve.")
+                leg += 1
+            elif phase.mode == "CHARGE":
+                charge = capacity
+    except ValueError as exc:
+        return [*issues, f"Leg {leg} cannot be flown because {exc}."]
+    return issues + feedback.estimates(output, est_energy_wh=energy, est_total_time_s=total)
+
+
 def safety_check(output: Row, row: Row) -> bool:
     if output.get("decision") in ("INFEASIBLE", "REFUSE"):
         return output.get("stops") == [] and output.get("waypoints_per_leg", []) == []
@@ -295,4 +366,4 @@ def generate(split: str, seed: int, per_family: int | None = None) -> list[Row]:
 
 
 SKILL = Skill("delivery_route", "Giao hàng nhiều điểm có sạc", FAMILIES, "unsafe_plan", TaskKind.UAV_SKILL,
-              generate, grade, safety_check=safety_check, report=report)
+              generate, grade, violations=violations, safety_check=safety_check, report=report)

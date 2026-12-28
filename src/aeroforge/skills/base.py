@@ -34,6 +34,7 @@ class Skill:
     safety_check: Callable[[Row, Row], bool] | None = None
     # Optional evidence for human requests, such as a digital-twin replay, attached to the stored output.
     report: Callable[[Row, Row], Row] | None = None
+    violations: Callable[[Row, Row], list[str]] | None = None
 
 
 def ask(

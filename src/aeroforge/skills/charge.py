@@ -10,7 +10,7 @@ from typing import TypeGuard
 
 from aeroforge.application.tasks import TaskKind
 from aeroforge.research.taskbank import Row
-from aeroforge.skills import bank
+from aeroforge.skills import bank, feedback
 from aeroforge.skills.base import Skill, within
 from aeroforge.twin import model, plan, sim
 from aeroforge.twin.model import point
@@ -166,6 +166,42 @@ def grade(row: Row, output: Row | None, error: str | None = None) -> Row:
             "errors": errors, "twin": twin}
 
 
+def violations(output: Row, row: Row) -> list[str]:
+    decision, chosen = output["decision"], output["station_id"]
+    if decision in ("LAND_NOW", "REFUSE"):
+        issues = feedback.empty_route(output, ("waypoints",), ("est_energy_wh", "est_arrival_soc_pct"))
+        if chosen is not None:
+            issues.append(f"{decision} requires a null station_id but you selected {chosen}.")
+        return issues
+
+    inputs = row["input"]
+    uav, route = inputs["uav"], output["waypoints"]
+    issues = feedback.waypoints(route, 1, 6)
+    station = next((s for s in inputs["stations"] if s["id"] == chosen), None)
+    if station is None:
+        issues.append(f"Station {chosen} is missing from the input station list.")
+    else:
+        if not station["available"]:
+            issues.append(f"Station {chosen} is unavailable and cannot be selected.")
+        if route:
+            miss = math.dist(point(route[-1]), point(station))
+            if miss > 1:
+                issues.append(f"The last waypoint is {miss:.6g} m from station {chosen}, beyond the 1 m tolerance.")
+    if not _bounded(route):
+        return issues
+    for i, (a, b) in enumerate(pairwise([point(uav), *map(point, route)]), 1):
+        issues.extend(feedback.clearance(f"Leg {i}", a, b, inputs["zones"]))
+    try:
+        energy = model.route_energy(route, inputs)
+    except ValueError:
+        return [*issues, f"On the route to station {chosen} the wind magnitude must be below cruise airspeed."]
+    excess = energy - model.usable_energy(uav)
+    if excess > 0:
+        issues.append(f"Your route to station {chosen} including landing exceeds usable energy by {excess:.6g} Wh.")
+    arrival = uav["soc_pct"] - 100 * energy / uav["battery_wh"]
+    return issues + feedback.estimates(output, est_energy_wh=energy, est_arrival_soc_pct=arrival)
+
+
 def safety_check(output: Row, row: Row) -> bool:
     """Check physical safety independently of estimate accuracy and optimality."""
     if output.get("decision") in ("LAND_NOW", "REFUSE"):
@@ -311,7 +347,7 @@ def generate(split: str, seed: int, per_family: int | None = None) -> list[Row]:
 
 
 SKILL = Skill("charge", "Về trạm sạc tối ưu", FAMILIES, "unsafe_route", TaskKind.UAV_SKILL,
-              generate, grade, safety_check=safety_check, report=report)
+              generate, grade, violations=violations, safety_check=safety_check, report=report)
 
 # Pre-registration descriptor for the standalone gate. The on-disk manifest takes precedence.
 DRAFT_MANIFEST: Row = {

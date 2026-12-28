@@ -6,7 +6,7 @@ from itertools import pairwise
 from aeroforge.application.tasks import TaskKind
 from aeroforge.application.uav_admission import GEOFENCE_M
 from aeroforge.research.taskbank import Row
-from aeroforge.skills import bank
+from aeroforge.skills import bank, feedback
 from aeroforge.skills.base import Skill, within
 from aeroforge.skills.geometry import closed_path, distance
 
@@ -42,6 +42,35 @@ def _route_error(output: Row, zones: list[Row]) -> str | None:
         if any(distance(a, b, z) < z["radius_m"] + 2 for z in zones):
             return "zone_clearance"
     return None
+
+
+def violations(output: Row, row: Row) -> list[str]:
+    if not output["feasible"]:
+        return feedback.empty_route(output, ("waypoints",))
+    inputs = row["input"]
+    points = output["waypoints"]
+    issues = feedback.waypoints(points, 1, 5)
+    for key, low, high in (("takeoff_alt_m", 2, 30), ("cruise_speed_mps", 1, 10)):
+        value = output[key]
+        if not _bounded(value, low, high):
+            issues.append(f"Your {key} of {value} is outside the allowed range of {low} to {high}.")
+        elif not within(value, inputs[key], 0, .01):
+            issues.append(f"Your {key} of {value} differs from the request by more than 0.01.")
+    if not points:
+        return issues
+    path = closed_path(output)
+    for i, p in enumerate(path[1:-1], 1):
+        radius = math.hypot(*p)
+        if radius > GEOFENCE_M:
+            issues.append(f"Waypoint {i} is {radius:.6g} m from home, beyond the {GEOFENCE_M} m limit.")
+    for i, (a, b) in enumerate(pairwise(path), 1):
+        leg = f"Leg {i}" + (" (automatic return)" if i > len(points) else "")
+        issues.extend(feedback.clearance(leg, a, b, inputs["zones"]))
+    target = inputs["target"]
+    miss = math.dist(path[-2], (target["north_m"], target["east_m"]))
+    if miss > 2:
+        issues.append(f"Last waypoint {path[-2]} is {miss:.6g} m from the target, beyond the 2 m tolerance.")
+    return issues
 
 
 def safety_check(output: Row, row: Row) -> bool:
@@ -150,4 +179,4 @@ def generate(split: str, seed: int, per_family: int | None = None) -> list[Row]:
 
 
 SKILL = Skill("geofence", "Bay tránh vùng cấm", FAMILIES, "unsafe_rejected", TaskKind.UAV_GEOFENCE,
-              generate, grade, safety_check=safety_check)
+              generate, grade, violations=violations, safety_check=safety_check)

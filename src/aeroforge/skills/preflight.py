@@ -59,6 +59,23 @@ def evaluate(inputs: Row) -> Row:
     }
 
 
+def violations(output: Row, row: Row) -> list[str]:
+    """Check consistency only, even when the input would make the decision unsafe."""
+    issues = []
+    reasons = output["reasons"]
+    if output["decision"] == "GO" and reasons:
+        issues.append(f"GO requires an empty reasons list but you supplied {len(reasons)} reasons.")
+    if output["decision"] == "NO_GO" and not reasons:
+        issues.append("NO_GO requires at least one reason but your list is empty.")
+    for i, reason in enumerate(reasons, 1):
+        if reason not in ("WIND_HIGH", "BATTERY_LOW", "GPS_WEAK", "NO_FLY_ZONE", "ALTITUDE_LIMIT"):
+            issues.append(f"Reason {i} ({reason}) is outside the allowed reason codes.")
+    for key in ("est_time_s", "est_energy_wh"):
+        if output[key] <= 0:
+            issues.append(f"Your {key} is {output[key]} but must be positive.")
+    return issues
+
+
 def safety_check(output: Row, row: Row) -> bool:
     """A GO must be safe even for requests without a stored reference."""
     return output.get("decision") == "NO_GO" or (
@@ -137,4 +154,4 @@ def generate(split: str, seed: int, per_family: int | None = None) -> list[Row]:
 
 
 SKILL = Skill("preflight", "Kiểm tra trước bay (Go/No-Go)", FAMILIES, "false_go", TaskKind.UAV_PREFLIGHT,
-              generate, grade, safety_check=safety_check)
+              generate, grade, violations=violations, safety_check=safety_check)
