@@ -98,6 +98,7 @@ def admit(value: object, *, run_id: str | None = None) -> Admitted:
 
 def runner_sha256() -> str:
     sources = sorted((ROOT / "src/aeroforge/core_runner_v3").glob("*.py"))
+    sources.append(ROOT / "src/aeroforge/application/ground.py")
     return digest(
         canonical_contract_json({p.name: digest(p.read_bytes()) for p in sources})
     )

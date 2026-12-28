@@ -108,3 +108,12 @@ forbidden_modules =
     aeroforge.core_runner
     aeroforge.core_runner_v3
     aeroforge.application.uav_pipeline
+    aeroforge.application.ground
+
+[importlinter:contract:mu7-injection]
+name = Incident placement cannot use ground rules
+type = forbidden
+source_modules =
+    aeroforge.core_runner_v3.incidents
+forbidden_modules =
+    aeroforge.application.ground
