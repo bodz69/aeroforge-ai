@@ -57,6 +57,10 @@ Release `core.k5.1` comes from the incident flights of the mission commander ([M
 
 The second change concerns every flight, so the numbers differ from core.k5.0. The first one is never used in these campaigns: a K4 mission has no protective action and no command during the flight, and K3 flies at 3 m/s. The runner of K4 stays as it is. On the 120 private development missions (seed 880301) every flight passes, and the 338 K3 cases pass in a development run. No population, seed, criterion or threshold changes. Campaign 02 flies the complete matrix.
 
+## Amendment 7 · 2026-12-28 · before campaign 02
+
+The planning skill has changed through its registered test (MU2b, [answer format v3](protocols/answer_format_v3.md), section 6: 19 to 46 of 64 strict on new goals), so the condition of campaign 01 is met. Goals are now planned with the live default: work sheet, profile `precise_qwen35`, Vietnamese letters unescaped. The twenty goals of this campaign come from the train split. They were not used to choose the new format on purpose, but the worked examples and scouting drew from the same generator, so passing here says that the chain works and not how good the planner is. Flight core `core.k5.1`. The whole matrix is flown once: envelope, K2, K3 and the twenty goals. No population, seed, criterion or threshold changes.
+
 ## Campaign 01 · 2026-12-28
 
 Flown at `fc5e4c1`, release `core.k4.8`, eight workers on wisdom1. **Not accepted**: every flight passed, one of the twenty spoken goals did not reach the simulator. The [complete summary](K4_CAMPAIGN_01.json) lists every run and the archive digests.
