@@ -23,6 +23,7 @@ Attributes:
         cruise_mps: Cruise speed in m/s (historical K2/K3 caller).
         leg_start: Horizontal planned start point.
         leg_end: Horizontal planned end point.
+        drag: Estimated horizontal acceleration caused by air drag in m/s², north then east.
     """
 
     def __init__(self) -> None:
@@ -36,3 +37,4 @@ Attributes:
         self.cruise_mps: float | None = None
         self.leg_start: tuple[float, float] = (0.0, 0.0)
         self.leg_end: tuple[float, float] = (0.0, 0.0)
+        self.drag: list[float] = [0.0, 0.0]
