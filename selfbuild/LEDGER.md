@@ -326,3 +326,5 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO28o | 1 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
 | 2026-12-28 | WO28p | 1 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
 | 2026-12-28 | WO28q | 1 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
+| 2026-12-28 | WO28r | 1 | FAIL | REJECT | withheld | no | src/aeroforge/core/fc/fence.py:17: error: Returning Any from function declared to return "bool"  [no-any-return] |
+| 2026-12-28 | WO28r | 2 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
