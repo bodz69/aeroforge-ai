@@ -66,7 +66,12 @@ def test_only_roles_that_ask_for_it_get_the_view():
     assert sent == [message, column_view(message)]
     first, rest = sent[1].split("\n", 1)
     assert json.loads(first) == {"goal": task["goal"], "input": {"mission": task["input"]["mission"]}}
-    assert rest == by_column("telemetry_csv", task["input"]["telemetry_csv"])
+    assert rest == by_column("telemetry", task["input"]["telemetry_csv"])
+    log = json.dumps({"goal": "g", "input": {"vehicle_log.csv": "t_s,sats\n0,9\n1,9\n", "commands.csv": "second,command\n"}})
+    assert column_view(log) == (
+        '{"goal": "g", "input": {"commands.csv": "second,command\\n"}}\n'
+        "vehicle_log, 2 rows, one every 1 s:\nsats: 0-1:9"
+    )
     # Nothing to turn around: the message stays the same JSON object.
     plain = get("geofence").user_message(get("geofence").generate("train", 1, per_family=1)[0])
     assert json.loads(column_view(plain)) == json.loads(plain)

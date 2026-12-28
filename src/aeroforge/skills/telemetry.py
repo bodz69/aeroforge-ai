@@ -55,7 +55,7 @@ def column_view(message: str) -> str:
     data = json.loads(message)
     inputs = data["input"]
     logs = [k for k, v in inputs.items() if isinstance(v, str) and v.startswith("t_s,")]
-    tables = [by_column(k, inputs.pop(k)) for k in logs]
+    tables = [by_column(k.removesuffix("csv").rstrip("._"), inputs.pop(k)) for k in logs]
     return "\n".join([json.dumps(data, ensure_ascii=False), *tables])
 
 
