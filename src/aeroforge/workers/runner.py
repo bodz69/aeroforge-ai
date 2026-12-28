@@ -99,7 +99,10 @@ def run_worker(
                         break
                     queue.start(lease)
                     context = HandlerContext(database, lease, Event(), root)
-                    _run_attempt(queue, context, handler, stop, shutdown_grace_s, cas)
+                    try:
+                        _run_attempt(queue, context, handler, stop, shutdown_grace_s, cas)
+                    finally:
+                        connection.execute("PRAGMA busy_timeout = 250")
         finally:
             if stop.is_set():
                 flush_shutdown(database)
@@ -135,8 +138,17 @@ def _run_attempt(
             with closing(connect(context.database)) as connection:
                 connection.execute("PRAGMA busy_timeout = 250")
                 heartbeat_queue = SqliteWorkerQueue(connection)
+                renewed = monotonic()
                 while not stop_heartbeat.is_set():
-                    if heartbeat_queue.heartbeat(context.lease):
+                    try:
+                        cancelled = heartbeat_queue.heartbeat(context.lease)
+                        renewed = monotonic()
+                    except sqlite3.OperationalError as error:
+                        # Another writer can hold the database for a moment. The lease outlives a few missed beats.
+                        if not database_busy(error) or monotonic() - renewed > context.lease.duration_s / 2:
+                            raise
+                        cancelled = False
+                    if cancelled:
                         cancel_requested.set()
                         context.stop_requested.set()
                     stop_heartbeat.wait(interval)
@@ -166,6 +178,7 @@ def _run_attempt(
         if heartbeat_outcome.done():
             heartbeat_outcome.result()
         error = outcome.exception() if outcome.done() else None
+        queue.connection.execute("PRAGMA busy_timeout = 5000")  # The result of a finished attempt is worth a wait.
         if error is not None and not isinstance(error, Exception):
             queue.interrupt(context.lease)
             raise error

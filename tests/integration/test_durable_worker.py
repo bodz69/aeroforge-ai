@@ -237,6 +237,35 @@ def test_worker_runs_handler_and_hands_off_for_verification(database):
     ]
 
 
+def test_running_attempt_survives_a_busy_database(database):
+    path, connection = database
+    stop = Event()
+
+    def hold(locked, seconds):
+        with closing(connect(path)) as other:
+            other.execute("BEGIN IMMEDIATE")
+            locked.set()
+            sleep(seconds)
+            other.execute("ROLLBACK")
+
+    def handler(context):
+        sleep(0.8)
+        hold(Event(), 0.7)  # Blocks the heartbeat due after one second.
+        locked = Event()
+        Thread(target=hold, args=(locked, 0.6)).start()  # Blocks the final state change.
+        assert locked.wait(5)
+
+    queue = SqliteWorkerQueue(connection)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        worker = executor.submit(run_worker, path, "worker", handler, stop_event=stop, lease_s=3, poll_s=0.01)
+        try:
+            wait_until(lambda: worker.done() or queue.get("task").state is TaskState.VERIFYING)
+        finally:
+            stop.set()
+        worker.result(timeout=5)
+    assert queue.get("task").state is TaskState.VERIFYING
+
+
 def test_worker_heartbeat_and_cancel(database):
     path, connection = database
     started = Event()
