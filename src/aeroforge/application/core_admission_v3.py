@@ -8,7 +8,7 @@ from aeroforge.application import core_admission as v2
 from aeroforge.application.core_admission import Admitted, Row
 from aeroforge.application.model_schema import SchemaViolation, load_schema, validate
 from aeroforge.application.uav_admission import AdmissionRejected, RejectionCode as Code
-from aeroforge.domain.core_release import ROOT, digest
+from aeroforge.domain.core_release import POLICY as V2_POLICY, ROOT, digest
 from aeroforge.domain.model import InvalidStructuredOutput
 from aeroforge.domain.uav import canonical_contract_json
 from aeroforge.skills.geometry import closed_path, distance
@@ -77,7 +77,7 @@ def admit(value: object, *, run_id: str | None = None) -> Admitted:
         raise AdmissionRejected(Code.RELEASE, "Unpinned release")
     inner = {k: v for k, v in data.items() if k not in ("zones", "start", "incident")}
     inner.update(
-        policy_ref=dict(id="uav.v2", sha256=digest(v2.POLICY.read_bytes())),
+        policy_ref=dict(id="uav.v2", sha256=digest(V2_POLICY.read_bytes())),
         verifier_ref=dict(id=v2.VERIFIER_ID, sha256=v2.verifier_sha256()),
     )
     base = v2.admit(inner, run_id=run_id)
