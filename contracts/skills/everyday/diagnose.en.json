@@ -1,0 +1,22 @@
+{
+  "train": [
+    "Have a look at my last flight, anything odd and when? I set {alt} and {speed}.",
+    "I had it set for {speed} at {alt}, did anything happen and at what point?",
+    "Can you check the log for anything strange and tell me when? The plan was {alt} at {speed}.",
+    "How did my drone do with the height set to {alt} and speed to {speed}? Flag anything odd and when.",
+    "Just landed, did anything go wrong and if so when? I planned for {alt} and {speed}.",
+    "I asked it to fly {alt} high at {speed}, do you see anything unusual and when?",
+    "Here's the flight log from my drone, settings were {alt} and {speed}. Anything off and when?",
+    "Does this trip look normal for a plan of {alt} at {speed}? If something happened, when was it?"
+  ],
+  "holdout": [
+    "The drone is back now, what do you make of the log? I set {speed} and {alt}, when if ever did things look off?",
+    "Was there a problem on this run and when did it start? I dialled in {alt} and {speed}.",
+    "Can you tell how my flight went from these numbers? Planned {alt} at {speed}, let me know if and when anything went wrong.",
+    "I saved this log after flying with {alt} and {speed} set, what stands out if anything and when?",
+    "Anything worth a closer look in my flight and at what time? I picked {speed} at {alt}.",
+    "I flew earlier with the plan set to {alt} and {speed}, spot anything odd and when it happened?",
+    "How does the log look to you for a planned {alt} at {speed}? Tell me what happened and when if anything looks off.",
+    "Read through this trip for me, I'd set it for {speed} and {alt}. Any trouble along the way and when?"
+  ]
+}

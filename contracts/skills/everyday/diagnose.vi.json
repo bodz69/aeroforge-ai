@@ -1,0 +1,22 @@
+{
+  "train": [
+    "Xem lại chuyến bay giúp mình, đặt cao {alt} với {speed}, có gì lạ thì lúc nào vậy?",
+    "Máy cài {speed}, cao {alt}, đọc nhật ký xem có chuyện gì không và từ lúc nào nhé.",
+    "Mình cho drone bay cao {alt}, tốc độ đặt {speed}, coi có gì khác thường và lúc nào không?",
+    "Đây là số liệu chuyến vừa rồi, mình đặt {alt} và {speed}, có gì lạ lúc nào không?",
+    "Máy vừa về, kế hoạch là bay {speed} ở độ cao {alt}, xem giúp có gì bất thường và lúc nào.",
+    "Chuyến này định bay cao {alt} và chạy {speed}, có gì không ổn thì chỉ mình thời điểm với.",
+    "Mình gửi nhật ký lúc bay, đặt cao {alt}, tốc độ {speed}, xem có gì lạ và khi nào nhé.",
+    "Coi hộ con drone bay có ổn không, nếu có chuyện thì lúc nào? Mình đặt {alt} với {speed}."
+  ],
+  "holdout": [
+    "Đọc giúp mình log này, đã cài {speed} ở độ cao {alt}, có gì đáng chú ý ở lúc nào?",
+    "Hồi nãy mình đặt cao {alt}, tốc độ {speed}, xem máy có gặp gì không, lúc nào vậy?",
+    "Có chỗ nào lạ trong chuyến vừa xong thì báo mình mốc giờ với, dự tính {alt} và {speed}.",
+    "Bạn thấy chuyến này thế nào, có vấn đề gì từ lúc nào không? Mình để cao {alt}, chạy {speed}.",
+    "Nãy bay xong mình lưu lại đây, tính bay {speed} ở {alt}, có gì lạ thì xảy ra khi nào?",
+    "Cài cho nó bay cao {alt} với {speed} rồi, nhìn số liệu có thấy gì lạ không và lúc nào?",
+    "Mình muốn biết máy bay vừa rồi có ổn không, nếu không thì từ lúc nào, đã đặt {speed} và cao {alt}.",
+    "Chuyến bay đặt cao {alt}, tốc độ {speed}, nhờ xem lại có gì khác mọi khi thì chỉ ra lúc nào nhé."
+  ]
+}

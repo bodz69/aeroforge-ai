@@ -1,0 +1,22 @@
+{
+  "train": [
+    "Mình tính bay cao {alt} với tốc độ {speed}, xem hộ có nên cho máy lên không?",
+    "Cho drone chạy {speed} ở độ cao {alt} thì chuyến này ổn chứ?",
+    "Máy sắp bay rồi, cao {alt}, tốc độ {speed}, có gì phải lo không?",
+    "Định cho máy lên {alt} rồi bay đều {speed}, giờ cất cánh được chưa?",
+    "Xem giúp mình đường này bay được không, mình để cao {alt} và chạy {speed}.",
+    "Mình cài tốc độ {speed}, bay cao {alt}, cứ thế cho bay được chứ?",
+    "Trước khi bay mình muốn hỏi, cao {alt} với {speed} thì có ổn không?",
+    "Tính bay chuyến này ở {alt}, tốc độ {speed}, mình có nên bay luôn không?"
+  ],
+  "holdout": [
+    "Mới chỉnh máy bay cao {alt} và đi {speed}, giờ cho nó bay có được không nhỉ?",
+    "Coi qua giúp mình chuyến này, định bay {speed} ở độ cao {alt}, đi được chưa?",
+    "Mình đang ở bãi, để {speed} và cao {alt} thì nên bay hay chờ?",
+    "Con drone đã đặt cao {alt}, tốc độ {speed}, kiểm tra hộ trước khi mình cho bay nhé.",
+    "Bay theo đường đã vẽ với {speed} ở độ cao {alt} có ổn cho máy không?",
+    "Tí nữa mình cho máy bay cao {alt} với {speed}, coi có vướng gì không nha.",
+    "Đã chọn bay cao {alt} và tốc độ {speed}, theo bạn có nên cất cánh ngay không?",
+    "Máy để sẵn {speed} rồi, tính lên {alt}, giờ bay chuyến này được chứ bạn?"
+  ]
+}

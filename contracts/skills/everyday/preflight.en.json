@@ -1,0 +1,22 @@
+{
+  "train": [
+    "I've set the drone for {alt} at {speed}, am I good to take off?",
+    "Can I fly this route today at {alt} and {speed}?",
+    "Thinking of cruising at {speed} up at {alt}, would you launch?",
+    "Check this trip for me before I fly, is {alt} at {speed} okay?",
+    "My drone is set to fly {alt} high at {speed}, should I go ahead?",
+    "Ready to head out at {speed} and {alt} up, anything stopping me?",
+    "Does this flight look okay to you with the height at {alt} and speed at {speed}?",
+    "Should I send it up to {alt} and fly at {speed} with things as they are?"
+  ],
+  "holdout": [
+    "I'm at the field with the drone set to {alt} and {speed}, fly or wait?",
+    "Mind giving this flight a once over? Planning on {alt} high and {speed}.",
+    "Just before I launch, is it okay to do this run at {speed} up at {alt}?",
+    "Would you be happy to take off with this plan, flying {alt} high at {speed}?",
+    "I'm about to hit start, can the drone do this trip at {alt} and {speed}?",
+    "Have a look at my setup, is flying at {speed} and a height of {alt} all right?",
+    "I've put in {alt} for height and {speed} for speed, can I let it fly now?",
+    "Can you give this route a quick check before takeoff at {alt} and {speed}?"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "train": [
+    "Find my drone a way to the spot {place} and back clear of the no fly areas, {alt} high at {speed}.",
+    "Can I get to the point {place} and back without entering the marked zones? Plan for {alt} at {speed}.",
+    "I want to fly {alt} high at {speed} to the spot {place} and back, how do I avoid the restricted areas?",
+    "Map me a trip to the point {place} and home again around the no fly zones, flying at {alt} and {speed}.",
+    "Take my drone out to the spot {place} then home, keeping out of the marked areas at {alt} and {speed}.",
+    "I'm aiming for the spot {place}, then straight home. Plan around the no fly zones at {alt} and {speed}.",
+    "Which way should I fly to the point {place} and back outside the restricted zones? I'm set for {alt} and {speed}.",
+    "Get me a route that avoids the marked areas on the way to the spot {place} and back, {alt} high at {speed}."
+  ],
+  "holdout": [
+    "I need to reach the point {place} then fly home, can you route me clear of the no fly areas at {alt} and {speed}?",
+    "I'd like to visit the spot {place} and come home at {speed} and {alt} up, staying out of the shaded zones. How?",
+    "Help me plot a round trip to the point {place} without cutting through the restricted areas, {alt} high at {speed}.",
+    "My drone needs a path to the spot {place} with a clear run home outside the no fly zones, height {alt}, speed {speed}.",
+    "Can you work around the closed areas for a flight to the point {place} and home, keeping {alt} and {speed}?",
+    "How can I take the drone to the spot {place} and bring it home clear of the marked zones at {speed} and {alt} up?",
+    "Pick a flight path out to the point {place} and back for me at {alt} and {speed}, steering clear of the no fly areas.",
+    "Have a look at the no fly zones and guide me to the spot {place} and back, flying {alt} high at {speed}."
+  ]
+}

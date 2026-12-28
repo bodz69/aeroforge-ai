@@ -1,0 +1,22 @@
+{
+  "train": [
+    "Vẽ đường cho mình tới điểm {place} rồi về, cao {alt}, tốc độ {speed}, nhớ xem vùng cấm nhé.",
+    "Máy cần tới chỗ {place} rồi tự về, tính đường tránh vùng cấm ở {alt} với {speed} được không?",
+    "Mình muốn bay ra điểm {place} xong về nhà, chọn đường né vùng cấm với, cao {alt} và chạy {speed}.",
+    "Cho drone bay cao {alt} với {speed} tới điểm {place} rồi về, đi sao để không vào vùng cấm?",
+    "Có đường nào đưa máy ra điểm {place} và về mà tránh được vùng cấm không? Bay cao {alt}, tốc độ {speed}.",
+    "Mình đặt cao {alt} và tốc độ {speed}, chỉ đường tới chỗ {place} rồi về sao cho né vùng cấm nhé.",
+    "Tìm đường cho máy đi về giữa nhà và điểm {place} với, né vùng cấm, cao {alt} và chạy {speed}.",
+    "Bay ra chỗ {place} rồi về mà không dính vùng cấm thì đi sao bạn? Máy bay cao {alt} với {speed}."
+  ],
+  "holdout": [
+    "Coi bản đồ rồi tính hộ đường bay tới điểm {place} xong về nhà, tránh vùng cấm, cao {alt} với {speed}.",
+    "Mình cần ghé chỗ {place}, máy sẽ tự quay về, bay {speed} ở {alt} thì né vùng cấm thế nào?",
+    "Con này phải tới điểm {place} rồi về đây, bay cao {alt} với {speed}, vạch đường ngoài vùng cấm cho mình.",
+    "Làm sao bay cao {alt} và đi {speed} qua điểm {place} rồi về mà vẫn cách xa vùng cấm?",
+    "Mình định cho máy ghé điểm {place} rồi về, nhờ chọn đường tránh vùng cấm với tốc độ {speed}, cao {alt}.",
+    "Dẫn con drone ra chỗ {place} rồi về chỗ cũ, nhớ né vùng cấm cả lượt về, cao {alt} và chạy {speed}.",
+    "Đặt cho mình đường bay cao {alt}, tốc độ {speed} tới điểm {place} rồi về mà không cắt vùng cấm nhé.",
+    "Máy bay ra điểm {place} rồi về lại nhà, có lối nào né được vùng cấm khi bay cao {alt} với {speed} không?"
+  ]
+}
