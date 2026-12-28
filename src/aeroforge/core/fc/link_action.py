@@ -9,5 +9,10 @@ def action(g: Gate, command: str, now: float, position: tuple[float, float, floa
         g.started = now
         g.flight.timer = 0.0
         g.flight.mode = command
-        g.action = command
+        if command == "HOLD":
+            g.hold = True
+        else:
+            g.hold = False
+        if command == "LAND":
+            g.action = "LAND"
     return result
