@@ -299,3 +299,4 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO27i | 1 | FAIL | REJECT | withheld | no | E   AssertionError: assert ('RTL', 'NONE..., 60.0, -9.0)) == ('LAND', 'LAN..., 60.0, -9.0)) |
 | 2026-12-28 | WO27i | 2 | FAIL | REJECT | withheld | no | E   AssertionError: assert ('RTL', 'NONE..., 60.0, -9.0)) == ('LAND', 'LAN..., 60.0, -9.0)) |
 | 2026-12-28 | WO27i | 3 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
+| 2026-12-28 | WO27j | 1 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
