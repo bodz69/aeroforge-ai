@@ -28,8 +28,8 @@ def test_steering():
                               ((130., 1.), a, b), ((120., -21.), (120., -21.), home), ((50., -8.), (120., -21.), home)]:
             s.p[:2] = p
             want = track(start, end, p, speed) if s.initialized else (0., 0.)
-            drag = [d + (x - d) * 0.1 / 0.5 for d, x in zip(drag, now)]
-            free = [1.6 * (w - v) - d for w, v, d in zip(want, (0.2, -0.6), drag)]
+            drag = [d + (x - d) * 0.1 / 0.2 for d, x in zip(drag, now)]
+            free = [2.0 * (w - v) - d for w, v, d in zip(want, (0.2, -0.6), drag)]
             scale = min(1., 8. / max(math.hypot(*free), 1e-9))
             got = steer(s, end, acc, 0.1)
             assert math.dist(got, (scale * free[0], scale * free[1])) < 1e-10
