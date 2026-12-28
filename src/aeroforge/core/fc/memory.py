@@ -7,6 +7,8 @@ or immutable as specified (quaternion tuple).
 """
 
 from __future__ import annotations
+from typing import Any
+from aeroforge.core.params import default_params
 
 
 class Memory:
@@ -24,6 +26,7 @@ Attributes:
         leg_start: Horizontal planned start point.
         leg_end: Horizontal planned end point.
         drag: Estimated horizontal acceleration caused by air drag in m/s², north then east.
+        params: Parameters of the core by name.
     """
 
     def __init__(self) -> None:
@@ -38,3 +41,4 @@ Attributes:
         self.leg_start: tuple[float, float] = (0.0, 0.0)
         self.leg_end: tuple[float, float] = (0.0, 0.0)
         self.drag: list[float] = [0.0, 0.0]
+        self.params: dict[str, Any] = default_params()
