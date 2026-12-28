@@ -255,3 +255,6 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO24c5 | 3 | FAIL | REJECT | withheld | no | Extra field on protective action accepted. Split command shape from routing. |
 | 2026-12-28 | WO24c51 | 1 | PASS | APPROVE | accepted | yes | Only authorized names and shapes reach dispatch. All malformed cases rejected. |
 | 2026-12-28 | WO24c52 | 1 | PASS | APPROVE | accepted | yes | Original and expanded command exams pass with uniform validation. |
+| 2026-12-28 | WO24d | 1 | FAIL | REJECT | withheld | no | src/aeroforge/core/fc/link.py:48: error: Name "consume_sequence" already defined on line 41  [no-redef] |
+| 2026-12-28 | WO24d | 2 | FAIL | REJECT | withheld | no | AssertionError |
+| 2026-12-28 | WO24d | 3 | FAIL | REJECT | withheld | no | AssertionError |
