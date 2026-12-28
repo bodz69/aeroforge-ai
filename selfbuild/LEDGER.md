@@ -313,3 +313,4 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO28c | 1 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
 | 2026-12-28 | WO28d | 1 | FAIL | REJECT | withheld | no | E   UnboundLocalError: cannot access local variable 'along_gain' where it is not associated with a value |
 | 2026-12-28 | WO28d | 2 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
+| 2026-12-28 | WO28e | 1 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
