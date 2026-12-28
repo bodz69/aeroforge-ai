@@ -20,8 +20,11 @@ def test_steering():
         s.vi[:] = [1.19, -0.9, 0.7]
         acc = (0.3, -1.5)
         home, a, b = (0., 0.), (150., 40.), (100., -60.)
-        for start, end in [(home, home), (home, a), (home, a), (a, b), (b, home)]:
-            vel = track(start, end, (2., -3.), speed) if s.initialized else (0., 0.)
+        # Position, start of the leg and target: normal corners, then a return home from the middle of a leg.
+        for p, start, end in [((2., -3.), home, home), ((1., -1.), home, a), ((60., 18.), home, a), ((149.5, 41.), a, b),
+                              ((130., 1.), a, b), ((120., -21.), (120., -21.), home), ((50., -8.), (120., -21.), home)]:
+            s.p[:2] = p
+            vel = track(start, end, p, speed) if s.initialized else (0., 0.)
             results = [velocity_pid(vel[i], s.v[i], acc[i], s.vi[i], 0.1, 1.3, 0.25, 0.03, 1.2) for i in (0, 1)]
             got = steer(s, end, acc, 0.1)
             assert math.dist(got, [r[0] for r in results]) < 1e-10

@@ -33,3 +33,5 @@ The review of the link modules found that operator commands reused the latch of 
 * HOLD keeps the position at which it was accepted, without a time limit, until another command or a protective action. RTL is accepted directly from takeoff, mission and hold. LAND lands at the current position.
 * While a protective action (HOLD, RTL or LAND) runs, only LAND is accepted. A protective action always takes over an operator command and keeps its own K3 behaviour, including the 6 s limit of a protective hold. WARN does not lock the operator out.
 * An operator RTL flies straight home. Whoever sends it has to check the no-fly zones on that line, because only the admitted route has been checked.
+
+A leg starts at the planned corner only if the vehicle is within 2 m of it. If the target changes on the way, as for an operator or protective RTL, the leg starts at the vehicle (WO25c1). Otherwise the return would first steer towards the line from a corner that was never reached, across airspace nobody checked.
