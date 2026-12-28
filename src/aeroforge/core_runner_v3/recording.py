@@ -9,6 +9,7 @@ from types import TracebackType
 
 from aeroforge.application.core_admission import Admitted, Row
 from aeroforge.application.core_admission_v3 import runner_sha256
+from aeroforge.core_runner_v3.vehicle_log import tables
 from aeroforge.core_runner.recording import Recorder as Base
 from aeroforge.domain.core_release import digest
 from aeroforge.domain.uav import canonical_contract_json as encode
@@ -28,6 +29,7 @@ class Recorder(Base):
         self.last: tuple[tuple[float, float, float], int, str] | None = None
         self.targets: list[Row] = []
         self.incident: Row = {}
+        self.commands: list[tuple[float, Row]] = []
         self.extra: list[str] = []
         self.host_wait = 0.0
 
@@ -61,6 +63,13 @@ class Recorder(Base):
                 stream.flush()
                 os.fsync(stream.fileno())
         publish(self.out / "incident.json", self.incident)
+        samples = [
+            json.loads(line)
+            for line in (self.out / "telemetry.jsonl").read_bytes().splitlines()
+        ]
+        for name, raw in tables(samples, self.commands).items():
+            (self.out / name).write_bytes(raw)
+            self.extra.append(name)
         artifacts = []
         for name in [*self.files, "incident.json", *self.extra]:
             raw = (self.out / name).read_bytes()

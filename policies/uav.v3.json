@@ -11,5 +11,5 @@
   "min_reserve_pct": 25,
   "max_route_s": 300,
   "clearance_m": 2,
-  "runner_sha256": "06ce71fb65cdb8ea6bf6ed1e051748a9a74a8336f8dee9c71b8e842583d90dc2"
+  "runner_sha256": "d2713e82fb36f42aaa9d242d711b002886c8f7e1daeae3a97caf6bef92894792"
 }

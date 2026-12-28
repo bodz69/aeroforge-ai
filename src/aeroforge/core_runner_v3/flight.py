@@ -16,7 +16,8 @@ from aeroforge.core.params import default_params
 from aeroforge.core.sim6 import Sim, Truth, Wind
 from aeroforge.core.fc.link import Link
 from aeroforge.core.fc.link_gate import Commands
-from aeroforge.core_runner.flight import Health, telemetry
+from aeroforge.core_runner.flight import Health
+from aeroforge.core_runner_v3.vehicle_log import telemetry
 from aeroforge.core_runner_v3.incidents import Incident
 from aeroforge.core_runner_v3.recording import Recorder
 
@@ -57,6 +58,8 @@ def fly(
     ready_tick = math.ceil(1 / (spec["sensors"]["gps_hz"] * sim.dt))
 
     def send(kind: str, body: Row) -> None:
+        if kind == "COMMAND":
+            log.commands.append((log.t, body))
         raw = log.frame(kind, body)
         p = control.state.p
         ack = link.receive(
@@ -67,10 +70,21 @@ def fly(
         if kind == "COMMAND" and (not ack or ack["result"] != "accepted"):
             raise ValueError(f"Command refused: {ack}")
 
+    def reported() -> Row:
+        pack = sim.truth
+        return telemetry(
+            control.state,
+            health,
+            flight.mode,
+            log.t - (link.heartbeat_s or 0.0),
+            pack.voltage,
+            pack.current,
+        )
+
     deadline = time.monotonic() + exp.max_duration_s
     log.event("run", "start")
     log.horizontal.append(tick(sim.truth, [0.0]))
-    log.sample(telemetry(sim.truth, flight.mode, health.sats))
+    log.sample(reported())
     send("HEARTBEAT", {})
     send("COMMAND", dict(command="UPLOAD_MISSION", inputs=exp.data["inputs"]))
     send("COMMAND", dict(command="SET_ZONES", zones=exp.data["zones"]))
@@ -108,7 +122,7 @@ def fly(
         if sim.tick < ready_tick:
             continue
         if sim.tick == ready_tick:
-            log.sample(telemetry(s, flight.mode, health.sats))
+            log.sample(reported())
             send("COMMAND", dict(command="ARM"))
             send("COMMAND", dict(command="START"))
             if not commands.started:
@@ -118,8 +132,8 @@ def fly(
             continue
         if coast:
             coast -= 1
-            if coast % 20 == 0:
-                log.sample(telemetry(s, flight.mode, health.sats))
+            if coast % 20 == 0 or sim.tick % 20 == 0 or sim.tick % 200 == 199:
+                log.sample(reported())
             if coast == 0:
                 log.event("run", "end")
                 return
@@ -138,8 +152,14 @@ def fly(
         )
         log.target(target, flight.index, flight.mode)
         new = phase(flight.mode, flight.index, flight.points, flight.home)[1]
-        if fired or label != new or messages or sim.tick % 20 == 0:
-            log.sample(telemetry(s, flight.mode, health.sats))
+        if (
+            fired
+            or label != new
+            or messages
+            or sim.tick % 20 == 0
+            or sim.tick % 200 == 199
+        ):
+            log.sample(reported())
         for step, state in edges(label, new):
             log.event(step, state)
         for message in messages:
