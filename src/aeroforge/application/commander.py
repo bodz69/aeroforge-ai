@@ -3,6 +3,7 @@
 import csv
 import json
 import os
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from tempfile import NamedTemporaryFile, mkdtemp
@@ -72,6 +73,7 @@ def _template(facts: Row) -> str:
 def run(
     gateway: Gateway, site: Row, text: str, *, out: Path, executor: RemoteExecutor,
     environment: Row | None = None, incident: Row | None = None,
+    on_step: Callable[[int, Row], None] | None = None, trace_id: str | None = None,
 ) -> Row:
     """Resume one mission in out. The two simulator-only arguments never enter model messages."""
     out.mkdir(parents=True, exist_ok=True)
@@ -89,12 +91,16 @@ def run(
     stages = record["stages"]
     run_id = identity[:32]
 
+    def step(number: int) -> None:
+        if on_step:
+            on_step(number, record)
+
     def save() -> None:
         record["model_s"] = sum(s["model_s"] for s in stages.values())
         publish(path, record)
 
     def ask(name: str, inputs: Row, goal: str = "") -> Row | None:
-        return ask_stage(gateway, stages, save, run_id, name, inputs, goal)
+        return ask_stage(gateway, stages, save, trace_id or run_id, name, inputs, goal)
 
     facts: Row = dict(language=rules.language(text), defaults=rules.defaults(text))
 
@@ -103,19 +109,23 @@ def run(
         suffix = rules.notice(facts)
         facts["word_limit"] = 120 - len(suffix.split())
         record.update(facts=facts, outcome=outcome)
+        step(9)
         answer = ask("report", facts)
         if answer is None:
             record["fallback"].append("report_template")
         body = answer["text"].strip() if answer else _template(facts)
         record.update(report=body + " " + suffix, template=answer is None, complete=True)
         save()
+        step(0)
         return record
 
+    step(1)
     save()
     if not record["guard"]["ok"]:
         facts.update(guard=record["guard"]["detail"], requested=record["guard"]["quantities"],
                      max_altitude_m=30, max_speed_mps=10, max_coordinate_m=200, max_waypoints=5)
         return finish("REFUSE", "goal_out_of_envelope")
+    step(2)
     command = ask("commander", dict(goal=text, zones=site["zones"], defaults=facts["defaults"]))
     if not command:
         return finish("ERROR", "commander")
@@ -124,6 +134,7 @@ def run(
         return finish("REFUSE", "commander")
     settings = {k: command[k] for k in rules.LIMITS}
     facts.update(settings)
+    step(3)
     if command["kind"] == "VISIT":
         visit = dict(settings, target=command["target"], zones=site["zones"])
         answer = ask("geofence", visit, text)
@@ -142,6 +153,7 @@ def run(
             return finish("REFUSE", "plan")
         mission = answer["inputs"]
     record["mission"] = mission
+    step(4)
     inputs = rules.preflight_input(site, mission)
     verdict = ask("preflight", inputs, "Check this route. Zone radii already include the required buffer.")
     rule = record["preflight_rule"] = preflight.evaluate(inputs)
@@ -154,6 +166,7 @@ def run(
             record["fallback"] = ["preflight_veto"]
         return finish("REFUSE", ",".join(rule["reasons"] or verdict["reasons"]))
 
+    step(5)
     contract = out / "contract.json"
     proposed = proposal(run_id, mission, environment=environment, zones=site["zones"],
                         start=site["battery_pct"], incident=incident)
@@ -172,6 +185,7 @@ def run(
                                start=admitted.data["start"], vehicle=admitted.data["simulator"]["vehicle_id"])
     save()
 
+    step(6)
     # A killed parent can leave a child writing. Give a replay its own directory.
     evidence = out / record.get("evidence_dir", "evidence")
     if not (evidence / "manifest.json").exists():
@@ -215,6 +229,7 @@ def run(
         hashes["verification.json"] = digest((out / "verification.json").read_bytes())
         record.update(flight=asdict(result), hashes=hashes)
         save()
+    step(7)
     flight = record["flight"]
     passed = flight["verdict"] == "PASS"
     facts["failed_checks"] = [c["name"] for c in flight["checks"] if not c["ok"]]
@@ -232,6 +247,7 @@ def run(
             if (reply["latency_s"] >= 180 or not stages.get("reroute", {}).get("accepted")
                     or reply["command"] != actual):
                 record["fallback"] = ["ground_RTL"]
+        step(8)
         review = ask("flight_review", tables)
         if review:
             facts["review"] = {k: review[k] for k in ("label", "time_s")}

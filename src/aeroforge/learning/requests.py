@@ -18,6 +18,7 @@ from aeroforge.domain.model import BudgetExceeded, InvalidStructuredOutput, Mode
 from aeroforge.domain.task import ALLOWED_TRANSITIONS, TaskState
 from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db import write_transaction
+from aeroforge.learning import missions
 from aeroforge.learning.progress import Progress
 from aeroforge.skills import geofence, preflight
 from aeroforge.skills.base import ask, ask_with_repair, stop_answer
@@ -34,15 +35,18 @@ def _one_line(text: str) -> str:
 
 
 def recover_interrupted(db: sqlite3.Connection) -> tuple[int, int]:
-    """Re-queue interrupted RUNNING requests once; fail them on a second interruption."""
+    """Stop interrupted missions and retry other requests at most once."""
     requeued = 0
     failed = 0
     with write_transaction(db):
         rows = db.execute(
-            f"SELECT request_id, retried FROM aero_requests WHERE status = 'RUNNING' AND {_NOT_WORKER_FLIGHT}"
+            f"SELECT request_id, retried, skill FROM aero_requests WHERE status = 'RUNNING' AND {_NOT_WORKER_FLIGHT}"
         ).fetchall()
-        for request_id, retried in rows:
-            if not retried:
+        for request_id, retried, skill in rows:
+            if skill == "mission":
+                missions.interrupt(db, request_id)
+                failed += 1
+            elif not retried:
                 db.execute(
                     """UPDATE aero_requests SET status = 'QUEUED', retried = 1, started_at = NULL
                        WHERE request_id = ? AND status = 'RUNNING'""",
@@ -156,6 +160,8 @@ def _claim_next(db: sqlite3.Connection) -> tuple[str, str, str, Row, str | None]
             f"""SELECT request_id, skill, text, input_json, flight_task_id
                 FROM aero_requests
                 WHERE status = 'QUEUED' AND {_NOT_WORKER_FLIGHT}
+                AND (skill != 'mission' OR NOT EXISTS (
+                    SELECT 1 FROM aero_requests WHERE skill='mission' AND status='RUNNING'))
                 ORDER BY created_at ASC, rowid ASC LIMIT 1"""
         ).fetchone()
         if row is None:
@@ -419,6 +425,8 @@ def _execute_active_skill(
 
 
 def _skill_title(skill: str) -> str:
+    if skill == "mission":
+        return "Chỉ huy bay"
     if skill == core_trial.SKILL:
         return "Bay thử cấu hình"
     if skill == "open":
@@ -489,7 +497,10 @@ def serve_next_request(
                 routed_skill = "open"
                 route_reason = _one_line(f"{reason} (fallback to open: skill '{chosen}' is not active)")
 
-    if effective_skill == core_trial.SKILL:
+    if effective_skill == "mission":
+        status, output, safety, summary, error = missions.fly(db, gateway, request_id, text, inputs)
+        verdict = output.get("verdict")
+    elif effective_skill == core_trial.SKILL:
         progress("flight", detail="So sánh hai chuyến bay mô phỏng")
         try:
             output = core_trial.compare(inputs)
@@ -513,6 +524,8 @@ def serve_next_request(
 
     summary = _one_line(summary)
     level: store.Level = "success" if status == "DONE" else ("error" if status == "REJECTED" else "warn")
+    if skill == "mission" and status == "REJECTED":
+        level = "info"
     with write_transaction(db):
         db.execute(
             """UPDATE aero_requests

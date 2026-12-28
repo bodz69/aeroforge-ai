@@ -2,10 +2,12 @@
 
 import json
 import os
+import secrets
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from random import Random
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -29,7 +31,7 @@ MAX_OPEN_INPUT_BYTES = 4096
 MAX_AUTO_INPUT_BYTES = 64 * 1024
 MAX_QUEUED = 5
 
-SPECIAL_SKILLS: tuple[str, ...] = ("auto", "open")
+SPECIAL_SKILLS: tuple[str, ...] = ("auto", "open", "mission")
 
 _DEFAULT_VEHICLE: dict[str, int | float] = {
     "battery_wh": 100,
@@ -171,6 +173,46 @@ _NORMALIZERS: dict[str, Normalizer] = {
 }
 
 
+INCIDENTS = ("LINK_LOSS", "BATTERY_DROP", "GPS_LOSS", "GPS_GLITCH", "NEW_ZONE")
+
+
+def _mission(inputs: Row) -> Row:
+    site = inputs.get("site", {})
+    if inputs.keys() - {"site", "practice_incident", "seed"} or not isinstance(site, dict):
+        raise ValidationError("Cần kiểm tra lại điều kiện bay.")
+    defaults: Row = dict(zones=[], battery_pct=100, wind_mps=0, gust_mps=0, sats=12)
+    if site.keys() - defaults.keys():
+        raise ValidationError("Có điều kiện bay không được hỗ trợ.")
+    values = defaults | site
+    if "gust_mps" not in site:
+        values["gust_mps"] = values["wind_mps"]
+    schema = json.loads(manifest("preflight").input_schema_path().read_bytes())["properties"]
+    try:
+        validate({k: v for k, v in values.items() if k != "zones"}, schema["conditions"])
+        validate(values["zones"], schema["zones"])
+    except InvalidStructuredOutput as exc:
+        raise ValidationError("Kiểm tra pin, gió, vệ tinh và kích thước vùng cấm.") from exc
+    if (values["zones"] is None or type(values["sats"]) is not int or values["battery_pct"] < 30
+            or values["gust_mps"] < values["wind_mps"]):
+        raise ValidationError("Pin cần ít nhất 30%, gió giật không thấp hơn gió trung bình và số vệ tinh phải nguyên.")
+    kind = inputs.get("practice_incident", "none")
+    seed = inputs.get("seed", secrets.randbits(32))
+    if isinstance(kind, dict):
+        if kind.keys() - {"kind", "seed"} or "seed" in inputs:
+            raise ValidationError("Cần kiểm tra lại tình huống.")
+        seed = kind.get("seed", seed)
+        kind = kind.get("kind")
+    if type(seed) is not int or not 0 <= seed < 2**32:
+        raise ValidationError("Số dùng để lặp lại tình huống không hợp lệ.")
+    if kind in (None, "none"):
+        return dict(site=values)
+    if kind == "surprise":
+        kind = Random(seed).choice(INCIDENTS)
+    if kind not in INCIDENTS:
+        raise ValidationError("Tình huống không được hỗ trợ.")
+    return dict(site=values, practice_incident=dict(kind=kind, seed=seed))
+
+
 def validate_request(
     control: ControlPlane, body: dict[str, object],
 ) -> tuple[str, str, Row, bool, str | None]:
@@ -178,6 +220,9 @@ def validate_request(
 
     Returns (skill, text, normalized_input, fly, linked_flight_task_id).
     """
+    if body.get("skill") == "mission" and "input" not in body:
+        body = dict(body)
+        body["input"] = {k: body.pop(k) for k in ("site", "practice_incident", "seed") if k in body}
     extra = body.keys() - {"skill", "text", "input", "fly"}
     if extra:
         raise ValidationError(f"Unexpected request fields: {', '.join(sorted(extra))}")
@@ -213,6 +258,8 @@ def validate_request(
             raise ValidationError(f"text is required for {skill}")
         limit = MAX_OPEN_INPUT_BYTES if skill == "open" else MAX_AUTO_INPUT_BYTES
         _json_byte_len(raw_input, skill, limit)
+        if skill == "mission":
+            return skill, text, _mission(raw_input), False, None
         return skill, text[:MAX_TEXT_LEN], dict(raw_input), False, None
 
     item = manifest(skill)
@@ -306,7 +353,7 @@ def enqueue_request(
     db: sqlite3.Connection, skill: str, text: str, inputs: Row, submitted_by: str,
     linked_flight: str | None = None,
 ) -> dict[str, str | None]:
-    """Queue an already validated, non-mission dashboard request."""
+    """Queue an already validated, dashboard request."""
     request_id = "r" + uuid4().hex[:11]
     created_at = _now()
     input_json = json.dumps(inputs, ensure_ascii=False, allow_nan=False)
@@ -335,19 +382,33 @@ _PUBLIC_COLUMNS = (
 )
 
 
-def _format_row(columns: list[str], values: tuple[Any, ...]) -> Row:
+def _format_row(columns: list[str], values: tuple[Any, ...], *, detail: bool = True) -> Row:
     raw = dict(zip(columns, values, strict=True))
+    inputs = json.loads(raw["input_json"])
+    include_output = detail or raw["skill"] != "mission"
+    output = json.loads(raw["output_json"]) if include_output and raw["output_json"] else None
+    if raw["skill"] == "mission":
+        inputs = {"site": inputs["site"]}
+        if output:
+            # Keep full first attempts in storage, omit private worksheets and bound public detail.
+            for step in output.get("steps", []):
+                first = step.get("first")
+                if first:
+                    first.pop("sheet", None)
+                    first.pop("analysis", None)
+                    if len(json.dumps(first)) > 8000:
+                        step["first"] = {"truncated": True}
     return {
         "request_id": raw["request_id"],
         "skill": raw["skill"],
         "text": raw["text"],
-        "input": json.loads(raw["input_json"]),
+        "input": inputs,
         "status": raw["status"],
         "created_at": raw["created_at"],
         "started_at": raw["started_at"],
         "finished_at": raw["finished_at"],
         "summary": raw["summary"],
-        "output": json.loads(raw["output_json"]) if raw["output_json"] is not None else None,
+        "output": output,
         "safety": json.loads(raw["safety_json"]) if raw["safety_json"] is not None else None,
         "flight_task_id": raw["flight_task_id"],
         "error": raw["error"],
@@ -364,7 +425,7 @@ def list_requests(db: sqlite3.Connection, *, limit: int = 20) -> list[Row]:
         (limit,),
     )
     columns = [col[0] for col in cursor.description]
-    return [_format_row(columns, row) for row in cursor.fetchall()]
+    return [_format_row(columns, row, detail=False) for row in cursor.fetchall()]
 
 
 def get_request(db: sqlite3.Connection, request_id: str) -> Row:
@@ -378,3 +439,11 @@ def get_request(db: sqlite3.Connection, request_id: str) -> Row:
         raise RequestNotFound(request_id)
     columns = [col[0] for col in cursor.description]
     return _format_row(columns, row)
+
+
+def recent_missions(db: sqlite3.Connection) -> list[Row]:
+    cursor = db.execute(
+        """SELECT request_id, text, status, summary, created_at FROM aero_requests
+           WHERE skill = 'mission' ORDER BY created_at DESC, rowid DESC LIMIT 10"""
+    )
+    return [dict(zip((c[0] for c in cursor.description), row, strict=True)) for row in cursor]

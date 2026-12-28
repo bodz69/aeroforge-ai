@@ -21,6 +21,7 @@ from aeroforge.application.aero_requests import (
     ValidationError,
     get_request,
     list_requests,
+    recent_missions,
     submit_request,
 )
 from aeroforge.application.artifacts import ArtifactService, RevisionNotFound
@@ -162,6 +163,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                             db, FileSystemCAS(config.data_dir), config.data_dir, system_probe=aero.system_probe,
                         )
                     self._json(200, dashboard)
+                    return
+                if segments == ["api", "aero", "missions"]:
+                    with closing(connect(config.database)) as db:
+                        self._json(200, {"missions": recent_missions(db)})
                     return
                 if segments == ["api", "aero", "requests"]:
                     query = parse_qs(raw_query, keep_blank_values=True, max_num_fields=32, errors="strict")
