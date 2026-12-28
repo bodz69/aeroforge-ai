@@ -23,7 +23,7 @@ def fly_step(
         return (0.0, 0.0, 0.0), []
     
     # Step 2: Get list of IDs from monitor
-    ids = monitor(g, now, position, link, pct, fix, gps)
+    ids = monitor(g, now, position, link, pct, fix, gps, velocity)
     
     # Step 3: Get single target triple from guidance
     target = guidance(g, now, position, velocity, dt)
