@@ -12,6 +12,7 @@ class Gate:
     ) -> None:
         self.flight = Flight(points, altitude)
         self.params = params
+        self.flight.accept = params.get("NAV_ACCEPT_RADIUS_M", self.flight.accept)
         self.since: dict[str, float] = {}
         self.active: set[str] = set()
         self.action: str = "NONE"
