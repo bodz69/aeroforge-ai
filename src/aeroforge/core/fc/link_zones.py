@@ -38,8 +38,8 @@ def read_zones(value: Any) -> list[tuple[float, float, float]] | None:
         if not isinstance(north_m, (int, float)) or not isinstance(east_m, (int, float)) or not isinstance(radius_m, (int, float)):
             return None
         
-        # Check values are finite
-        if not math.isfinite(north_m) or not math.isfinite(east_m) or not math.isfinite(radius_m):
+        # Check values are finite, using abs first to avoid OverflowError for very large integers
+        if any(abs(v) > 10000 or not math.isfinite(v) for v in (north_m, east_m, radius_m)):
             return None
         
         # Check radius > 0
