@@ -37,7 +37,7 @@ def spec_for(name: str) -> Row:
 
 
 def content(vehicle_id: str, overrides: Row, link_loss: bool) -> Row:
-    return dict(vehicle=vehicle_id, overrides=overrides, site=SITE, link_loss=link_loss,
+    return dict(vehicle=vehicle_id, overrides=dict(sorted(overrides.items())), site=SITE, link_loss=link_loss,
                 release_id=policy()["release_id"])
 
 

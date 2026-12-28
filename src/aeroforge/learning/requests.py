@@ -5,6 +5,7 @@ import os
 import sqlite3
 from typing import Any
 
+from aeroforge.application import core_trial
 from aeroforge.application.aero_requests import ValidationError, validate_request
 from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.model_gateway import Gateway
@@ -417,6 +418,8 @@ def _execute_active_skill(
 
 
 def _skill_title(skill: str) -> str:
+    if skill == core_trial.SKILL:
+        return "Bay thử cấu hình"
     if skill == "open":
         return "Câu hỏi mở"
     if skill == "auto":
@@ -485,7 +488,20 @@ def serve_next_request(
                 routed_skill = "open"
                 route_reason = _one_line(f"{reason} (fallback to open: skill '{chosen}' is not active)")
 
-    if effective_skill == "open":
+    if effective_skill == core_trial.SKILL:
+        progress("flight", detail="So sánh hai chuyến bay mô phỏng")
+        try:
+            output = core_trial.compare(inputs)
+        except (ArithmeticError, ValueError, RuntimeError, OSError) as exc:
+            status, output, error = "FAILED", None, type(exc).__name__
+            summary = "Không thể hoàn tất mô phỏng. Hãy kiểm tra lại cấu hình."
+            progress("flight", "error", summary)
+        else:
+            status, error = "DONE", None
+            summary = "Bay thử đạt yêu cầu" if output["passed"] else "Bay thử chưa đạt yêu cầu"
+            progress("flight", "done", summary)
+        safety = {"status": "N/A", "detail": "Chỉ mô phỏng"}
+    elif effective_skill == "open":
         status, output, safety, summary, error, verdict, suggested_skill = _run_open(
             gateway, request_id, effective_text, effective_inputs, profile, progress,
         )

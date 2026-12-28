@@ -39,6 +39,7 @@ from aeroforge.infrastructure.db.worker import SqliteWorkerQueue
 from aeroforge.ops.health import health
 
 TEXT_LIMIT = 1024 * 1024
+PARAM_LIMIT = 16 * 1024
 UI_ROOT = Path(__file__).resolve().parents[3] / "ui" / "dist"
 _MIME_TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json"}
 
@@ -146,7 +147,14 @@ class ApiHandler(BaseHTTPRequestHandler):
             if segments == ["api", "health"] and self.command in {"GET", "HEAD"}:
                 self._json(200, health(self.server.config.data_dir, database=self.server.config.database))
                 return
+            if segments == ["api", "aero", "core", "params", "check"] and self.command == "POST":
+                _, report = aero.check_settings(self._body(PARAM_LIMIT))
+                self._json(200, report)
+                return
             if segments[:2] == ["api", "aero"] and self.command == "GET":
+                if segments == ["api", "aero", "core", "params"]:
+                    self._json(200, aero.settings_catalog())
+                    return
                 config = self.server.config
                 if segments == ["api", "aero", "snapshot"]:
                     with closing(connect(config.database)) as db:
@@ -227,6 +235,8 @@ class ApiHandler(BaseHTTPRequestHandler):
         if any(not part for part in route):
             raise RequestError(404, "Not found")
         match route:
+            case ["aero", "core", "params", "sets"]:
+                return 200, {"sets": aero.saved_settings(db)}
             case ["tasks"]:
                 state = _query_value(query, "state")
                 limit = _integer(_query_value(query, "limit", "100"), "limit", 1000)
@@ -265,6 +275,9 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def _post(self, db: sqlite3.Connection, control: ControlPlane, route: list[str]) -> tuple[int, object]:
         match route:
+            case ["aero", "core", "params", ("try" | "sets") as action]:
+                actor = self.server.config.approver or "api"
+                return aero.submit_settings(db, self._body(PARAM_LIMIT), action, actor)
             case ["aero", "requests"]:
                 body = self._body()
                 actor = self.server.config.approver or "api"
@@ -292,13 +305,13 @@ class ApiHandler(BaseHTTPRequestHandler):
             case _:
                 raise RequestError(404, "Not found")
 
-    def _body(self) -> dict[str, object]:
+    def _body(self, limit: int = TEXT_LIMIT) -> dict[str, object]:
         lengths = self.headers.get_all("Content-Length", [])
         if self.headers.get("Transfer-Encoding") or len(lengths) != 1:
             raise RequestError(400, "A single Content-Length header is required")
         length = _integer(lengths[0], "Content-Length")
-        if length > TEXT_LIMIT:
-            raise RequestError(413, "Request exceeds 1048576 bytes")
+        if length > limit:
+            raise RequestError(413, f"Request exceeds {limit} bytes")
         if self.headers.get_content_type() != "application/json":
             raise RequestError(415, "Expected application/json")
         data = self.rfile.read(length)

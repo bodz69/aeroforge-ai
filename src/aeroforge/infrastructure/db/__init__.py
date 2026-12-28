@@ -8,7 +8,7 @@ from pathlib import Path
 _MIGRATIONS = (
     "001_init", "002_durable_worker", "003_artifacts", "004_knowledge", "005_slice", "006_model_traces",
     "007_tool_gateway", "008_sim_leases", "009_lessons", "010_ops", "011_learning", "012_lesson_mining",
-    "013_aero_requests", "014_open_skills",
+    "013_aero_requests", "014_open_skills", "015_core_sets",
 )
 LATEST_SCHEMA_VERSION = len(_MIGRATIONS)
 _MIGRATIONS_DIR = Path(__file__).with_name("migrations")

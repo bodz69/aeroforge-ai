@@ -1,4 +1,4 @@
-"""Public, read-only projection for the Aero dashboard."""
+"""Aero dashboard projections and simulation settings requests."""
 
 import json
 import os
@@ -17,12 +17,14 @@ from urllib.request import urlopen
 
 from collections import Counter
 
-from aeroforge.application.aero_requests import list_requests
+from aeroforge.application import core_params, core_trial
+from aeroforge.application.aero_requests import ValidationError, enqueue_request, list_requests
 from aeroforge.application.control_plane import ControlPlane, ReadableCAS
 from aeroforge.application.lessons import LessonStatus
 from aeroforge.application.skill_proposals import list_proposals
 from aeroforge.application.tasks import TaskKind, TaskNotFound, TaskService
 from aeroforge.infrastructure.db import learning as store
+from aeroforge.infrastructure.db import write_transaction
 from aeroforge.infrastructure.db.tasks import SqliteTaskRepository
 from aeroforge.learning import levels
 from aeroforge.learning.evaluation import bank_path
@@ -573,3 +575,70 @@ def snapshot(
         "last_flight": _last_flight(control),
     }
     return {key: _public(value) for key, value in result.items()}
+
+
+def settings_catalog() -> Row:
+    policy = core_trial.policy()
+    vehicles = [core_trial.spec_for(name) for name in policy["vehicles"]]
+    return dict(groups=core_params.registry(), release_id=policy["release_id"], site=core_trial.SITE,
+                vehicles=[{k: v[k] for k in ("id", "frame", "mass_kg")} for v in vehicles],
+                link_loss_s=core_trial.LINK_LOSS_S)
+
+
+def check_settings(body: Row) -> tuple[Row, Row]:
+    vehicle = body.get("vehicle", "quad_x_2kg")
+    overrides = body.get("overrides")
+    loss = body.get("link_loss", False)
+    if (body.keys() - {"vehicle", "overrides", "link_loss"} or not isinstance(vehicle, str)
+            or not isinstance(overrides, dict) or not isinstance(loss, bool)):
+        raise ValidationError("Cần chọn máy bay và gửi các thay đổi dưới dạng đối tượng.")
+    spec = core_trial.spec_for(vehicle)
+    inputs = core_trial.content(vehicle, overrides, loss)
+    return inputs, core_params.review(overrides, spec, core_trial.SITE)
+
+
+def submit_settings(db: sqlite3.Connection, body: Row, action: str, actor: str) -> tuple[int, Row]:
+    name = body.pop("name", None) if action == "sets" else None
+    inputs, report = check_settings(body)
+    if report["errors"]:
+        return 400, report
+    if action == "try":
+        return 202, enqueue_request(db, core_trial.SKILL, "Bay thử cấu hình trong mô phỏng", inputs, actor)
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 80:
+        raise ValidationError("Tên bộ cần từ 1 đến 80 ký tự.")
+    key = core_trial.fingerprint(inputs)
+    raw = json.dumps(inputs, ensure_ascii=False, allow_nan=False)
+    with write_transaction(db):
+        # Snapshot the last completed attempt. Never accept a client verdict or trial ID.
+        row = db.execute(
+            """SELECT request_id, status, finished_at, output_json FROM aero_requests
+               WHERE skill=? AND input_json=? AND status IN ('DONE', 'FAILED')
+               ORDER BY finished_at DESC, rowid DESC LIMIT 1""", (core_trial.SKILL, raw),
+        ).fetchone()
+        last = None
+        if row:
+            request_id, status, finished, result = row
+            output = json.loads(result or "{}")
+            if status == "FAILED" or output.get("digest") == key:
+                last = dict(request_id=request_id, finished_at=finished, status=status, output=output)
+        db.execute(
+            """INSERT INTO core_param_sets(name, inputs, digest, saved_by, saved_at, last_trial)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (name.strip(), raw, key, actor, datetime.now(UTC).isoformat(), json.dumps(last)),
+        )
+        return 201, saved_settings(db, limit=1)[0]
+
+
+def saved_settings(db: sqlite3.Connection, limit: int = 30) -> list[Row]:
+    items = []
+    for name, raw, key, actor, at, result in db.execute(
+        """SELECT name, inputs, digest, saved_by, saved_at, last_trial
+           FROM core_param_sets ORDER BY id DESC LIMIT ?""", (limit,),
+    ):
+        last = json.loads(result)
+        inputs = json.loads(raw)
+        tested = bool(last and last["status"] == "DONE" and last["output"].get("passed") is True
+                      and last["output"].get("digest") == key == core_trial.fingerprint(inputs))
+        items.append(dict(**inputs, name=name, digest=key, saved_by=actor, saved_at=at,
+                          last_trial=last, tested=tested))
+    return items

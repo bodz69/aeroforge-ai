@@ -251,11 +251,10 @@ def submit_request(
     """Validate, enforce queue limits, apply plan goal guard, and persist a human request."""
     skill, text, normalized, fly, linked_flight = validate_request(control, body)
     db = control.db
-    request_id = "r" + uuid4().hex[:11]
-    created_at = _now()
-    input_json = json.dumps(normalized, ensure_ascii=False, allow_nan=False)
-
     if skill == "plan":
+        request_id = "r" + uuid4().hex[:11]
+        created_at = _now()
+        input_json = json.dumps(normalized, ensure_ascii=False, allow_nan=False)
         guard = check_goal(text)
         if not guard.ok:
             summary = f"Bị từ chối an toàn: {guard.detail}"
@@ -300,6 +299,17 @@ def submit_request(
             task_id = control.enqueue_experiment(text, flight_profile, submitted_by, on_enqueue=on_enqueue)
             return {"request_id": request_id, "flight_task_id": task_id}
 
+    return enqueue_request(db, skill, text, normalized, submitted_by, linked_flight)
+
+
+def enqueue_request(
+    db: sqlite3.Connection, skill: str, text: str, inputs: Row, submitted_by: str,
+    linked_flight: str | None = None,
+) -> dict[str, str | None]:
+    """Queue an already validated, non-mission dashboard request."""
+    request_id = "r" + uuid4().hex[:11]
+    created_at = _now()
+    input_json = json.dumps(inputs, ensure_ascii=False, allow_nan=False)
     safety_json = json.dumps({"status": "N/A", "detail": "Đang chờ xử lý"}, ensure_ascii=False)
     with _transaction(db):
         if _queued_count(db) >= MAX_QUEUED:
@@ -309,7 +319,7 @@ def submit_request(
                (request_id, skill, text, input_json, fly, status, safety_json, summary,
                 flight_task_id, submitted_by, created_at)
                VALUES (?, ?, ?, ?, ?, 'QUEUED', ?, ?, ?, ?, ?)""",
-            (request_id, skill, text, input_json, int(fly), safety_json, "Đang chờ trong hàng đợi",
+            (request_id, skill, text, input_json, 0, safety_json, "Đang chờ trong hàng đợi",
              linked_flight, submitted_by, created_at),
         )
         db.execute(
