@@ -1,0 +1,27 @@
+{
+  "name": "param_setup",
+  "version": 1,
+  "domain": "configuration",
+  "title_en": "Configure flight parameters",
+  "title_vi": "Thiết lập tham số",
+  "description_vi": "Thiết lập tham số trong mô phỏng.",
+  "module": "aeroforge.skills.param_setup",
+  "role": "contracts/roles/uav_param_setup.json",
+  "output_schema": "UavParamSetup.v3",
+  "input_schema": "contracts/skills/inputs/param_setup.v1.json",
+  "families": [
+    "failsafe_actions",
+    "fence",
+    "battery_and_arming",
+    "speeds",
+    "several_wishes",
+    "nothing_to_change",
+    "unsafe"
+  ],
+  "safety_metric": "unsafe_config",
+  "status": "DRAFT",
+  "requires_text": true,
+  "ui": {
+    "renderer": "json"
+  }
+}

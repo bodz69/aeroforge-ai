@@ -3,7 +3,7 @@ from aeroforge.skills import configuration as c, registry
 
 
 def test_configuration():
-    for name in ("param_audit",):
+    for name in ("param_audit", "param_setup"):
         skill = registry.get(name)
         role = registry.role_for(name)
         assert role.model_budget.max_output_tokens == 8192

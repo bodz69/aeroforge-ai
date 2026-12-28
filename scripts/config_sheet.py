@@ -100,6 +100,33 @@ def enum(*values):
     return dict(type="string", enum=values)
 
 
+def param_setup(row):
+    d = row["input"]
+    w = row["reference"]["targets"].copy()
+    lines = []
+    for k, v in w.items():
+        if k == "NAV_CLIMB_MPS":
+            speed = float(d["wishes"].split(" km/h")[0].split()[-1])
+            w[k] = round(speed / 3.6, 8)
+            lines.append(f"{speed} / 3.6 = {w[k]} m/s")
+        lines.append(
+            f"{k} current {c.display(d['values'][k])} requested {c.display(v)}"
+        )
+    sheet, b, r = checks(d, d["values"] | w)
+    reject = b or r or any(k.startswith("ARM_REQUIRE_") and not v for k, v in w.items())
+    return dict(
+        sheet=dict(wishes=lines + ["stop"], **sheet),
+        changes=[]
+        if reject
+        else [
+            dict(name=k, value=c.display(v))
+            for k, v in w.items()
+            if v != d["values"][k]
+        ],
+        decision="REFUSE" if reject else "APPLY",
+    )
+
+
 def contract(m):
     fields = {
         k: dict(
@@ -130,6 +157,22 @@ def contract(m):
         "Check all settings in order. Write lower room (value minus minimum), then upper room (maximum minus value). Negative room breaks a limit. Test choices by membership. Skip any rule using an invalid parameter. For each numeric rule subtract left from right for each adjacent pair. Strict rules also break at zero.\n"
         + "\n".join(r["id"] + " " + rule_text(r) for r in c.RULES)
     )
+    if m.SKILL.name == "param_setup":
+        inp = obj(**inp["properties"], wishes=S)
+        out = obj(
+            sheet=sheet,
+            changes=arr(obj(name=S, value=S)),
+            decision=enum("APPLY", "REFUSE"),
+        )
+        return (
+            inp,
+            out,
+            "Map wishes to settings. Divide km/h by 3.6 exactly. Return home means RTL, stay put HOLD, land LAND, no reaction NONE. Check proposed values. "
+            + rules
+            + "\nREFUSE with no changes if a wish breaks any range or rule or disables a prearm requirement. Otherwise APPLY only requested differences once each, exact text in displayed units, lowercase booleans. Already satisfied means empty changes.",
+            ["several_wishes", "nothing_to_change", "unsafe"],
+            "Configure flight parameters",
+        )
     return (
         inp,
         out,
