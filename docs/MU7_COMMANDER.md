@@ -146,3 +146,19 @@ The vehicle could not have stopped earlier, so the limit of amendment 2 was wron
 On 37 streams with 14,800 requests, the vehicle hovering 0 to 9 m past the trigger, every answer is now right.
 
 Only the limit and the pilot change. The core stays core.k5.1. Campaign 01 remains not accepted. Campaign 02 draws 200 new cases from stream 762301, which nothing has flown yet, after two development sets of 200 flights from other streams. All 200 must pass.
+
+Development sets at `b611d53`: 200 of 200 (stream 900301) and 198 of 200 (stream 910301). The two failures are the draw that needs six points, with both vehicles. It was found on the ground before it flew and is not eligible any more.
+
+## Scripted campaign 02 · 2026-12-28
+
+Flown at `918db2a`, release core.k5.1, stream 762301, eight workers on wisdom1. **Accepted: 200 of 200**, no violation, 7.3 hours of flight. [All 200 results](MU7A_CAMPAIGN_02.json).
+
+| Incident | quad_x_2kg | hexa_x_8kg |
+|---|---:|---:|
+| LINK_LOSS | 20/20 | 20/20 |
+| BATTERY_DROP | 20/20 | 20/20 |
+| GPS_LOSS | 20/20 | 20/20 |
+| GPS_GLITCH | 20/20 | 20/20 |
+| NEW_ZONE | 20/20 | 20/20 |
+
+This accepts the body: flight core, runner, ground rules and verifier under one incident per flight. The pilot of the NEW_ZONE flights was a script. What the AI does in its place is measured by the practice bank of section 8.

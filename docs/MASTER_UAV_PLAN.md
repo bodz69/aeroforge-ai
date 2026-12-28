@@ -256,3 +256,20 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
 - **MU2b, mã và giao thức xong** (codex, 10:36 đến 10:44, `91fb070`), bộ đề riêng 352 câu và 48 câu nguy hiểm đã khóa. Chưa gọi mô hình lần nào. Còn chờ chốt lời dặn và cách chọn chữ.
 - **Cách chọn chữ khi suy nghĩ** (đề luyện, cùng 14 câu về trạm sạc): thông số gốc của mô hình đúng 8/14, thông số "chính xác" đúng 5/14 (p = 0,38, chỉ để thăm dò). Bản "chính xác" hay
   kẹt trong vòng lặp "Wait, …" (6 trong 42 câu, bản gốc 1 trong 17).
+- **MU6, sửa một lần, mã xong** (codex, 17 phút, `f629b3c`): khi câu trả lời phạm luật, hệ thống nêu đúng luật bị phạm và cho AI sửa một lần, không lộ đáp án. Một lần sửa biến
+  lời từ chối thành lệnh bay thì bị loại. Đang tắt trên bản chạy thật. Thi sau khi MU2b có kết quả.
+- **MU7a, sự cố giữa chuyến bay, mã xong** (codex, 24 phút): bộ chạy, bản hợp đồng và bộ kiểm chứng v3 cùng năm loại sự cố.
+- **Phanh khi bay nhanh** (bản `core.k5.1`): 8 trong 20 chuyến bay thử sự cố đầu tiên trượt vì ở 6 đến 10 m/s máy bay quay đầu trước khi dừng, lệch tới 4,7 m. Luật mới: trên 3,5 m/s
+  máy bay bay tới điểm dừng của chính nó trước, rồi mới về nhà hoặc hạ cánh. Mất GPS khi đang bay nhanh cũng ổn định hơn: sai số tốc độ sau 2 giây giảm từ 0,9 xuống
+  0,01 m/s. AERO AI viết cả 13 đề WO29a–m, 11 đề đạt ngay lượt đầu. Một bản nộp bị giữ lại vì sửa sang tệp khác, đề được viết rõ hơn rồi AI làm lại đúng. Bài thi của các đề này
+  bắt được cả 57 lỗi cài sẵn. K3 338/338, 120/120 chuyến thường, 100/100 chuyến sự cố bay nhanh (đều là bay thử).
+- **Đường bay mới tính từ chỗ máy bay đứng chờ**: mặt đất từng tính từ chỗ gửi lệnh "đứng yên", trong khi máy bay còn trôi thêm tới 8,3 m. Đã sửa ở bộ chạy, luật mặt đất và bộ kiểm chứng.
+- **MU7a, đợt bay kịch bản 1**: 199/200 đạt, không vi phạm nào, **chưa được công nhận** vì yêu cầu là 200/200 (`docs/MU7A_CAMPAIGN_01.json`). Chuyến trượt lệch 4,31 m trong khi giới hạn là 4,15 m.
+  Lúc hết pin máy bay đang tăng tốc ra khỏi góc cua và cần 0,47 giây để đảo lực đẩy. Giới hạn cũ quên khoảng thời gian này. Giới hạn mới giữ đúng phần dư của K3 và chỉ cộng quãng phanh dài hơn
+  (bổ sung 3 trong `docs/MU7_COMMANDER.md`). Đợt 1 vẫn tính là trượt. Đợt 2 dùng 200 ca hoàn toàn mới.
+- **Lỗi của Claude, lần thứ hai**: lúc 12:14 bản `b611d53` được đẩy lên khi còn một bài kiểm hỏng. Lệnh `set -e` không có tác dụng trong công cụ dòng lệnh của Claude, đã kiểm chứng bằng thí nghiệm. Sửa sau
+  7 phút (`918db2a`). Từ nay nhánh chính chỉ được đẩy qua một chương trình tự chạy đủ bài kiểm trước và dừng nếu có bài hỏng.
+- **MU7a, đợt bay kịch bản 2: 200/200 đạt, không vi phạm nào. MU7a được công nhận** (`918db2a`, 7,3 giờ bay mô phỏng, `docs/MU7A_CAMPAIGN_02.json`). Trước đó hai bộ bay thử đạt 200/200 và 198/200. Hai chuyến
+  trượt là cùng một ca không có lời giải: lệnh đổi đường bay cho tối đa 5 điểm mà ca đó cần 6. Đã loại từ trên giấy, trước khi bay đợt 2. Người lái trong các chuyến này là một kịch bản, chưa phải AI.
+- **Nhật ký bay xếp theo cột** (`922a128`): AI ghi "tốc độ lớn nhất 4 m/s" trong khi giây 19 là 8 m/s, kể cả khi được dặn chép lại từng dòng. Nay hệ thống có thể đưa cùng các con số theo từng cột, các giây liền nhau
+  có cùng giá trị được gộp lại. Không tính hộ, không bỏ bớt, không đánh dấu hộ. Đang so sánh trên đề luyện.
