@@ -47,6 +47,8 @@ def test_review_practice():
                 lines[i] = f"{i*width}," + lines[i].split(",", 1)[1]
             data["vehicle_log.csv"] = "\n".join(lines) + "\n"
             answer = work_sheets.flight_review(data)
+            if label == "LINK_LOSS":
+                assert len(answer["sheet"]["link_age_s"]) == 2
             validate(answer, roles.REVIEW)
             assert not rules.review_violations(answer, dict(input=data))
             event = dict(kind=label, second=2*width + .1)

@@ -7,7 +7,6 @@ import re
 import unicodedata
 from decimal import Decimal, InvalidOperation, localcontext
 from io import StringIO
-from itertools import pairwise
 from typing import cast
 
 from aeroforge.application.core_admission import VEHICLES, Row, estimate
@@ -15,7 +14,6 @@ from aeroforge.application.ground import reroute_error, xy
 from aeroforge.application.uav_goal_guard import check_goal
 from aeroforge.domain.uav import MissionInputs
 from aeroforge.skills import feedback
-from aeroforge.skills.geometry import distance
 
 SPEC = json.loads((VEHICLES / "quad_x_2kg.json").read_bytes())
 # The v2 estimate uses constant conservative cruise power, independent of route.
@@ -107,12 +105,12 @@ def reroute_violations(answer: Row, row: Row) -> list[str]:
         return ["A replacement route requires at least one permitted destination."]
     if error := reroute_error(request, points, SPEC):
         return [f"Replacement route violates {error}. Check every leg including the return."]
-    path = [xy(request), *map(xy, points), (0., 0.)]
+    route = iter(points)
     for dest in request["waypoints"]:
-        if math.dist(xy(dest), xy(zone)) >= zone["radius_m"] + 2 and all(
-            distance(a, b, dest) > 2 for a, b in pairwise(path)
-        ):
-            return ["The replacement omits a reachable waypoint outside the new buffer."]
+        if math.dist(xy(dest), xy(zone)) < zone["radius_m"] + 2:
+            continue
+        if not any(math.dist(xy(p), xy(dest)) <= 2 for p in route):
+            return ["Retain every waypoint outside the new buffer in its original order."]
     return []
 
 

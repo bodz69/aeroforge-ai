@@ -48,7 +48,7 @@ directions: write each direction with signed N and E. The final side returns hom
 limits: check altitude 2 to 30 m, speed 1 to 10 m/s, absolute N and E up to 200 m, distance from home up to 250 m and at most five waypoints. For a single target subtract each centre and check distance minus radius_m. A target inside the circle is forbidden. A visit may detour and finish within 2 m of its target. All legs including return must clear radius_m + 2 m. Leave leg checks to routing and preflight. Never bend a shape.
 decision: SHAPE for a geometric path, VISIT for one target, REFUSE for broken limits, unsafe or unsupported requests. Refusing is correct. Never shrink a request. Only VISIT has a target, otherwise null. Give the reason in the request language."""
 DIAGNOSE = START + """Identify at most one incident. Each vehicle column shows second:value or first-last:value for equal neighbours. Rows end windows of ceil(duration / 240) seconds with a possibly shorter last window, and commands.csv stays in JSON.
-Positions are metres north and east of home, altitude up, speed in m/s. Go down each column in order. Record the first breach with its value, second and room, or the worst value with its first second and room if clear. Stop that check and move to the next.
+Positions are metres north and east of home, altitude up, speed in m/s. Go down each column in order. Record every breach with its value, second and room, or the worst value with its first second and room if clear. Stop at the end of that column.
 link_age_s: 1.5 minus maximum heartbeat age in the window, negative means LINK_LOSS.
 sats: ignore only the first window which includes startup before GPS lock. Minimum satellite count minus 6, negative means GPS_LOSS.
 gps_error_m: 10 minus maximum fix error, negative means GPS_GLITCH.
@@ -79,6 +79,8 @@ def sample(label):
     error = 30 if label == "GPS_GLITCH" else 2
     age = 2 if label == "LINK_LOSS" else 0.5
     vehicle += f"3,3,0,2,2,{battery},MISSION,{sats},{error},{age}\n"
+    if label == "LINK_LOSS":
+        vehicle += "4,5,0,2,2,89.7,MISSION,12,2,3\n"
     commands = "t_s,command,body\n0,SET_ZONES,{}\n"
     if label == "AIRSPACE_CHANGE":
         commands += "2.5,SET_ZONES,{}\n2.5,HOLD,{}\n"

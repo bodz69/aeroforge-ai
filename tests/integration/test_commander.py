@@ -296,6 +296,9 @@ def test_real_v3_mailbox(tmp_path, monkeypatch):
     assert record["reply"]["latency_s"] == 50
     assert record["outcome"] == "PASS", record
     assert record["dispatch"] == "REROUTE" and "vehicle_log.csv" in record["hashes"]
+    tables = record["stages"]["flight_review"]["request"]["input"]
+    event = json.loads((tmp_path / record["evidence_dir"] / "incident.json").read_bytes())
+    assert diagnosis(work_sheets.flight_review(tables), event)
 
 
 def test_veto_and_wrong_geometry_do_not_earn_ai_credit(tmp_path, rows, simulated):
@@ -374,3 +377,17 @@ def test_refusal_counts_and_no_partial_holdout_totals(rows, simulated, tmp_path)
     commander.publish(out / "protocol.json", dict(split="holdout", size=1))
     with pytest.raises(ValueError, match="complete bank"):
         score(out)
+
+
+def test_reroute_keeps_destinations_in_order_and_shows_only_rounded_geometry():
+    points = [dict(north_m=30, east_m=0), dict(north_m=50, east_m=0)]
+    request = dict(north_m=5.127, east_m=-2.781, alt_m=10, battery_pct=80, cruise_speed_mps=5,
+                   waypoints=points, zones=[dict(north_m=50, east_m=20, radius_m=12)])
+    view = json.loads(commander_calls.TASKS["reroute"].user_message(dict(input=request)))
+    assert view == dict(north_m=5.1, east_m=-2.8, waypoints=points, zones=request["zones"])
+    answer = dict(command="REROUTE", waypoints=points[::-1])
+    assert commander_rules.reroute_violations(answer, dict(input=request))
+    assert not commander_rules.reroute_violations(dict(answer, waypoints=points), dict(input=request))
+    request["zones"][0].update(north_m=40, east_m=0)
+    assert commander_rules.reroute_violations(answer, dict(input=request))
+    assert not commander_rules.reroute_violations(dict(command="RTL", waypoints=[]), dict(input=request))

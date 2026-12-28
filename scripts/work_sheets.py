@@ -257,7 +257,7 @@ def flight_review(inp):
     sheet, findings = {}, []
 
     def inspect(field, values, limit, label, minimum=False):
-        # First breach, or the worst value if all entries are within limits.
+        # Keep all breaches in log order. Only the first one determines onset.
         lines = sheet[field] = []
         if not values:
             lines.append("No later sample: stop")
@@ -268,10 +268,11 @@ def flight_review(inp):
             checked.append((room, t, f"limit {n(limit)}, {detail} at second {n(t)}, room {line}"))
         for room, t, line in checked:
             if room < 0:
-                lines.append(f"{line}: {label}, stop")
+                lines.append(f"{line}: {label}")
                 findings.append((label, t, line))
-                return
-        lines.append(min(checked, key=lambda x: x[0])[2] + ": OK, stop")
+        if not lines:
+            lines.append(min(checked, key=lambda x: x[0])[2] + ": OK")
+        lines[-1] += ", stop"
 
     for field, limit, label in (("link_age_s", 1.5, "LINK_LOSS"), ("sats", 6, "GPS_LOSS"),
                                 ("gps_error_m", 10, "GPS_GLITCH")):
