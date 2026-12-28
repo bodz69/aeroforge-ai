@@ -8,10 +8,11 @@ def progress(
     points: list[tuple[float, float, float]],
     position: tuple[float, float, float],
     home: tuple[float, float, float],
-    landed: bool
+    landed: bool,
+    radius: float = 0.9
 ) -> tuple[str, int]:
     if mode == "MISSION":
-        new_index = advance_waypoint(points, index, position, 0.9)
+        new_index = advance_waypoint(points, index, position, radius)
     else:
         new_index = index
 
