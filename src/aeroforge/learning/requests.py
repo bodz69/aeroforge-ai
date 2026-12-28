@@ -1,6 +1,7 @@
 """Serve human dashboard requests before self-learning episodes."""
 
 import json
+import os
 import sqlite3
 from typing import Any
 
@@ -18,7 +19,7 @@ from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db import write_transaction
 from aeroforge.learning.progress import Progress
 from aeroforge.skills import geofence, preflight
-from aeroforge.skills.base import ask
+from aeroforge.skills.base import ask, ask_with_repair
 from aeroforge.skills.registry import active, default_format, get, manifest, profile_for, role_for
 from aeroforge.skills.telemetry import telemetry_csv_from_flight
 
@@ -286,11 +287,28 @@ def _run_non_plan(
             diagnose_detail = f"Kỹ năng chỉ đọc · Verifier {verdict}"
 
     task_row: Row = {"goal": text, "input": model_input}
+    enabled = skill in {s.strip() for s in os.getenv("AEROFORGE_REPAIR_SKILLS", "").split(",")}
+    if spec.violations and enabled:
+        progress.stages = stages = {**store.new_stages(repair=True), **stages}
+        stages["repair"].status = "skipped"
     try:
-        output = ask(
-            gateway, role, spec.user_message(task_row), profile, f"req:{request_id}",
-            extra_system=notes, on_stage=progress,
-        )
+        if spec.violations:
+            first, issues, final = ask_with_repair(
+                gateway, role, spec, task_row, profile, f"req:{request_id}", notes, progress, enabled=enabled,
+            )
+            used = enabled and bool(issues)
+            output = {**final, "output_first": first, "violations": issues, "repair_used": used}
+            if used and final is first:
+                progress("repair", "error", "Giữ câu trả lời đầu tiên")
+            if used and spec.violations(final, task_row):
+                detail = "Câu trả lời vẫn vi phạm quy tắc sau lần sửa"
+                progress("admission", "error", detail)
+                return "REJECTED", output, {"status": "REJECTED", "detail": detail}, detail, detail
+        else:
+            output = ask(
+                gateway, role, spec.user_message(task_row), profile, f"req:{request_id}",
+                extra_system=notes, on_stage=progress,
+            )
     except (BudgetExceeded, ModelTimeout, ProviderError, InvalidStructuredOutput) as exc:
         err = f"{type(exc).__name__}: {exc}"
         stages["admission"].status = "skipped"

@@ -184,7 +184,7 @@ def _activity(control: ControlPlane, now: datetime) -> Row:
         status = {}
     stages = {s["id"]: s for s in json.loads(status.get("stages_json", "[]"))}
     ordered = []
-    for key, stage in store.new_stages().items():
+    for key, stage in store.new_stages(repair="repair" in stages).items():
         item = asdict(stage)
         saved = stages.get(key, {})
         for field in ("status", "at", "detail", "label"):

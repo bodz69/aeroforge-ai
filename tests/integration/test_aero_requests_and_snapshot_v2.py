@@ -443,3 +443,38 @@ def test_snapshot_v2_shape_redaction_and_probe_cache(control, tmp_path, monkeypa
     now_t[0] = 111.0
     aero.system_probe()
     assert calls == 2
+
+
+@pytest.mark.parametrize(("setting", "result", "status"), [
+    (None, None, "REJECTED"), ("charge", None, "REJECTED"), ("charge, preflight", "NO_GO", "DONE"),
+    ("preflight", "GO", "REJECTED"), ("preflight", "invalid", "REJECTED"),
+    ("preflight", "contradiction", "REJECTED"),
+])
+def test_live_repair_gate_evidence_progress_and_final_admission(control, monkeypatch, setting, result, status):
+    from datetime import datetime
+
+    monkeypatch.delenv("AEROFORGE_REPAIR_SKILLS", raising=False)
+    if setting:
+        monkeypatch.setenv("AEROFORGE_REPAIR_SKILLS", setting)
+    inputs = _valid_preflight_input()
+    inputs["conditions"]["gust_mps"] = 15
+    submitted = submit_request(control, {"skill": "preflight", "input": inputs}, submitted_by="test")
+    bad = {"decision": "GO", "reasons": ["WIND_HIGH"], "est_time_s": 60, "est_energy_wh": 5, "explanation": "Wind"}
+    replies = [json.dumps(bad)]
+    if result:
+        final = {**bad, "decision": "NO_GO" if result == "contradiction" else result,
+                 "reasons": ["WIND_HIGH"] if result == "NO_GO" else []}
+        replies.append(json.dumps(final))
+    model = gateway(control, replies)
+    assert serve_next_request(control, model) == submitted["request_id"]
+    request = get_request(control.db, submitted["request_id"])
+    output = request["output"]
+    assert request["status"] == status
+    assert output["output_first"] == bad and output["violations"]
+    assert output["repair_used"] == bool(result)
+    assert output["decision"] == ("NO_GO" if result in ("NO_GO", "contradiction") else "GO")
+    assert len(model.providers["ollama"].calls) == len(replies)
+    stages = aero._activity(control, datetime.now().astimezone())["stages"]
+    assert [s["status"] for s in stages if s["id"] == "repair"] == (
+        ["error" if result == "invalid" else "done"] if result else []
+    )
