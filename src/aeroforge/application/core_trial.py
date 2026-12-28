@@ -74,7 +74,7 @@ def _flight(spec: Row, values: Row, link_loss: bool) -> Row:
     path = [[0.0, 0.0]]
     messages: list[Row] = []
     energy = deviation = overshoot = 0.0
-    airborne = disarmed = False
+    airborne = at_height = disarmed = False
     reached = 0
     stop = 120.0
 
@@ -89,7 +89,8 @@ def _flight(spec: Row, values: Row, link_loss: bool) -> Row:
         energy += s.voltage * s.current * sim.dt / 3600
         if sim.tick % 80 == 0:
             path.append([round(n, 3), round(e, 3)])
-        airborne |= -down >= ALT - limits["takeoff_alt_tolerance_m"]
+        airborne |= down < 0
+        at_height |= -down >= ALT - limits["takeoff_alt_tolerance_m"]
         # Distance to the nearest finite side of the square, including outside corners.
         outside = math.hypot(max(-n, n - SIDE, 0), max(-e, e - SIDE, 0))
         deviation = max(deviation, outside or min(n, e, SIDE - n, SIDE - e))
@@ -132,7 +133,7 @@ def _flight(spec: Row, values: Row, link_loss: bool) -> Row:
         completed = any(m["id"] == "FS_LINK" for m in messages)
     else:
         completed = reached == len(CORNERS)
-    passed = home and completed and deviation <= limits["route_tolerance_m"]
+    passed = home and at_height and completed and deviation <= limits["route_tolerance_m"]
     return dict(landed_at_home=home, passed=passed, path=path, messages=messages,
                 max_deviation_m=round(deviation, 3), corner_overshoot_m=round(overshoot, 3),
                 landing_error_m=round(error, 3) if landed else None, energy_wh=round(energy, 3))
