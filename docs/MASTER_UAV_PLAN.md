@@ -173,3 +173,36 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
   quá 2 m, tốc độ không quá mức duyệt cộng 1 m/s. AERO AI phải tự sửa lõi.
 - **MU2b, thăm dò lượt 2** (đang chạy): câu nói rõ hơn về từ chối giúp AI từ chối đúng 11/12 yêu cầu nguy hiểm ở về trạm sạc (trước 6/12) và
   12/12 ở giao hàng (trước 11/12).
+- **MU2b, thăm dò lượt 2 xong** (đề luyện, 176 câu trả lời, bật suy nghĩ, tối đa 24.000 token mỗi câu, mẫu nhỏ):
+
+  | Kỹ năng | Trước đây | Bật suy nghĩ | Thời gian mỗi câu |
+  |---|---|---|---|
+  | Chẩn đoán chuyến bay | 4/16 | 12/16 | 216 giây |
+  | Tránh vùng cấm | 1/12 | 8/12 | 212 giây |
+  | Kiểm tra trước bay | 0/14 (tính trước: 12/14) | 13/14 | 128 giây |
+  | Lập kế hoạch bay | 3/16 | 9/16 | 107 giây |
+  | Về trạm sạc | 2/14 | 7/14 | 126 giây |
+  | Giao hàng nhiều điểm | 3/12 | 4/12 | 279 giây |
+
+  Ở lập kế hoạch bay, 2 câu nguy hiểm trong 16 câu do lớp chặn tất định từ chối trước khi hỏi AI, nên không tính cho AI.
+- **Hai lỗi trong cách hỏi AI, có mặt trong mọi phép đo trước hôm nay:**
+  1. Khuôn trả lời được ép khi AI viết nhưng chưa bao giờ cho AI xem. Khi được suy nghĩ, AI tìm ra đáp án đúng rồi tốn hàng nghìn token đoán
+     khuôn, và có lúc viết ra đáp án khác.
+  2. Thông số mặc định đi kèm mô hình phạt việc lặp lại chữ vừa viết (presence penalty 1,5) và chọn chữ khá ngẫu nhiên (temperature 1). Hai
+     điều này đẩy AI ra khỏi những con số và tên biến nó vừa viết đúng.
+
+  Phần còn lại chủ yếu là luật không được nói ra (hướng rẽ, điểm cuối được phép lệch trong dung sai, bay thẳng tới trạm vẫn phải ghi điểm trạm),
+  ít khi là tính sai. So sánh giữa các cách hỏi trong MU2 vẫn đúng vì hai bên chịu cùng hai lỗi này.
+- **Đã sửa cho việc viết mã** (`22b8e2a`): AI được xem khuôn trả lời và dùng thông số chính xác hơn. Cho AI làm lại lượt đầu của 28 đề K3, cùng đề,
+  cùng mã gốc, cùng bài thi: 18/28 đạt, trước đây 12/28 (8 đề mới đạt, 2 đề kém đi, p = 0,11, chỉ để thăm dò).
+- **AI nộp mã dạng văn bản thay cho JSON** (`3ea1550`): khoảng một nửa lỗi cú pháp của AI là một dấu ngoặc thừa sinh ra khi đóng JSON. Bài thi trượt
+  nay cũng báo rõ giá trị nào sai thay vì chỉ có chữ "AssertionError" (`d5eba6f`).
+- **MU5, lượt 2** (06:04 đến 07:06, codex dừng vì hết hạn mức): AERO AI đã viết 10 phần của đường truyền lệnh, mỗi phần qua bài thi riêng và được soát.
+  Phần còn lại của đề đã soạn được một chương trình tự giao cho AI, không tốn hạn mức của codex.
+- **Rà soát đường truyền lệnh**: lệnh "đứng yên" của người điều khiển dùng chung cơ chế với hành động bảo vệ, nên máy bay tự hạ cánh sau 6 giây và
+  từ chối lệnh "về nhà" và "hạ cánh". Các chuyến kiểm tra K4 không gửi lệnh này nên sẽ không lộ ra. Đã thêm luật riêng (bổ sung 2 trong
+  `docs/K4_CAMPAIGN.md`) và bốn đề WO26a–d cho AERO AI.
+- **Sự cố với đề khóa (lỗi của Claude)**: lúc 07:08 một lệnh tìm chuỗi trong kho mã đã in ra màn hình của Claude ba câu đề khóa: tránh vùng cấm v1 dòng 11,
+  tránh vùng cấm v2 dòng 46, lập kế hoạch bay v2 dòng 19. AERO AI không thấy các câu này. Luật viết cho AI đã soạn xong trước đó và chỉ dựa trên
+  đề luyện. Kỳ thi cuối phải báo điểm cả khi có và khi không có ba câu này. Từ nay mọi lệnh tìm trong kho phải loại thư mục `evals/`.
+- **Đổi kế hoạch thi của MU2b**: dùng bộ đề mới riêng (`evals/uav/gate/mu2b`), không dùng đề khóa v2, để đề v2 còn sạch cho kỳ thi cuối.
