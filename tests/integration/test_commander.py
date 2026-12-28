@@ -257,14 +257,27 @@ def test_cli_resume_score(rows, simulated, tmp_path):
         run_bank(bank, out, gateway=fake.gateway, executor=Executor())
 
 
-def test_real_v3_mailbox(tmp_path):
+def test_real_v3_mailbox(tmp_path, monkeypatch):
+    # A sub-millisecond fake response would arrive before k5.1 could brake to its stop point.
+    clock = [0.]
+    monkeypatch.setattr(commander_calls, "monotonic", lambda: clock[0])
     points = [dict(north_m=n, east_m=e) for n, e in [(100, 0), (100, 100), (0, 100)]]
     row = dict(text="Fly a square of 100 m, north first, turn right, altitude 6 m, speed 5 m/s.",
                site=dict(zones=[], wind_mps=0, gust_mps=3, sats=12, battery_pct=100),
                environment=None, incident=dict(kind="NEW_ZONE", seed=1),
                reference=dict(kind="SHAPE", fault=None, target=None, mission=dict(
                    takeoff_alt_m=6, waypoints=points, cruise_speed_mps=5, home_tolerance_m=2)))
-    record = Fake(row).run(tmp_path, executor=CoreExecutor())
+    fake = Fake(row)
+    call = fake.call
+
+    def timed(request, *args, **kwargs):
+        if request.trace.task_id.endswith(":reroute"):
+            clock[0] += 50
+        return call(request, *args, **kwargs)
+
+    monkeypatch.setattr(fake, "call", timed)
+    record = fake.run(tmp_path, executor=CoreExecutor())
+    assert record["reply"]["latency_s"] == 50
     assert record["outcome"] == "PASS", record
     assert record["dispatch"] == "REROUTE" and "vehicle_log.csv" in record["hashes"]
 
