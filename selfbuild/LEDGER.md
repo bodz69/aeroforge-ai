@@ -274,3 +274,4 @@ Amendment 1 (external, Codex). Before the first order, replaced the unused per-a
 | 2026-12-28 | WO25b1 | 2 | FAIL | REJECT | withheld | no | E   AssertionError: assert (0.8253044106243391 < 1e-10) |
 | 2026-12-28 | WO25b1 | 3 | FAIL | REJECT | withheld | no | E   AssertionError: assert (2.0 < 1e-10) |
 | 2026-12-28 | WO25b11 | 1 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
+| 2026-12-28 | WO25b12 | 1 | PASS | APPROVE | accepted | yes | Prepared order, merged by the feeding script after its exam, Ruff and mypy. |
