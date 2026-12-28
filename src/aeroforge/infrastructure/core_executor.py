@@ -31,7 +31,7 @@ class CoreExecutor:
             "-S",
             "-P",
             "-m",
-            "aeroforge.core_runner",
+            "aeroforge.core_runner_v3" if json.loads(contract.read_bytes()).get("policy_ref", {}).get("id") == "uav.v3" else "aeroforge.core_runner",
             "run",
             "--contract",
             str(contract.resolve()),

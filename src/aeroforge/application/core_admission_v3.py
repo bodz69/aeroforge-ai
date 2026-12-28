@@ -94,3 +94,10 @@ def admit(value: object, *, run_id: str | None = None) -> Admitted:
     ):
         raise AdmissionRejected(Code.RESERVE, "Insufficient starting charge")
     return Admitted(data, base.inputs, estimate, policy["max_duration_s"])
+
+
+def runner_sha256() -> str:
+    sources = sorted((ROOT / "src/aeroforge/core_runner_v3").glob("*.py"))
+    return digest(
+        canonical_contract_json({p.name: digest(p.read_bytes()) for p in sources})
+    )

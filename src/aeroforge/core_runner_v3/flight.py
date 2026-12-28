@@ -1,0 +1,153 @@
+"""Offline MU7 loop. The v2 loop belongs to the immutable K4 release."""
+
+import math
+import time
+from collections.abc import Callable
+
+from aeroforge.application.core_admission import VEHICLES, Admitted, Row
+from aeroforge.core import vehicle
+from aeroforge.core.fc.controller import Controller
+from aeroforge.core.fc.edges import edges
+from aeroforge.core.fc.gate import Gate
+from aeroforge.core.fc.phase import phase
+from aeroforge.core.fc.pilot import fly_step
+from aeroforge.core.fc.reading import Reading
+from aeroforge.core.params import default_params
+from aeroforge.core.sim6 import Sim, Truth, Wind
+from aeroforge.core.fc.link import Link
+from aeroforge.core.fc.link_gate import Commands
+from aeroforge.core_runner.flight import Health, telemetry
+from aeroforge.core_runner_v3.incidents import Incident
+from aeroforge.core_runner_v3.recording import Recorder
+
+
+def tick(s: Truth, cmd: list[float]) -> list[float]:
+    return [
+        *s.position[:2],
+        *s.velocity[:2],
+        -s.position[2],
+        s.landed,
+        max(s.omega),
+        max(cmd),
+    ]
+
+
+def fly(
+    exp: Admitted, log: Recorder, limit: int, cancelled: Callable[[], bool]
+) -> None:
+    env = exp.data["environment"]
+    wind = Wind(
+        (env["north_mps"], env["east_mps"], 0.0),
+        env["gust_tau_s"],
+        env["gust_sigma_mps"],
+    )
+    spec = vehicle.load(VEHICLES / (exp.data["simulator"]["vehicle_id"] + ".json"))
+    sim = Sim(spec, seed=env["seed"], wind=wind, soc=exp.data["start"] / 100)
+    incident = Incident(exp.data["inputs"], exp.data["incident"], exp.data["zones"])
+    control = Controller(spec)
+    m = exp.inputs
+    alt = m.takeoff_alt_m
+    gate = Gate(
+        [(w.north_m, w.east_m, -alt) for w in m.waypoints], alt, default_params()
+    )
+    commands = Commands(gate, exp.data["inputs"])
+    link = Link(commands)
+    flight = gate.flight
+    health = Health(sim.pack.capacity, sim.truth.soc * sim.pack.capacity)
+    ready_tick = math.ceil(1 / (spec["sensors"]["gps_hz"] * sim.dt))
+
+    def send(kind: str, body: Row) -> None:
+        raw = log.frame(kind, body)
+        p = control.state.p
+        ack = link.receive(
+            raw, log.t, health.arm_inputs(link.alive(log.t)), (p[0], p[1], p[2])
+        )
+        if ack is not None:
+            log.frame("ACK", ack)
+        if kind == "COMMAND" and (not ack or ack["result"] != "accepted"):
+            raise ValueError(f"Command refused: {ack}")
+
+    deadline = time.monotonic() + exp.max_duration_s
+    log.event("run", "start")
+    log.horizontal.append(tick(sim.truth, [0.0]))
+    log.sample(telemetry(sim.truth, flight.mode, health.sats))
+    send("HEARTBEAT", {})
+    send("COMMAND", dict(command="UPLOAD_MISSION", inputs=exp.data["inputs"]))
+    send("COMMAND", dict(command="SET_ZONES", zones=exp.data["zones"]))
+    cmd = [0.0] * sim.n
+    coast = 0
+    label = None
+    for _ in range(round(limit / sim.dt)):
+        if sim.tick % 40 == 0:
+            if cancelled():
+                raise InterruptedError("Flight cancelled")
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Host deadline expired")
+        s = sim.step(cmd)
+        sim.log.clear()
+        log.t = s.t
+        log.horizontal.append(tick(s, cmd))
+        log.wh += s.voltage * s.current * sim.dt / 3600
+        fired = flight.mode in ("MISSION", "RTL") and incident.trigger(
+            s.t, s.position[:2], flight.index
+        )
+        if fired:
+            log.incident = incident.record
+        if sim.tick % 200 == 0 and incident.connected:
+            send("HEARTBEAT", {})
+        readings = [
+            incident.reading(Reading(r.t, r.kind, r.values, r.sats, r.fix))
+            for r in sim.sensors()
+        ]
+        health.update(readings, s.current * sim.dt)
+        if fired and incident.kind == "BATTERY_DROP":
+            before = health.pct
+            sim.pack.capacity *= 0.2
+            health.remaining *= 0.2
+            log.incident.update(previous_pct=before, pct=health.pct)
+        if sim.tick < ready_tick:
+            continue
+        if sim.tick == ready_tick:
+            log.sample(telemetry(s, flight.mode, health.sats))
+            send("COMMAND", dict(command="ARM"))
+            send("COMMAND", dict(command="START"))
+            if not commands.started:
+                raise ValueError("START was not applied")
+            control.state.cruise_mps = m.cruise_speed_mps
+            log.event("MODE_ARMED", "start")
+            continue
+        if coast:
+            coast -= 1
+            if coast % 20 == 0:
+                log.sample(telemetry(s, flight.mode, health.sats))
+            if coast == 0:
+                log.event("run", "end")
+                return
+            continue
+        p, v = control.state.p, control.state.v
+        target, messages = fly_step(
+            gate,
+            s.t,
+            (p[0], p[1], p[2]),
+            (v[0], v[1], v[2]),
+            sim.dt,
+            incident.connected and link.alive(s.t),
+            health.pct,
+            health.fix,
+            health.gps,
+        )
+        log.target(target, flight.index, flight.mode)
+        new = phase(flight.mode, flight.index, flight.points, flight.home)[1]
+        if fired or label != new or messages or sim.tick % 20 == 0:
+            log.sample(telemetry(s, flight.mode, health.sats))
+        for step, state in edges(label, new):
+            log.event(step, state)
+        for message in messages:
+            log.event(message, "start")
+        label = new
+        if flight.mode == "DISARMED":
+            cmd = [0.0] * sim.n
+            coast = round(0.5 / sim.dt)
+        else:
+            cmd = control.step(readings, target, sim.dt)
+    raise TimeoutError("Simulated deadline expired")
