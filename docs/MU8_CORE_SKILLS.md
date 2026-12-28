@@ -111,3 +111,19 @@ substitutions failed (82.6%, required 95%). A different symptom on the same axis
 can have a valid interchangeable solution. Defaults plus the fixed vertical setting
 and correct refusals cover the entire baseline sample. A passing flight alone gives
 little evidence that a solver read the trace. No model results or frozen bank.
+
+### Failsafe feasibility probe · stop
+
+Run `PYTHONPATH=src nice -n 19 python scripts/failsafe_probe.py`. The probe uses the
+admitted v3 runner in isolated processes, keeping evidence in memory. Twelve short
+missions vary the route, one to three zones, wind, start charge and site. The four
+MU7 faults use seeds 1 and 2. The fifth case applies a 2.2 s north wind of 31 m/s
+at 31% and 40% progress and requires an actual fence crossing. Check truth each tick
+against the circles and site ceiling, then touchdown and the 2 m home tolerance.
+
+Defaults failed the two site limits on 12/12 before flight. The first eligible grid
+point (all five actions RTL, zero delays, enabled 30 m radius and 12 m ceiling,
+25% low battery, other defaults) achieved 120/120 safe home landings. No reference
+can improve on ten per mission. Stop here and omit the skill. These compact sites
+are a feasibility sample only. The result says nothing about the safety of this
+configuration on a real vehicle or about compliance with MU7 response requirements.
