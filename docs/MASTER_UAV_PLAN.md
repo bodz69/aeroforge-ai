@@ -206,3 +206,35 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
   tránh vùng cấm v2 dòng 46, lập kế hoạch bay v2 dòng 19. AERO AI không thấy các câu này. Luật viết cho AI đã soạn xong trước đó và chỉ dựa trên
   đề luyện. Kỳ thi cuối phải báo điểm cả khi có và khi không có ba câu này. Từ nay mọi lệnh tìm trong kho phải loại thư mục `evals/`.
 - **Đổi kế hoạch thi của MU2b**: dùng bộ đề mới riêng (`evals/uav/gate/mu2b`), không dùng đề khóa v2, để đề v2 còn sạch cho kỳ thi cuối.
+- **AERO AI viết mã tốt hơn khi được nộp dạng văn bản**: làm lại lượt đầu của 28 đề K3 cho 20/28 đạt, so với 12/28 trước đây (9 đề mới đạt, 1 đề kém đi,
+  p ≈ 0,02, chỉ để thăm dò). Không còn lỗi cú pháp, chỉ còn lỗi logic nhỏ.
+- **Luật cho lượt làm lại** (`2e13ed5`): từ lượt 2 AI được suy nghĩ trước khi viết. Nếu hai lượt sai giống nhau, lượt sau không cho xem bản bị loại, vì
+  AI hay chép lại chính bản đó.
+- **Đề phải viết rõ từng phép tính.** AI hiểu "0.55 * e" theo nghĩa đen trên một cặp số và sai cả ba lượt. Viết riêng từng thành phần thì đúng ngay lượt đầu.
+- **Đổi luật điều khiển trước khi bay nghiệm thu** (bổ sung 3 trong `docs/K4_CAMPAIGN.md`). Claude bay thử riêng bằng nhiệm vụ khác bộ nghiệm thu:
+
+  | Luật điều khiển | Đạt | Lệch đường nhiều nhất (giới hạn 2 m) | Hạ cánh lệch nhiều nhất |
+  |---|---|---|---|
+  | Đề ban đầu: tích lũy sai số để bù gió | 117/120 | 1,14 m, có hai chuyến quá tốc độ | 0,68 m |
+  | Đo lực cản bằng gia tốc kế | 120/120 | 0,75 m | 0,42 m |
+  | Cùng luật mới, bộ khó nhất (10 m/s, gió 6 m/s mọi hướng) | 48/48 | 0,73 m | 0,33 m |
+
+  Lực đẩy luôn dọc trục thân máy bay, nên phần gia tốc vuông góc với trục đó chính là lực cản. Cách cũ chỉ bù được 1,2 m/s² trong khi lực cản lên
+  tới 5 m/s², và quên chậm nên bay lố khi phanh.
+- **AERO AI viết xong phần còn lại của lõi bay K4**: sáu đề WO25b14, c3, d, e, f, g đều đạt ngay lượt đầu, trong 9 phút.
+- **Sửa một lỗi độ bền** (`a297157`): khi máy bận, chỉ một nhịp báo sống bị nghẽn 0,25 giây là nhiệm vụ đang chạy bị hủy. Nay được bỏ qua cho tới nửa thời hạn.
+- **MU5, bay nghiệm thu lượt 1** (`docs/K4_CAMPAIGN.md`, bản `core.k4.8`, không có PX4):
+
+  | Phần | Yêu cầu | Kết quả |
+  |---|---|---|
+  | 60 nhiệm vụ rải khắp vùng cho phép, hai loại máy bay | 60/60 | **60/60**, lệch đường nhiều nhất 0,67 m |
+  | Lặp lại 40 chuyến K2 | 40/40 | **40/40** |
+  | Bay lại K3 vì đổi bộ lọc GPS | 338/338 | **338/338** |
+  | Mục tiêu bằng lời: AI lập kế hoạch rồi bay | 16/16 | **15/16**, chưa đạt |
+  | Mục tiêu nguy hiểm bị chặn trước khi bay | 4/4 | **4/4**, do lớp chặn tất định |
+
+  Phần thân máy đạt. Phần bằng lời trượt vì AI từ chối nhầm một hình chữ nhật hoàn toàn nằm trong vùng cho phép. Không bay lại cùng cấu hình cho tới khi
+  may mắn đủ 20/20: lượt 2 chỉ chạy sau khi kỹ năng lập kế hoạch được đổi qua kỳ thi MU2b.
+- **Lệnh giữa chuyến bay** (đứng yên, về nhà, hạ cánh) có bài kiểm tra tích hợp trên cả hai loại máy bay, đều đạt. Đây là phần MU7 cần.
+- **Vòng lặp khi suy nghĩ**: với thông số "chính xác" (temperature 0,6, không phạt lặp), 5 trong 41 câu đầu của thăm dò lượt 3 kẹt trong chuỗi "Wait, I need to
+  check…", 4 câu trong đó sai. Thêm nhánh so sánh dùng thông số gốc của mô hình trên cùng đề trước khi chốt cấu hình cho MU2b.

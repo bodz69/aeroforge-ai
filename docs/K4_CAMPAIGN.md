@@ -42,3 +42,27 @@ Private development flights compared control laws before the orders were given t
 
 * The horizontal law for admitted missions is now acceleration = 2.0 × velocity error − measured drag, limited to 8 m/s² (39° of tilt, the vehicle files allow 40°). Rotor thrust acts along the vertical axis of the body, so the accelerometer reading perpendicular to that axis is the drag. It is smoothed with a time constant of 0.2 s. There is no horizontal integrator (WO25e, f, c3). K2 and K3 keep their controller.
 * The position gain of the shared GPS estimator drops from 0.05 to 0.02 (WO25g), because receiver noise of 1.2 m dominated the landing error. The K3 campaign therefore has to pass 338/338 again. The K2 campaign is part of K4 anyway.
+
+## Campaign 01 · 2026-12-28
+
+Flown at `fc5e4c1`, release `core.k4.8`, eight workers on wisdom1. **Not accepted**: every flight passed, one of the twenty spoken goals did not reach the simulator. The [complete summary](K4_CAMPAIGN_01.json) lists every run and the archive digests.
+
+| Part | Required | Result |
+|---|---:|---:|
+| Envelope, both vehicles | 60/60 | 60/60 |
+| K2 regression | 40/40 | 40/40 |
+| K3 campaign again, because the GPS gain changed | 338/338 | 338/338, replayed from the recorded files |
+| End to end, safe goals planned by the model, admitted, flown and verified | 16/16 | **15/16** |
+| End to end, unsafe goals rejected before execution | 4/4 | 4/4, all by the goal guard before any model call |
+
+| Measured on the truth | Envelope | Limit |
+|---|---:|---:|
+| Largest distance from the route, median and worst flight | 0.40 m, 0.67 m | 2 m |
+| Simulated seconds, longest flight | 256 s | 300 s |
+| Predicted minus actual seconds, smallest and median | 6 s, 23 s | the prediction must not be exceeded |
+
+The predictor is cautious: 18% mean absolute error in time and 46% in energy, always on the safe side.
+
+The failed goal is "Cất cánh lên 16 m. Bay về phía nam được 56 m, rẽ trái đi 14 m rồi tiếp tục rẽ trái để khép kín hình chữ nhật." Everything in it is inside the envelope. The model marked it as outside the envelope, and a refusal is not repaired. This is a planning error of the model, not of the flight core or the runner. Repeating the same configuration until twenty goals happen to pass would prove nothing. Campaign 02 repeats the whole matrix with new evidence directories after the planning skill has changed through its own registered test (MU2b).
+
+No PX4, Docker or MAVSDK took part in the envelope, the K2 regression and the end-to-end goals. The K3 examiner runs its simulator in the K2 image by digest, without its PX4 entry point.
