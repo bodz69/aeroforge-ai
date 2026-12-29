@@ -158,17 +158,23 @@ def review_input(vehicle: str, commands: str) -> Row:
                 writer.writerow([v if i == 6 else number(v) for i, v in enumerate(row)])
         return stream.getvalue()
 
-    return {"vehicle_log.csv": compact(vehicle, False), "commands.csv": compact(commands, True)}
+    table = compact(vehicle, False)
+    return {"windows": review_windows(table), "vehicle_log.csv": table, "commands.csv": compact(commands, True)}
+
+
+def review_windows(vehicle: str) -> str:
+    """Name the ten-second windows of a log. A final fractional sample belongs to the last one."""
+    times = [float(q["t_s"]) for q in csv.DictReader(StringIO(vehicle))]
+    end = int(times[-2] if len(times) > 1 and not times[-1].is_integer() else times[-1])
+    return ", ".join(f"{a}-{min(a + 9, end)}" for a in range(1, max(end, 1) + 1, 10))
 
 
 def review_violations(answer: Row, row: Row) -> list[str]:
     tables = row["input"]
-    times = [float(q["t_s"]) for q in csv.DictReader(StringIO(tables["vehicle_log.csv"]))]
-    end = times[-1]
+    end = float(tables["vehicle_log.csv"].splitlines()[-1].split(",")[0])
     issues = []
     # Check coverage only. Neither measurements nor diagnoses are filled in for the model.
-    last = times[-2] if len(times) > 1 and not end.is_integer() else end
-    windows = max(1, math.ceil(last / 10))
+    windows = len(tables["windows"].split(", "))
     commands = sum(1 for _ in csv.DictReader(StringIO(tables["commands.csv"])))
     for field in ("link_age_s", "sats", "gps_error_m", "battery_pct", "commands"):
         expected = commands if field == "commands" else windows

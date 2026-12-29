@@ -74,7 +74,7 @@ class Fake:
             assert request.seed == profile.sampling["seed"]
         if name == "flight_review":
             assert request.response_schema == "UavFlightReview.v2"
-            assert set(data["input"]) == {"commands.csv"}
+            assert set(data["input"]) == {"commands.csv", "windows"}
             assert "vehicle_log," in user and "\nnorth_m: " in user and "\neast_m: " in user
             assert request.budget.max_output_tokens == 8192
             assert "FS_" not in str(data) and "ACTION_" not in str(data)
@@ -546,6 +546,7 @@ def test_resume_independent_preflight_and_reject_changed_protocol(pilot, simulat
 
 def test_v2_review_repairs_short_sheet_without_revealing_diagnosis(pilot):
     tables = roles.sample("NOMINAL")
+    tables["windows"] = commander_rules.review_windows(tables["vehicle_log.csv"])
     sheet = work_sheets.flight_review(tables)["sheet"]
     bad = dict(sheet=dict(sheet, gps_error_m=sheet["gps_error_m"][:1], commands=["0 SET_ZONES BROKEN"]),
                label="AIRSPACE_CHANGE", evidence="old diagnosis")
@@ -553,7 +554,7 @@ def test_v2_review_repairs_short_sheet_without_revealing_diagnosis(pilot):
     stages = {}
     answer = commander_calls.ask_stage(fake.gateway, stages, lambda: None, "review", "flight_review", tables)
     (_, first), (_, repair) = fake.requests
-    assert first.response_schema == "UavFlightReview.v2" and "40.1" in first.messages[1]["content"]
+    assert first.response_schema == "UavFlightReview.v2" and "104.1" in first.messages[1]["content"]
     assert repair.messages[:-1] == first.messages
     facts = repair.messages[-1]["content"]
     assert "gps_error_m line count is 1" in facts and "commands line count is 1" in facts

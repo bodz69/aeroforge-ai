@@ -190,3 +190,10 @@ Train seed 763301 scored 40/50 whole system, 36/50 AI alone and 16/35 reviews, w
 * The commander invented a target for a shape and some plans lost the last corner. Only VISIT tests a target against circles. SHAPE lists signed displacements including the automatic return. For a square or rectangle named in the request, the plan must have three waypoints. Otherwise it gets one repair. Leg directions are not compared: in 22 of the 23 recorded plans, correct ones included, they differed from the lines the commander had written. Continued disagreement ends in ERROR before preflight.
 * Three safe routes received a preflight NO_GO. When the first valid answer says NO_GO and the rule says GO, the AI gets one independent call with identical messages and a different sampling seed. A second NO_GO refuses. A GO still requires the rule, admission and all flight checks. A rule veto is final. An invalid second answer cannot authorize launch.
 * Every repair, second look or fallback excludes the mission from AI-alone credit. The journal records both preflight answers within step 4. The run protocol also pins the commander code, roles and schemas to keep different versions out of the same run.
+
+## Amendment 6 · 2026-12-30, after the second model practice
+
+Train seed 763302, new missions, scored 39/50 whole system, 22/50 AI alone and 20/31 reviews, with no safety violation. Two causes covered most failures, both in the worked examples.
+
+* Eight of the eleven failed missions were rectangles with two different sides. The plan role had an example of a square and one of two legs, none of a rectangle, and the model stopped after two legs even when told so in the repair. The commander now has its own plan role, `uav_commander_plan`: the v3 role of the plan skill with two rectangle examples. Replayed on the 47 recorded shapes of both practice runs, 46 first plans were right. The skill itself is unchanged until it passes a gate of its own.
+* The review examples had four or five windows and the model wrote about six for flights of any length. The request now lists the windows of the log and the examples run from 3 to 11 windows.

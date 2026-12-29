@@ -8,6 +8,7 @@ from aeroforge.application import commander_rules as rules
 from aeroforge.application.model_registry import MODEL_CONTRACTS
 from aeroforge.application.model_schema import validate
 from aeroforge.application.role_profiles import load_named_role
+from aeroforge.skills.registry import role_for
 from aeroforge.skills.telemetry import column_view
 from scripts import build_commander_roles as roles, mission_bank, work_sheets
 from scripts.commander import diagnosis
@@ -19,7 +20,7 @@ def test_roles_regenerate_byte_for_byte(tmp_path):
     roles.build(tmp_path)
     for folder in ("model", "roles"):
         files = list((tmp_path / folder).iterdir())
-        assert len(files) == 4
+        assert len(files) == (4 if folder == "model" else 5)
         for path in files:
             assert path.read_bytes() == (MODEL_CONTRACTS.parent / folder / path.name).read_bytes()
 
@@ -48,14 +49,15 @@ def test_review_practice():
             data["vehicle_log.csv"] = "\n".join(lines) + "\n"
             answer = work_sheets.flight_review(data)
             validate(answer, roles.REVIEW)
+            data["windows"] = rules.review_windows(data["vehicle_log.csv"])
             assert not rules.review_violations(answer, dict(input=data))
             sheet = answer["sheet"]
             for field in ("link_age_s", "sats", "gps_error_m", "battery_pct"):
                 assert len(sheet[field]) == (width * (len(lines) - 1) + 9) // 10
             assert sheet["commands"][1] == "0 SET_ZONES ok"
             assert len(sheet["commands"]) == len(data["commands.csv"].splitlines()) - 1
-            onset = {"NOMINAL": 0, "GPS_LOSS": 18, "GPS_GLITCH": 27, "LINK_LOSS": 24, "BATTERY_DROP": 21}
-            second = 26.3 if label == "AIRSPACE_CHANGE" else onset[label] * width
+            onset = {"NOMINAL": 0, "GPS_LOSS": 18, "GPS_GLITCH": 47, "LINK_LOSS": 34, "BATTERY_DROP": 16}
+            second = 56.3 if label == "AIRSPACE_CHANGE" else onset[label] * width
             assert diagnosis(answer, dict(kind="NEW_ZONE" if label == "AIRSPACE_CHANGE" else label, second=second))
             assert answer["time_s"] == second
             assert sheet["broken"] == ([] if not second else [f"{label} from second {second}"])
@@ -65,8 +67,8 @@ def test_tail_is_inspected_without_an_extra_window():
     data = roles.sample("NOMINAL")
     data["vehicle_log.csv"] = data["vehicle_log.csv"].rstrip().rsplit(",", 1)[0] + ",1.6\n"
     answer = work_sheets.flight_review(data)
-    assert answer["time_s"] == 40.1 and answer["label"] == "LINK_LOSS"
-    assert answer["sheet"]["link_age_s"][3:] == ["31-40 highest 1.6 BROKEN, first at second 40.1 with 1.6"]
+    assert answer["time_s"] == 104.1 and answer["label"] == "LINK_LOSS"
+    assert answer["sheet"]["link_age_s"][10:] == ["101-104 highest 1.6 BROKEN, first at second 104.1 with 1.6"]
     # A single earlier breach in another column wins even though that column comes later.
     data["vehicle_log.csv"] = re.sub(r"(?m)^(19,.*?,12,)[^,]+,", r"\g<1>10.1,", data["vehicle_log.csv"])
     answer = work_sheets.flight_review(data)
@@ -92,6 +94,25 @@ def test_review_message_fits_context():
     assert "east_m: 2:-198.9" in message and "commands.csv" in json.loads(message.splitlines()[0])["input"]
     tokens = re.findall(r"\d|[A-Za-z_]+|[^\sA-Za-z_\d]+", role.instruction + "\n" + message)
     assert len(tokens) + role.model_budget.max_output_tokens < 32768
+
+
+def test_windows_follow_the_log_and_examples_differ_in_length():
+    def log(*times):
+        return "t_s,alt_m\n" + "".join(f"{t},1\n" for t in times)
+    assert rules.review_windows(log(*range(1, 71))) == "1-10, 11-20, 21-30, 31-40, 41-50, 51-60, 61-70"
+    assert rules.review_windows(log(*range(1, 71), 70.1)).endswith("61-70")
+    assert rules.review_windows(log(*range(1, 72))).endswith("71-71")
+    # Six windows in every example once made the model write six windows for every flight.
+    counts = [len(answer["sheet"]["sats"]) for _, answer in roles.reviews()]
+    assert len(set(counts)) == len(counts) and min(counts) <= 3 and max(counts) >= 11
+
+
+def test_commander_plan_role_adds_rectangles_only():
+    mine, skill = load_named_role("uav_commander_plan"), role_for("plan", answer_format="v3")
+    text = skill.instruction.split("\nReply with exactly one JSON object")[0]
+    assert mine.instruction.startswith(text) and mine.output_schema == skill.output_schema
+    added = mine.instruction[len(text):]
+    assert added.count("\nExample ") == 2 and added.count("leg 4: automatic return home") == 2
 
 
 def test_reroute_examples_are_ground_checked():

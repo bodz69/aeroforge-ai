@@ -123,6 +123,8 @@ class _Journal:
 
 
 def _role(name: str) -> tuple[str, RoleProfile]:
+    if name == "plan":
+        return PRECISE, load_named_role("uav_commander_plan")
     if name in V4_SKILLS or name in ("plan", "geofence", "preflight"):
         fmt = default_format(name)
         return profile_for(fmt, "coder_primary", name), role_for(name, answer_format=fmt)
