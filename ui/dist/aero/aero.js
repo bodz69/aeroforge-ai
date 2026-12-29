@@ -5,7 +5,7 @@
   const POLL_MS = 3000;
   const TOKEN_KEY = "aero_api_token";
   const MAX_TEXT_LEN = 1000;
-  const ROUTES = ["tong-quan", "linh-vuc", "giao-nhiem-vu", "ky-nang", "cau-hinh", "master", "nghien-cuu"];
+  const ROUTES = ["tong-quan", "chi-huy-bay", "linh-vuc", "giao-nhiem-vu", "ky-nang", "cau-hinh", "master", "nghien-cuu"];
   const isMock = new URLSearchParams(window.location.search).get("mock") === "1";
   const SNAPSHOT_URL = isMock ? "mock/snapshot.json" : "/api/aero/snapshot";
   const SKILLS_URL = isMock ? "mock/skills.json" : "/api/aero/skills";
@@ -345,6 +345,7 @@
     if (!name) return "—";
     if (name === "auto") return "Tự chọn (AI định tuyến)";
     if (name === "open") return "Câu hỏi mở";
+    if (name === "mission") return "Chỉ huy bay";
     if (name === "core_trial") return "Bay thử cấu hình";
     const fromCat = findSkillMeta(name);
     if (fromCat?.title_vi) return fromCat.title_vi;
@@ -410,7 +411,7 @@
 
   function syncTokenInputs(val, sourceId) {
     writeToken(val);
-    for (const id of ["api-token", "proposal-api-token", "cfg-token"]) {
+    for (const id of ["api-token", "proposal-api-token", "cfg-token", "mb-token"]) {
       if (id === sourceId) continue;
       const el = $(id);
       if (el && el.value !== val) el.value = val;
@@ -607,6 +608,7 @@
 
   function parseRouteFromHash() {
     const raw = (window.location.hash || "").replace(/^#/, "").trim().toLowerCase();
+    if (/^chi-huy-bay\/r[a-f0-9]{11}$/.test(raw)) return "chi-huy-bay";
     return ROUTES.includes(raw) ? raw : "tong-quan";
   }
 
@@ -627,6 +629,9 @@
     if (nav.scrollWidth > nav.clientWidth) {
       $(`tab-${target}`)?.scrollIntoView({ block: "nearest", inline: "center" });
     }
+    if (target === "chi-huy-bay") {
+      window.openMission({ $, h, svgEl, isMock, buildWaypointSvg, renderAltChart, pipeNode, fmtFullTs });
+    } else window.closeMission?.();
     if (target === "master") loadMaster();
     if (target === "cau-hinh") window.openCoreSettings({ $, h, svgEl, isMock });
     if (target === "giao-nhiem-vu") {
@@ -720,14 +725,18 @@
           ? (st?.detail || "Chờ xử lý")
           : (st?.detail || "Hoàn tất");
 
-      return h("div", { className: `pipe-node pipe-${cls}` }, [
-        h("div", { className: "pipe-circle mono", "aria-hidden": "true" }, iconText),
-        h("div", { className: "pipe-body" }, [
-          h("div", { className: "pipe-label" }, labelKids),
-          h("div", { className: "pipe-detail" }, detailText)
-        ])
-      ]);
+      return pipeNode(cls, iconText, labelKids, detailText);
     }));
+  }
+
+  function pipeNode(cls, iconText, labelKids, detailText) {
+    return h("div", { className: `pipe-node pipe-${cls}` }, [
+      h("div", { className: "pipe-circle mono", "aria-hidden": "true" }, iconText),
+      h("div", { className: "pipe-body" }, [
+        h("div", { className: "pipe-label" }, labelKids),
+        h("div", { className: "pipe-detail" }, detailText)
+      ])
+    ]);
   }
 
   /* ---------- 3. LAST FLIGHT (MAP, ALTITUDE, CHECKS) ---------- */
@@ -856,11 +865,11 @@
     replaceContent(host, svg);
   }
 
-  function appendCompassAndScale(svg, W, H, padR, padB, scale, step) {
+  function appendCompassAndScale(svg, W, H, padR, padB, scale, step, north = "N") {
     svg.appendChild(svgEl("g", { transform: `translate(${W - 44} 28)` }, [
       svgEl("circle", { cx: "0", cy: "0", r: "14", fill: "rgba(6,13,27,0.84)", stroke: "rgba(56,189,248,0.32)", "stroke-width": "1" }),
       svgEl("polygon", { points: "0,-9 3.5,-1 0,-3 -3.5,-1", fill: "#38bdf8" }),
-      svgEl("text", { x: "0", y: "8", "text-anchor": "middle", fill: "#94a3b8", "font-size": "8.5", "font-weight": "700", className: "mono" }, "N")
+      svgEl("text", { x: "0", y: "8", "text-anchor": "middle", fill: "#94a3b8", "font-size": "8.5", "font-weight": "700", className: "mono" }, north)
     ]));
 
     let barM = step;
@@ -877,8 +886,8 @@
     ]));
   }
 
-  function renderAltChart(host, flight) {
-    const metaEl = $("flight-alt-meta");
+  function renderAltChart(host, flight, overlay) {
+    const metaEl = overlay ? null : $("flight-alt-meta");
     const pts = Array.isArray(flight?.track) ? flight.track.filter((p) => p && isNum(p.t) && isNum(p.rel_alt)) : [];
     if (pts.length < 2) {
       if (metaEl) metaEl.textContent = "—";
@@ -894,7 +903,7 @@
       metaEl.textContent = [takeoff != null ? `Mục tiêu ${takeoff} m` : null, `Đỉnh ${maxAlt.toFixed(1)} m`, `${Math.round(tMax - tMin)} s`].filter(Boolean).join(" · ");
     }
 
-    const W = 440, H = 220, padL = 38, padR = 16, padT = 18, padB = 26;
+    const W = 440, H = overlay ? 170 : 220, padL = 38, padR = overlay ? 36 : 16, padT = 18, padB = 26;
     const toX = (t) => padL + ((t - tMin) / (tMax - tMin)) * (W - padL - padR);
     const toY = (a) => padT + (H - padT - padB) - (Math.max(0, a) / yMax) * (H - padT - padB);
 
@@ -924,6 +933,7 @@
     [tMin, (tMin + tMax) / 2, tMax].forEach((t, i) => {
       svg.appendChild(svgEl("text", { x: toX(t).toFixed(1), y: H - 7, "text-anchor": i === 0 ? "start" : i === 2 ? "end" : "middle", fill: "#64748b", "font-size": "9.5", className: "mono" }, `${Math.round(t)}s`));
     });
+    overlay?.({ svg, toX, top: padT, bottom: H - padB, right: W - padR });
     replaceContent(host, svg);
   }
 
@@ -963,7 +973,8 @@
       if (n - r < minN) minN = n - r;
       if (n + r > maxN) maxN = n + r;
     };
-    grow(0, 0, 2);
+    grow(0, 0, opts.extent || 2);
+    for (const p of opts.track || []) grow(p.north, p.east);
     if (target) grow(target.north_m, target.east_m, 3);
     for (const p of waypoints) grow(p.north_m, p.east_m, 2);
     for (const z of zones) grow(z.north_m, z.east_m, z.radius_m + 3);
@@ -998,7 +1009,7 @@
       const rSafePx = Math.max(3, (z.radius_m + 2) * scale);
       svg.appendChild(svgEl("circle", { cx, cy, r: rSafePx.toFixed(1), fill: "none", stroke: "rgba(251,191,36,0.45)", "stroke-width": "1.1", "stroke-dasharray": "4 3" }));
       svg.appendChild(svgEl("circle", { cx, cy, r: rPx.toFixed(1), fill: "rgba(239,68,68,0.22)", stroke: "#f87171", "stroke-width": "1.6" }));
-      svg.appendChild(svgEl("text", { x: cx, y: (Number(cy) + 3.5).toFixed(1), "text-anchor": "middle", fill: "#fecaca", "font-size": "9.5", "font-weight": "700", className: "mono" }, `Z${idx + 1} (${z.radius_m}m)`));
+      svg.appendChild(svgEl("text", { x: cx, y: (Number(cy) + 3.5).toFixed(1), "text-anchor": "middle", fill: "#fecaca", "font-size": "9.5", "font-weight": "700", className: "mono" }, opts.overlay ? String(idx + 1) : `Z${idx + 1} (${z.radius_m}m)`));
     });
 
     if (target && !waypoints.length) {
@@ -1016,7 +1027,7 @@
       waypoints.forEach((p, idx) => {
         const cx = toX(p.east_m).toFixed(1), cy = toY(p.north_m).toFixed(1);
         svg.appendChild(svgEl("circle", { cx, cy, r: "5.5", fill: "#071429", stroke: "#38bdf8", "stroke-width": "1.8" }));
-        svg.appendChild(svgEl("text", { x: (Number(cx) + 8).toFixed(1), y: (Number(cy) - 5).toFixed(1), fill: "#bae6fd", "font-size": "9.5", "font-weight": "700", className: "mono" }, `W${idx + 1}`));
+        svg.appendChild(svgEl("text", { x: (Number(cx) + 8).toFixed(1), y: (Number(cy) - 5).toFixed(1), fill: "#bae6fd", "font-size": "9.5", "font-weight": "700", className: "mono" }, opts.overlay ? String(idx + 1) : `W${idx + 1}`));
       });
     }
 
@@ -1028,8 +1039,9 @@
 
     const hx = toX(0).toFixed(1), hy = toY(0).toFixed(1);
     svg.appendChild(svgEl("circle", { cx: hx, cy: hy, r: "7.5", fill: "#061124", stroke: "#f8fafc", "stroke-width": "1.8" }));
-    svg.appendChild(svgEl("text", { x: hx, y: (Number(hy) + 3.2).toFixed(1), "text-anchor": "middle", fill: "#f8fafc", "font-size": "9", "font-weight": "700", className: "mono" }, "H"));
-    appendCompassAndScale(svg, W, H, padR, padB, scale, step);
+    svg.appendChild(svgEl("text", { x: hx, y: (Number(hy) + 3.2).toFixed(1), "text-anchor": "middle", fill: "#f8fafc", "font-size": "9", "font-weight": "700", className: "mono" }, opts.overlay ? "⌂" : "H"));
+    appendCompassAndScale(svg, W, H, padR, padB, scale, step, opts.overlay ? "B" : "N");
+    opts.overlay?.({ svg, toX, toY, scale });
     return svg;
   }
 
@@ -3048,6 +3060,11 @@
     state.fp.open_drawer_req = null;
     const list = getMergedRequests();
     const req = list.find((r) => r.request_id === reqId);
+    if (req?.skill === "mission") {
+      closeRequestDrawer();
+      window.location.hash = "#chi-huy-bay/" + reqId;
+      return;
+    }
     if ($("request-drawer-backdrop")) $("request-drawer-backdrop").classList.remove("is-hidden");
     if ($("request-drawer")) $("request-drawer").classList.remove("is-hidden");
     renderRequestsList();
@@ -3446,7 +3463,7 @@
     });
 
     const savedTok = readToken();
-    for (const id of ["api-token", "proposal-api-token", "cfg-token"]) {
+    for (const id of ["api-token", "proposal-api-token", "cfg-token", "mb-token"]) {
       const el = $(id);
       if (el) {
         el.value = savedTok;

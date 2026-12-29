@@ -922,16 +922,16 @@ body {
 
 /* The other panels use a fixed dark palette. Keep these overrides local to Master and vehicle settings. */
 @media (prefers-color-scheme: light) {
-  body:has(:is(#view-master, #view-cau-hinh):not(.is-hidden)) {
+  body:has(:is(#view-master, #view-cau-hinh, #view-chi-huy-bay):not(.is-hidden)) {
     --bg-base: #f3f7fb; --bg-elevated: #fff; --bg-inset: #eff5fa;
     --border: #d6e2ec; --border-strong: #9fc9da;
     --text-primary: #122a40; --text-secondary: #43596d; --text-muted: #52677a;
     --cyan: #006c9b; --teal: #008276; --amber-soft: #904900; --green-soft: #116537; --red-soft: #ae2733;
   }
-  body:has(:is(#view-master, #view-cau-hinh):not(.is-hidden)) :is(.glass-bar, .card, .app-footer) {
+  body:has(:is(#view-master, #view-cau-hinh, #view-chi-huy-bay):not(.is-hidden)) :is(.glass-bar, .card, .app-footer) {
     background: var(--bg-elevated); box-shadow: 0 3px 12px rgba(19, 62, 91, 0.06);
   }
-  body:has(:is(#view-master, #view-cau-hinh):not(.is-hidden)) :is(.brand-title, .nav-tab.is-active, .safety-pill, .mode-pill, .chip-cyan) {
+  body:has(:is(#view-master, #view-cau-hinh, #view-chi-huy-bay):not(.is-hidden)) :is(.brand-title, .nav-tab.is-active, .safety-pill, .mode-pill, .chip-cyan) {
     color: var(--cyan);
   }
 }

@@ -8,6 +8,8 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="aero.css">
   <link rel="stylesheet" href="core-settings.css">
+  <link rel="stylesheet" href="mission.css">
+  <script src="mission.js" defer></script>
   <script src="core-settings.js" defer></script>
   <script src="aero.js" defer></script>
 </head>
@@ -72,6 +74,9 @@
       <a href="#tong-quan" id="tab-tong-quan" class="nav-tab is-active" data-route="tong-quan" role="tab" aria-selected="true" aria-controls="view-tong-quan">
         <span>Tổng quan</span>
       </a>
+      <a href="#chi-huy-bay" id="tab-chi-huy-bay" class="nav-tab" data-route="chi-huy-bay" role="tab" aria-selected="false" aria-controls="view-chi-huy-bay">
+        <span>Chỉ huy bay</span>
+      </a>
       <a href="#linh-vuc" id="tab-linh-vuc" class="nav-tab" data-route="linh-vuc" role="tab" aria-selected="false" aria-controls="view-linh-vuc">
         <span>Lĩnh vực</span>
         <span id="nav-domain-badge" class="nav-badge nav-badge-muted mono">5</span>
@@ -94,6 +99,68 @@
         <span>Nghiên cứu</span>
       </a>
     </nav>
+
+    <div id="view-chi-huy-bay" class="tab-panel is-hidden" role="tabpanel" aria-labelledby="tab-chi-huy-bay">
+      <form id="mb-form" class="card">
+        <div class="card-head">
+          <h2 class="card-title"><label for="mb-text">Bạn muốn bay thế nào?</label></h2>
+          <span class="chip chip-cyan">Chỉ mô phỏng</span>
+        </div>
+        <textarea id="mb-text" rows="3" maxlength="1000" required placeholder="Bay ra 60 m phía bắc, tránh vùng cấm rồi quay về."></textarea>
+        <div id="mb-examples" aria-label="Chọn câu mẫu"></div>
+        <div class="card-head">
+          <h3 class="card-title">Vùng cấm bay <span id="mb-count" class="muted-text"></span></h3>
+          <button type="button" id="mb-add">＋ Thêm vùng</button>
+        </div>
+        <div id="mb-map" class="mb-plot"></div>
+        <p class="muted-text">Chạm bản đồ để đặt vùng, kéo vòng tròn để di chuyển hoặc nhập số bên dưới. Mốc nhà là nơi cất cánh.</p>
+        <div id="mb-zones"></div>
+        <details id="mb-conditions">
+          <summary>Điều kiện bay</summary>
+          <div class="mb-pair">
+            <label>Pin (%)<input id="mb-battery_pct" type="number" min="30" max="100" step="any" value="100" required></label>
+            <label>Số vệ tinh<input id="mb-sats" type="number" min="0" max="50" value="12" required></label>
+            <label>Gió trung bình (m/s)<input id="mb-wind_mps" type="number" min="0" max="100" value="0" step="any" required></label>
+            <label>Gió giật (m/s)<input id="mb-gust_mps" type="number" min="0" max="100" value="0" step="any" required></label>
+          </div>
+          <label>Thử tình huống bất ngờ: AI không được báo trước
+            <select id="mb-incident">
+              <option value="none">Không tạo sự cố</option>
+              <option value="surprise">Chọn ngẫu nhiên</option>
+              <option value="LINK_LOSS">Mất liên lạc</option>
+              <option value="BATTERY_DROP">Pin sụt đột ngột</option>
+              <option value="GPS_LOSS">Mất tín hiệu định vị</option>
+              <option value="GPS_GLITCH">Vị trí nhảy bất thường</option>
+              <option value="NEW_ZONE">Xuất hiện vùng cấm mới</option>
+            </select>
+          </label>
+          <label>Số để lặp lại tình huống (có thể bỏ trống)<input id="mb-seed" type="number" min="0" max="4294967295"></label>
+        </details>
+        <details id="mb-access">
+          <summary>Mã truy cập</summary>
+          <label>Mã dùng chung trong phiên này<input id="mb-token" type="password" autocomplete="off"></label>
+        </details>
+        <p id="mb-error" role="alert"></p>
+        <button id="mb-send" class="btn btn-primary" type="submit">Bắt đầu bay mô phỏng</button>
+      </form>
+      <div id="mb-flight">
+        <section class="card">
+          <div class="card-head">
+            <h2 id="mb-status" class="card-title" role="status" tabindex="-1">Chỉ huy bay</h2>
+            <a id="mb-new" href="#chi-huy-bay" hidden>Chuyến mới</a>
+          </div>
+          <p id="mb-goal"></p>
+          <div id="mb-replay"></div>
+          <div id="mb-result"></div>
+          <div class="card-head"><h3 class="card-title">Ai quyết định từng bước?</h3><span id="mb-progress" class="muted-text"></span></div>
+          <div id="mb-steps"></div>
+        </section>
+      </div>
+      <section class="card" id="mb-recent">
+        <h2 class="card-title">10 chuyến gần nhất</h2>
+        <div id="mb-history"></div>
+      </section>
+    </div>
 
     <!-- ==================== TAB 1: TỔNG QUAN ==================== -->
     <div id="view-tong-quan" class="tab-panel" role="tabpanel" aria-labelledby="tab-tong-quan">
