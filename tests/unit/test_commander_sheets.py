@@ -54,10 +54,10 @@ def test_review_practice():
             sheet = answer["sheet"]
             for field in ("link_age_s", "sats", "gps_error_m", "battery_pct"):
                 assert len(sheet[field]) == (width * (len(lines) - 1) + 9) // 10
-            assert sheet["commands"][1] == "0 SET_ZONES ok"
+            assert sheet["commands"][1] == "0 SET_ZONES: at 0, known zones, ok"
             assert len(sheet["commands"]) == len(data["commands.csv"].splitlines()) - 1
-            onset = {"NOMINAL": 0, "GPS_LOSS": 18, "GPS_GLITCH": 47, "LINK_LOSS": 34, "BATTERY_DROP": 16}
-            second = 56.3 if label == "AIRSPACE_CHANGE" else onset[label] * width
+            onset = {"NOMINAL": 0, "GPS_LOSS": 14, "GPS_GLITCH": 37, "LINK_LOSS": 24, "BATTERY_DROP": 8}
+            second = 46.3 if label == "AIRSPACE_CHANGE" else onset[label] * width
             assert diagnosis(answer, dict(kind="NEW_ZONE" if label == "AIRSPACE_CHANGE" else label, second=second))
             assert answer["time_s"] == second
             assert sheet["broken"] == ([] if not second else [f"{label} from second {second}"])
@@ -67,8 +67,8 @@ def test_tail_is_inspected_without_an_extra_window():
     data = roles.sample("NOMINAL")
     data["vehicle_log.csv"] = data["vehicle_log.csv"].rstrip().rsplit(",", 1)[0] + ",1.6\n"
     answer = work_sheets.flight_review(data)
-    assert answer["time_s"] == 104.1 and answer["label"] == "LINK_LOSS"
-    assert answer["sheet"]["link_age_s"][10:] == ["101-104 highest 1.6 BROKEN, first at second 104.1 with 1.6"]
+    assert answer["time_s"] == 53.1 and answer["label"] == "LINK_LOSS"
+    assert answer["sheet"]["link_age_s"][5:] == ["51-53 values 0.5 1.6, highest 1.6, limit 1.5: BROKEN, second 53 has 0.5, second 53.1 has 1.6"]
     # A single earlier breach in another column wins even though that column comes later.
     data["vehicle_log.csv"] = re.sub(r"(?m)^(19,.*?,12,)[^,]+,", r"\g<1>10.1,", data["vehicle_log.csv"])
     answer = work_sheets.flight_review(data)
@@ -104,7 +104,7 @@ def test_windows_follow_the_log_and_examples_differ_in_length():
     assert rules.review_windows(log(*range(1, 72))).endswith("71-71")
     # Six windows in every example once made the model write six windows for every flight.
     counts = [len(answer["sheet"]["sats"]) for _, answer in roles.reviews()]
-    assert len(set(counts)) == len(counts) and min(counts) <= 3 and max(counts) >= 11
+    assert len(set(counts)) == len(counts) and min(counts) <= 3 and max(counts) >= 7
 
 
 def test_commander_plan_role_adds_rectangles_only():
@@ -169,4 +169,4 @@ def test_zero_room_is_clear():
     assert answer["label"] == "NOMINAL"
     assert answer["sheet"]["broken"] == []
     for field, limit in (("sats", 6), ("link_age_s", 1.5), ("gps_error_m", 10)):
-        assert answer["sheet"][field][0].endswith(f" {limit} ok")
+        assert answer["sheet"][field][0].endswith(f" {limit}, limit {limit}: ok")

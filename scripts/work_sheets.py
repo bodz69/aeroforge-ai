@@ -4,7 +4,7 @@ import csv
 import math
 import re
 from io import StringIO
-from itertools import pairwise
+from itertools import groupby, pairwise
 
 if __package__:
     from .skill_sheets import circle
@@ -275,15 +275,17 @@ def flight_review(inp):
             return "ok"
         when = hit["t_s"]
         found.setdefault(label, (when, f"{field} {n(hit[field])} at second {n(when)}"))
-        return f"BROKEN, first at second {n(when)} with {n(hit[field])}"
+        last = max((q for q in log if q["t_s"] < when), key=lambda q: q["t_s"], default=None)
+        before = f"second {n(last['t_s'])} has {n(last[field])}, " if last else ""
+        return f"BROKEN, {before}second {n(when)} has {n(hit[field])}"
 
     sheet = {key: [] for key in ("link_age_s", "sats", "gps_error_m", "battery_pct", "commands")}
     before = log[0]
     for start, rows in windows.items():
         span = f"{start}-{min(start + 9, int(log[-1]['t_s']))}"
-        for key, bad, label in (("link_age_s", lambda v: v > 1.5, "LINK_LOSS"),
-                                ("sats", lambda v: v < 6, "GPS_LOSS"),
-                                ("gps_error_m", lambda v: v > 10, "GPS_GLITCH")):
+        for key, limit, bad, label in (("link_age_s", 1.5, lambda v: v > 1.5, "LINK_LOSS"),
+                                       ("sats", 6, lambda v: v < 6, "GPS_LOSS"),
+                                       ("gps_error_m", 10, lambda v: v > 10, "GPS_GLITCH")):
             samples = rows[1:] if key == "sats" and rows[0] is log[0] else rows
             if not samples:
                 sheet[key].append(f"{span} startup only, ok")
@@ -291,9 +293,13 @@ def flight_review(inp):
             word, extreme = ("lowest", min) if key == "sats" else ("highest", max)
             top = extreme(q[key] for q in samples)
             hit = next((q for q in samples if bad(q[key])), None)
-            sheet[key].append(f"{span} {word} {n(top)} " + result(key, label, hit))
+            values = [n(q[key]) for q in samples]
+            if key != "gps_error_m":
+                values = [v for v, _ in groupby(values)]
+            sheet[key].append(f"{span} values {' '.join(values)}, "
+                              f"{word} {n(top)}, limit {n(limit)}: " + result(key, label, hit))
         hit = next((q for p, q in pairwise([before, *rows]) if p["battery_pct"] - q["battery_pct"] > 5), None)
-        sheet["battery_pct"].append(f"{span} from {n(before['battery_pct'])} to {n(rows[-1]['battery_pct'])} "
+        sheet["battery_pct"].append(f"{span} from {n(before['battery_pct'])} to {n(rows[-1]['battery_pct'])}: "
                                     + result("battery_pct", "BATTERY_DROP", hit))
         before = rows[-1]
     for row in csv.DictReader(StringIO(inp["commands.csv"])):
@@ -301,7 +307,9 @@ def flight_review(inp):
         changed = command == "SET_ZONES" and t > 0
         if changed:
             found.setdefault("AIRSPACE_CHANGE", (t, f"SET_ZONES at second {n(t)}"))
-        sheet["commands"].append(f"{n(t)} {command} " + ("BROKEN, zones changed in flight" if changed else "ok"))
+        zones = command == "SET_ZONES"
+        sheet["commands"].append(f"{n(t)} {command}: " + ("later than 0, BROKEN, zones changed in flight" if changed
+                                                         else "at 0, known zones, ok" if zones else "ok"))
     sheet["broken"] = [f"{label} from second {n(t)}" for label, (t, _) in found.items()]
     label, (second, evidence) = min(found.items(), key=lambda item: item[1][0],
                                     default=("NOMINAL", (0, "every window ok")))

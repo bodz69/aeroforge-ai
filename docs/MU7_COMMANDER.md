@@ -199,3 +199,17 @@ Train seed 763302, new missions, scored 39/50 whole system, 22/50 AI alone and 2
 * The review examples had four or five windows and the model wrote about six for flights of any length. The request now lists the windows of the log and the examples run from 3 to 11 windows.
 
 **Result on a third set** (train seed 763303, 50 new missions, release 95c74c3): 48/50 whole system, 46/50 AI alone, 32/39 reviews, no safety violation. The two failures were a wrongly refused visit past a circle and a flight with a new zone that turned back without its last point. Of the seven wrong reviews three reported a position jump that was not there, two gave the wrong second and two missed the incident. These are practice sentences of the kind the roles were developed on, so this is no exam result.
+
+## Amendment 7 · 2026-12-30, the review copies the values
+
+Four versions of the review sheet answered the 105 recorded flights with a log of the three practice runs. These are the flights the sheet was developed on, so the numbers only rank the versions.
+
+| Version | Right |
+|---|---:|
+| Answers recorded in the three practice runs, sheet as released at the time | 68/105 |
+| A: every line shows its limit, BROKEN lines name the last good and first bad second | 99/105 |
+| B: A, and copies every position error of the window | 99/105 |
+| **C: B, and copies link age and satellites, equal neighbours once** | **100/105** |
+| D: C, but copies the satellites of every second | 91/105 (94 after repair) |
+
+The model overlooked jumps that last one second when it only wrote the highest value (8/14 with A, 13/14 with C). Copying long rows of the same number made it worse: with D it wrote "12" to the end and missed 9 of 14 position losses. C is adopted. Three of its five errors are missed position losses. A fourth set of new missions (train seed 763304) checks it.

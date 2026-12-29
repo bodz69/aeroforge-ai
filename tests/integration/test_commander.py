@@ -554,7 +554,7 @@ def test_v2_review_repairs_short_sheet_without_revealing_diagnosis(pilot):
     stages = {}
     answer = commander_calls.ask_stage(fake.gateway, stages, lambda: None, "review", "flight_review", tables)
     (_, first), (_, repair) = fake.requests
-    assert first.response_schema == "UavFlightReview.v2" and "104.1" in first.messages[1]["content"]
+    assert first.response_schema == "UavFlightReview.v2" and "53.1" in first.messages[1]["content"]
     assert repair.messages[:-1] == first.messages
     facts = repair.messages[-1]["content"]
     assert "gps_error_m line count is 1" in facts and "commands line count is 1" in facts
