@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
 
-from aeroforge.application import commander
+from aeroforge.application import commander, commander_rules
 from aeroforge.application.aero_requests import Row
 from aeroforge.application.model_gateway import Gateway
 from aeroforge.infrastructure.core_executor import CoreExecutor
@@ -41,9 +41,11 @@ def _replay(path: Path, record: Row) -> Row:
     # measurements before aggregation, never the simulator's true trajectory.
     track: list[Row] = []
     last = None
+    landed = False
     with (path / "telemetry.jsonl").open() as samples:
         for line in samples:
             row = json.loads(line)
+            landed = row["armed"] is False
             last = {k: round(row[k], 3) for k in ("t", "north", "east", "rel_alt", "battery")}
             if last["t"] >= len(track):
                 track.append(last)
@@ -54,19 +56,21 @@ def _replay(path: Path, record: Row) -> Row:
     flight = record["flight"]
     result = dict(track=track, commands=commands, verdict=flight["verdict"],
                   checks=[dict(name=c["name"], ok=c["ok"]) for c in flight["checks"]])
-    if last is None or row["armed"]:
+    if not landed:
         return result
     event = json.loads((path / "incident.json").read_bytes())
-    review = record["stages"].get("flight_review", {}).get("accepted")
+    result.update(incident=event or None, landed=True)
+    return result
+
+
+def _compare(output: Row, review: Row) -> None:
+    event = output.get("incident") or {}
     label = event.get("kind", "NOMINAL")
     if label == "NEW_ZONE":
         label = "AIRSPACE_CHANGE"
-    result.update(incident=event or None, landed=True)
-    if review:
-        correct = review["label"] == label and (label == "NOMINAL" or abs(review["time_s"] - event["second"]) <= 3)
-        result.update(review=dict(label=review["label"], time_s=review["time_s"],
-                                  evidence=review["evidence"][:1000], correct=correct))
-    return result
+    correct = review["label"] == label and (label == "NOMINAL" or abs(review["time_s"] - event["second"]) <= 3)
+    output["review"] = dict(label=review["label"], time_s=review["time_s"],
+                            evidence=review["evidence"][:1000], correct=correct)
 
 
 def interrupt(db: sqlite3.Connection, request_id: str) -> None:
@@ -121,6 +125,7 @@ def fly(db: sqlite3.Connection, gateway: Gateway, request_id: str, text: str,
                 output["route"] = record["admission"]["inputs"]
                 step["sentence"] = "Đường bay và pin dự phòng đạt yêu cầu."
             elif current == 6 and "flight" in record:
+                output.update(_replay(Path(directory) / record["evidence_dir"], record))
                 step["sentence"] = "Đã ghi lại hành trình mô phỏng."
                 step["seconds"] = round(max(0, elapsed - stages.get("reroute", {}).get("model_s", 0)), 3)
             elif current == 7:
@@ -132,7 +137,9 @@ def fly(db: sqlite3.Connection, gateway: Gateway, request_id: str, text: str,
                     step.update(replaced=True, who="rule", sentence="Quy tắc thay lệnh của AI bằng lệnh quay về.")
             elif current == 8:
                 step["sentence"] = "Đã đối chiếu nhật ký với diễn biến chuyến bay."
-                if not answer:
+                if answer and output.get("landed"):
+                    _compare(output, answer)
+                else:
                     step.update(state="failed", sentence="AI chưa đưa ra nhận xét hợp lệ.")
             elif current == 9 and record["template"]:
                 step.update(who="rule", replaced=True, sentence="Dùng báo cáo theo mẫu thay cho câu trả lời của AI.")
@@ -165,9 +172,7 @@ def fly(db: sqlite3.Connection, gateway: Gateway, request_id: str, text: str,
                 # The generic template can contain internal rejection and fault codes.
                 outcome = record["outcome"]
                 result = {"PASS": "Chuyến bay đạt yêu cầu.", "FAIL": "Chuyến bay chưa đạt yêu cầu."}
-                output["report"] = result.get(outcome, summary) + " " + commander.rules.notice(record["facts"])
-            if "flight" in record:
-                output.update(_replay(Path(directory) / record["evidence_dir"], record))
+                output["report"] = result.get(outcome, summary) + " " + commander_rules.notice(record["facts"])
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, ArithmeticError, csv.Error):
         summary = "Không thể hoàn tất chuyến bay. Hãy kiểm tra điều kiện bay và thử lại."
         if current:

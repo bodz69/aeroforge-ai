@@ -487,7 +487,7 @@ def test_migration_014_up_down_and_skill_events(tmp_path: Path):
         )
 
         migrate(db)
-        assert schema_version(db) == LATEST_SCHEMA_VERSION == 15
+        assert schema_version(db) == LATEST_SCHEMA_VERSION == 16
         assert db.execute(
             "SELECT routed_skill, route_reason, verdict, suggested_skill FROM aero_requests WHERE request_id = 'r_pre'"
         ).fetchone() == (None, None, None, None)

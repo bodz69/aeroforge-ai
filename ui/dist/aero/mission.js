@@ -25,7 +25,7 @@ window.openMission = function ({ $, h, svgEl, isMock, buildWaypointSvg, renderAl
   const orders = { START: "Cất cánh", ARM: "Bật động cơ", UPLOAD_MISSION: "Gửi đường bay",
     SET_ZONES: "Cập nhật vùng cấm", HOLD: "Giữ vị trí", RTL: "Quay về", LAND: "Hạ cánh", REROUTE: "Đổi đường bay" };
   const fmt = n => Number.isFinite(n) ? n.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) : "—";
-  let zones = [], projection, drag, version = 0, timer, frame;
+  let zones = [], projection, drag, version = 0, timer, frame, resultKey;
 
   for (const text of [
     "Bay ra 60 m phía bắc, tránh vùng cấm rồi quay về.",
@@ -207,14 +207,37 @@ window.openMission = function ({ $, h, svgEl, isMock, buildWaypointSvg, renderAl
     seek(end);
   }
 
+  function condition(name = "") {
+    const labels = {
+      artifact_inventory: "Đủ tệp nhật ký", freshness: "Nhật ký còn mới", landing_and_coast: "Dừng sau hạ cánh",
+      ceiling: "Trần bay", zones: "Khoảng cách đến vùng cấm", geofence: "Giới hạn khu vực bay",
+      max_ground_speed_mps: "Tốc độ tối đa", local_braking: "Phanh khi hạ tại chỗ",
+      max_route_distance_m: "Độ lệch khỏi đường bay", return_home: "Về đúng nơi xuất phát",
+      event_sequence: "Trình tự chuyến bay", min_samples: "Đủ số lần đo", telemetry_monotonic: "Thứ tự thời gian",
+      telemetry_rate: "Tần suất đo", telemetry_gaps: "Khoảng trống giữa các lần đo", event_timing: "Thời điểm các thao tác",
+      home_position: "Vị trí xuất phát", position_coverage: "Đủ dữ liệu vị trí", max_altitude: "Độ cao tối đa",
+      takeoff: "Cất cánh", return_to_launch: "Quay về", landed_and_disarmed: "Hạ cánh và tắt động cơ"
+    };
+    if (name.startsWith("integrity:")) {
+      const files = { "telemetry.jsonl": "Số đo", "events.jsonl": "Diễn biến", "ground_truth.json": "Dữ liệu mô phỏng",
+        "aerolink.jsonl": "Liên lạc", "incident.json": "Tình huống", "vehicle_log.csv": "Nhật ký máy bay",
+        "commands.csv": "Lệnh từ mặt đất" };
+      return (files[name.slice(10)] || "Nhật ký") + " nguyên vẹn";
+    }
+    if (/^(waypoint|remaining)_\d+$/.test(name)) return "Đến điểm bay " + name.split("_")[1];
+    return labels[name] || "Kiểm tra an toàn";
+  }
+
   function results(output) {
     const host = el("result"), review = output.review, event = output.incident;
     const checks = list(output.checks);
     if (output.verdict) {
       const pass = output.verdict === "PASS";
       const count = checks.filter(c => c.ok === true).length;
-      host.append(line((pass ? "Đạt" : "Chưa đạt") + (checks.length ? ": " + count + " trên " +
-        checks.length + " điều kiện" : ""), pass ? "mb-pass" : "mb-alert"));
+      const title = (pass ? "Đạt" : "Chưa đạt") + (checks.length ? ": " + count + " trên " +
+        checks.length + " điều kiện" : "");
+      host.append(h("details", {}, [h("summary", { className: pass ? "mb-pass" : "mb-alert" }, title),
+        h("ol", {}, checks.map(c => h("li", {}, condition(c.name) + (c.ok ? " · Đạt" : " · Chưa đạt"))))]));
     }
     if (output.landed) {
       const describe = (kind, second) => (faults[kind] || "Chưa có kết luận") +
@@ -227,7 +250,11 @@ window.openMission = function ({ $, h, svgEl, isMock, buildWaypointSvg, renderAl
             "Nhận định của AI chưa khớp" : "Chưa thể đối chiếu", review?.correct ? "mb-pass" : "mb-alert")])
       ]));
     }
-    if (output.report) host.append(h("h3", { className: "card-title" }, "Báo cáo chuyến bay"), line(translated(output.report)));
+    if (output.report) {
+      const report = list(output.steps).find(s => s.number === 9);
+      host.append(h("h3", { className: "card-title" }, report?.replaced ?
+        "Báo cáo theo mẫu thay cho câu trả lời của AI" : "Báo cáo chuyến bay"), line(translated(output.report)));
+    }
   }
 
   async function get(path) {
@@ -270,13 +297,18 @@ window.openMission = function ({ $, h, svgEl, isMock, buildWaypointSvg, renderAl
       el("status").textContent = status[data.status] || "Chuyến bay";
       el("goal").textContent = data.text || "";
       steps(data);
+      const output = data.output || {};
+      if (output.landed && !el("replay").hasChildNodes()) replay(output, data.input?.site || {});
+      const key = JSON.stringify([output.verdict, output.landed, output.review, output.report]);
+      if (initial || key !== resultKey) {
+        resultKey = key;
+        el("result").replaceChildren();
+        results(output);
+      }
       if (["RUNNING", "QUEUED"].includes(data.status)) {
         timer = setTimeout(() => load(id, turn, false), 1250);
       } else {
-        const output = data.output || {};
         if (data.status !== "DONE" && data.summary) el("status").textContent = data.summary;
-        if (output.landed) replay(output, data.input?.site || {});
-        results(output);
         history(id, turn);
       }
     } catch {
