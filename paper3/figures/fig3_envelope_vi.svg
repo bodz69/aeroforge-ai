@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 456" width="920" height="456" role="img">
+<title>Phân phối tích lũy thực nghiệm của khoảng cách ngang lớn nhất đến đường bay</title>
+<rect width="100%" height="100%" fill="white"/>
+<g fill="#173f52" font-family="DejaVu Sans, sans-serif" font-size="18">
+<text x="22" y="32" text-anchor="start" font-size="20" font-weight="bold">Số chuyến có khoảng cách lớn nhất không vượt quá giá trị trên trục hoành</text>
+<text x="66" y="377.0" text-anchor="end" font-size="18" font-weight="normal">0</text>
+<path d="M85,371.0 L865.0,371.0" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="66" y="327.0" text-anchor="end" font-size="18" font-weight="normal">10</text>
+<path d="M85,321.0 L865.0,321.0" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="66" y="277.0" text-anchor="end" font-size="18" font-weight="normal">20</text>
+<path d="M85,271.0 L865.0,271.0" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="66" y="227.0" text-anchor="end" font-size="18" font-weight="normal">30</text>
+<path d="M85,221.0 L865.0,221.0" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="66" y="177.0" text-anchor="end" font-size="18" font-weight="normal">40</text>
+<path d="M85,171.0 L865.0,171.0" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="66" y="127.0" text-anchor="end" font-size="18" font-weight="normal">50</text>
+<path d="M85,121.0 L865.0,121.0" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="66" y="77.0" text-anchor="end" font-size="18" font-weight="normal">60</text>
+<path d="M85,71.0 L865.0,71.0" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<path d="M85,71 L85,371" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<path d="M85,371 L865.0,371" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<path d="M85.0,371 L85.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="85.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">0,0</text>
+<path d="M163.0,371 L163.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="163.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">0,2</text>
+<path d="M241.0,371 L241.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="241.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">0,4</text>
+<path d="M319.0,371 L319.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="319.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">0,6</text>
+<path d="M397.0,371 L397.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="397.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">0,8</text>
+<path d="M475.0,371 L475.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="475.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">1,0</text>
+<path d="M553.0,371 L553.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="553.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">1,2</text>
+<path d="M631.0,371 L631.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="631.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">1,4</text>
+<path d="M709.0,371 L709.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="709.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">1,6</text>
+<path d="M787.0,371 L787.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="787.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">1,8</text>
+<path d="M865.0,371 L865.0,378" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="865.0" y="401" text-anchor="middle" font-size="18" font-weight="normal">2,0</text>
+<path d="M85,371H151.690 V366.0H157.540 V361.0H171.580 V356.0H171.580 V351.0H171.970 V346.0H173.920 V341.0H174.700 V336.0H174.700 V331.0H175.090 V326.0H175.480 V321.0H179.770 V316.0H192.640 V311.0H192.640 V306.0H196.540 V301.0H196.930 V296.0H197.710 V291.0H198.100 V286.0H202.390 V281.0H212.920 V276.0H216.040 V271.0H216.040 V266.0H218.380 V261.0H219.160 V256.0H221.500 V251.0H222.670 V246.0H223.060 V241.0H225.010 V236.0H231.640 V231.0H232.810 V226.0H234.370 V221.0H235.930 V216.0H237.490 V211.0H237.880 V206.0H238.660 V201.0H243.730 V196.0H246.070 V191.0H248.020 V186.0H255.430 V181.0H261.670 V176.0H262.840 V171.0H264.790 V166.0H267.520 V161.0H269.470 V156.0H274.930 V151.0H281.560 V146.0H286.630 V141.0H290.920 V136.0H292.870 V131.0H294.040 V126.0H297.550 V121.0H302.620 V116.0H309.250 V111.0H309.250 V106.0H309.640 V101.0H317.440 V96.0H319.000 V91.0H324.850 V86.0H337.330 V81.0H354.880 V76.0H359.170 V71.0 H865.0" stroke="#173f52" fill="none" stroke-width="3"/>
+<path d="M865.0,49 L865.0,371" stroke="#173f52" stroke-width="3" stroke-dasharray="9 5"/>
+<text x="851.0" y="110" text-anchor="end" font-size="18" font-weight="bold">Giới hạn  2 m</text>
+<rect x="353.16999999999996" y="65.0" width="12" height="12"/>
+<path d="M359.16999999999996,71.0 L387.16999999999996,99.0" stroke="#173f52" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="393.16999999999996" y="106.0" text-anchor="start" font-size="18" font-weight="bold">Lớn nhất  0,703 m</text>
+<rect x="229.15" y="215.0" width="12" height="12"/>
+<path d="M235.15,221.0 L263.15,249.0" stroke="#173f52" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="269.15" y="256.0" text-anchor="start" font-size="18" font-weight="bold">Trung vị  0,385 m</text>
+<text x="465" y="441" text-anchor="middle" font-size="18" font-weight="bold">Khoảng cách ngang lớn nhất đến đường bay khép kín trong mỗi chuyến (m)</text>
+</g>
+</svg>

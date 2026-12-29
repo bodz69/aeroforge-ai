@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1014 386" width="1014" height="386" role="img">
+<title>Kết quả nhận mã ngay lượt đầu ghi trong sổ, theo thư mục phiếu giao việc</title>
+<rect width="100%" height="100%" fill="white"/>
+<g fill="#173f52" font-family="DejaVu Sans, sans-serif" font-size="18">
+<text x="18" y="34" text-anchor="start" font-size="18" font-weight="bold">Giai đoạn</text>
+<text x="879" y="34" text-anchor="middle" font-size="18" font-weight="bold">Đã nhận / Đã thử</text>
+<path d="M316.0,58 L316.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="316.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">0</text>
+<path d="M406.0,58 L406.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="406.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">20</text>
+<path d="M496.0,58 L496.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="496.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">40</text>
+<path d="M586.0,58 L586.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="586.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">60</text>
+<path d="M676.0,58 L676.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="676.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">80</text>
+<path d="M766.0,58 L766.0,295" stroke="#173f52" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="766.0" y="320" text-anchor="middle" font-size="18" font-weight="normal">100</text>
+<text x="18" y="102" text-anchor="start" font-size="18" font-weight="bold">K2   Bay cơ bản</text>
+<rect x="316" y="79" width="163.043" height="34"/>
+<text x="879" y="102" text-anchor="middle" font-size="18" font-weight="normal">25 / 69   (36,2%)</text>
+<text x="18" y="180" text-anchor="start" font-size="18" font-weight="bold">K3   Xử lý sự cố an toàn</text>
+<rect x="316" y="157" width="176.786" height="34"/>
+<text x="879" y="180" text-anchor="middle" font-size="18" font-weight="normal">11 / 28   (39,3%)</text>
+<text x="18" y="258" text-anchor="start" font-size="18" font-weight="bold">K4   Tích hợp</text>
+<rect x="316" y="235" width="318.539" height="34"/>
+<text x="879" y="258" text-anchor="middle" font-size="18" font-weight="normal">63 / 89   (70,8%)</text>
+<path d="M316,295 L766,295" stroke="#173f52" stroke-width="1" stroke-dasharray="none"/>
+<text x="507" y="363" text-anchor="middle" font-size="18" font-weight="bold">Tỷ lệ phiếu có mã được nhận vào kho ngay lượt đầu ghi trong sổ (%)</text>
+</g>
+</svg>
