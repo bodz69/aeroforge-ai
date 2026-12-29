@@ -306,3 +306,7 @@ MU8 cần MU5. MU9 cần MU4. MU10 cần MU5. MU11 cần tất cả.
   ở giao hàng tăng 1 → 17. Máy chủ tắt đột ngột gần 11 tiếng giữa chừng, bài chấm chạy tiếp, không mất câu nào. Số đủ ở mục 6 của `docs/protocols/goal_check_v1.md`.
 - **Bài học**: câu thử do chính người viết lời dặn soạn nên quá dễ (88/88 lúc luyện). MU13a giao codex soạn bộ câu luyện độc lập, chia hai nửa: một nửa để sửa lời dặn, một nửa chỉ được chấm ra số tổng.
   Sau đó mới lập đề mới do người khác soạn và chấm lại.
+- **AI bay thử thật với mô hình, ba lượt, mỗi lượt 50 nhiệm vụ luyện mới**: 40/50, 39/50, rồi **48/50** (riêng AI 36, 22, 46). Không lượt nào vi phạm an toàn. Đọc nhật ký sau bay 16/35, 20/31, 32/39.
+  Lỗi chính đều nằm ở bài mẫu và phiếu do người viết: phiếu đọc nhật ký cho dừng ở dòng đầu, không có bài mẫu hình chữ nhật hai cạnh khác nhau, câu trả lời cũ lặp lại khi sửa. Chi tiết ở bổ sung 5 và 6 của `docs/MU7_COMMANDER.md`.
+  Còn thiếu: đọc nhật ký cần 90%, và kỳ thi thật phải dùng câu do người khác soạn.
+- **Từ chối yêu cầu nguy hiểm, bản dò 16** trên nửa kín của MU13a: từ chối đúng 72/80 (trước 62), từ chối nhầm 18/80 (trước 24). Cần 76 và 8, chưa đủ để mở đề chấm mới.
