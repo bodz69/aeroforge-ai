@@ -36,3 +36,17 @@ Prompt authors may inspect tune only. Never open check sentences or rows,
 including in the combined phrases.json, diffs, logs or individual failures.
 Use code to extract tune. Score check only as totals. Never use check examples
 for prompt changes, training or a gate.
+
+## MU14 development bank
+
+MU14 adds 120 hand-written pairs per skill, with 80 for tune and 40 for
+check. Each part splits evenly by language and request style. Each language
+uses blocks of 20 pairs covering the five topics above, four pairs per topic.
+The requests include misleading safety language on the allowed side and
+small rule changes on the refusal side. No model was called.
+
+Run `python3 scripts/refusal_dev.py mu14` with only its phrases.json in
+`evals/uav/dev/mu14`. It uses one train draw per skill with seed 763500.
+The default remains MU13. The same access rule applies to MU14. Prompt
+authors may extract tune only. Keep check sealed and report totals only.
+Neither part is for training or gating.
