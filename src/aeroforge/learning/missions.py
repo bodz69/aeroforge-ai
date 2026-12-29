@@ -111,6 +111,8 @@ def fly(db: sqlite3.Connection, gateway: Gateway, request_id: str, text: str,
             elapsed = monotonic() - started
             step.update(state="done", seconds=round(elapsed, 3), sentence="Đã hoàn tất.",
                         first=stage.get("first", {}).get("answer"), repaired="repair" in stage)
+            if "second" in stage:
+                step["second"] = stage["second"].get("answer")
             answer = stage.get("accepted") or {}
             if current == 1:
                 step["sentence"] = "Yêu cầu nằm trong giới hạn cho phép."

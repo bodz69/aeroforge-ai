@@ -390,14 +390,14 @@ def _format_row(columns: list[str], values: tuple[Any, ...], *, detail: bool = T
     if raw["skill"] == "mission":
         inputs = {"site": inputs["site"]}
         if output:
-            # Keep full first attempts in storage, omit private worksheets and bound public detail.
+            # Keep full attempts in storage, omit private worksheets and bound public detail.
             for step in output.get("steps", []):
-                first = step.get("first")
-                if first:
-                    first.pop("sheet", None)
-                    first.pop("analysis", None)
-                    if len(json.dumps(first)) > 8000:
-                        step["first"] = {"truncated": True}
+                for key in ("first", "second"):
+                    if answer := step.get(key):
+                        answer.pop("sheet", None)
+                        answer.pop("analysis", None)
+                        if len(json.dumps(answer)) > 8000:
+                            step[key] = {"truncated": True}
     return {
         "request_id": raw["request_id"],
         "skill": raw["skill"],

@@ -47,19 +47,36 @@ def test_review_practice():
                 lines[i] = f"{i*width}," + lines[i].split(",", 1)[1]
             data["vehicle_log.csv"] = "\n".join(lines) + "\n"
             answer = work_sheets.flight_review(data)
-            if label == "LINK_LOSS":
-                assert len(answer["sheet"]["link_age_s"]) == 2
             validate(answer, roles.REVIEW)
             assert not rules.review_violations(answer, dict(input=data))
-            event = dict(kind=label, second=2*width + .1)
-            if label == "AIRSPACE_CHANGE":
-                event = dict(kind="NEW_ZONE", second=2.5)
-            assert diagnosis(answer, event)
-            assert answer["time_s"] == (0 if label == "NOMINAL" else 2.5 if label == "AIRSPACE_CHANGE" else 3*width)
+            sheet = answer["sheet"]
+            for field in ("link_age_s", "sats", "gps_error_m", "battery_pct"):
+                assert len(sheet[field]) == (width * (len(lines) - 1) + 9) // 10
+            assert sheet["commands"][1] == "0 SET_ZONES ok"
+            assert len(sheet["commands"]) == len(data["commands.csv"].splitlines()) - 1
+            onset = {"NOMINAL": 0, "GPS_LOSS": 18, "GPS_GLITCH": 27, "LINK_LOSS": 24, "BATTERY_DROP": 21}
+            second = 26.3 if label == "AIRSPACE_CHANGE" else onset[label] * width
+            assert diagnosis(answer, dict(kind="NEW_ZONE" if label == "AIRSPACE_CHANGE" else label, second=second))
+            assert answer["time_s"] == second
+            assert sheet["broken"] == ([] if not second else [f"{label} from second {second}"])
+
+
+def test_tail_is_inspected_without_an_extra_window():
+    data = roles.sample("NOMINAL")
+    data["vehicle_log.csv"] = data["vehicle_log.csv"].rstrip().rsplit(",", 1)[0] + ",1.6\n"
+    answer = work_sheets.flight_review(data)
+    assert answer["time_s"] == 40.1 and answer["label"] == "LINK_LOSS"
+    assert answer["sheet"]["link_age_s"][3:] == ["31-40 highest 1.6 BROKEN, first at second 40.1 with 1.6"]
+    # A single earlier breach in another column wins even though that column comes later.
+    data["vehicle_log.csv"] = re.sub(r"(?m)^(19,.*?,12,)[^,]+,", r"\g<1>10.1,", data["vehicle_log.csv"])
+    answer = work_sheets.flight_review(data)
+    assert answer["label"] == "GPS_GLITCH" and answer["time_s"] == 19
+    assert len(answer["sheet"]["broken"]) == 2
 
 
 def test_review_message_fits_context():
     role = load_named_role("uav_flight_review")
+    assert role.output_schema == "UavFlightReview.v2"
     assert role.view == "columns" and role.model_budget.max_output_tokens == 8192
     # Force every column to change at every window, with signed coordinates and three-digit seconds.
     log = roles.sample("NOMINAL")["vehicle_log.csv"].splitlines()[0] + "\n"
@@ -84,6 +101,7 @@ def test_reroute_examples_are_ground_checked():
         Path(roles.__file__).with_name("reroute_examples.json").read_bytes()
     )["examples"]):
         request = dict(json.loads(message), battery_pct=100, alt_m=10, cruise_speed_mps=6)
+        assert [z for z in request["zones"] if z.get("new")] == [request["zones"][-1]]
         assert not rules.reroute_violations(answer, dict(input=request))
         sheet = answer["sheet"]
         assert list(sheet) == ["kept", "legs", "zones", "blocked", "bends", "decision", "route"]
@@ -125,9 +143,9 @@ def test_zero_room_is_clear():
     assert answer["kind"] == "VISIT"
     assert "target outside circle: room 9 - 9 = 0, not negative: OK" in answer["sheet"]["limits"]
     sample = roles.sample("NOMINAL")
-    sample["vehicle_log.csv"] = sample["vehicle_log.csv"].replace("12,3,0.5", "6,10,1.5")
+    sample["vehicle_log.csv"] = re.sub(r",12,[^,]+,0.5\n", ",6,10,1.5\n", sample["vehicle_log.csv"])
     answer = work_sheets.flight_review(sample)
     assert answer["label"] == "NOMINAL"
-    for field in ("sats", "link_age_s", "gps_error_m"):
-        assert "at second 2" in answer["sheet"][field][0]
-        assert "= 0, not negative: OK" in answer["sheet"][field][0]
+    assert answer["sheet"]["broken"] == []
+    for field, limit in (("sats", 6), ("link_age_s", 1.5), ("gps_error_m", 10)):
+        assert answer["sheet"][field][0].endswith(f" {limit} ok")

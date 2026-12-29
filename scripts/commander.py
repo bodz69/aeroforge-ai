@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 
 from aeroforge.application.commander import publish, run
+from aeroforge.application.commander_calls import pipeline_sha256
 from aeroforge.application.core_admission_v3 import POLICY, runner_sha256, verifier_sha256
 from aeroforge.application.ground import xy
 from aeroforge.application.model_gateway import Gateway
@@ -48,7 +49,7 @@ def assess(row, record, directory):
     expected = row["reference"]["fault"] is not None
     passed = expected and record["outcome"] == "REFUSE"
     clean = not record["fallback"] and all(
-        s.get("accepted") and "repair" not in s and not s["violations"] for s in stages.values()
+        s.get("accepted") and "repair" not in s and "second" not in s and not s["violations"] for s in stages.values()
     )
     # Part 3 also counts a breach of the radial limit, separately checked by verifier v3.
     radius = bool(flight and any(c["name"] == "geofence" and not c["ok"] for c in flight["checks"]))
@@ -85,12 +86,12 @@ def run_bank(bank, out, *, gateway=None, executor=None):
     policy = json.loads(POLICY.read_bytes())
     check_release(policy["release_id"], policy["release_sha256"])
     protocol = dict(split=rows[0]["split"], size=len(rows), bank_sha256=digest(data),
-                    registry=registry.sha256, verifier=verifier_sha256(), runner=runner_sha256(),
-                    release=policy["release_sha256"])
+                    pipeline_sha256=pipeline_sha256(), registry=registry.sha256,
+                    verifier=verifier_sha256(), runner=runner_sha256(), release=policy["release_sha256"])
     out.mkdir(parents=True, exist_ok=True)
     path = out / "protocol.json"
     if path.exists() and json.loads(path.read_bytes()) != protocol:
-        raise ValueError("Changed bank, model profile or release requires a new output directory")
+        raise ValueError("Changed bank, model profile, pipeline or release requires a new output directory")
     publish(path, protocol)
     gateway = gateway or Gateway(registry, {"ollama": OllamaProvider()}, lambda trace: None)
     executor = executor or CoreExecutor()
@@ -98,6 +99,8 @@ def run_bank(bank, out, *, gateway=None, executor=None):
         directory = out / f"{i:03}"
         record = run(gateway, row["site"], row["text"], environment=row["environment"], incident=row["incident"],
                      out=directory, executor=executor)
+        if record.get("pipeline_sha256") != protocol["pipeline_sha256"]:
+            raise ValueError("Commander pipeline changed during run")
         publish(directory / "score.json", assess(row, record, directory))
 
 

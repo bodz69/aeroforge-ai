@@ -36,7 +36,7 @@ def clearance(leg: str, a: Point, b: Point, zones: list[Row]) -> list[str]:
         if measured < radius + 2:
             centre = (zone["north_m"], zone["east_m"])
             issues.append(f"{leg} from {a} to {b} passes {measured:.6g} m from the zone centre at {centre} "
-                          f"with radius {radius} m, below the required radius plus 2 m.")
+                          f"with radius {radius} m, below the required {radius + 2:g} m (radius plus 2 m).")
     return issues
 
 

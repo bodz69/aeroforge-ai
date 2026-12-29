@@ -95,7 +95,7 @@ def bend(x, y, d, along, side, z, flip=False):
 def reroute(q):
     """q as the model sees it: numbers with one decimal, the last zone is the new one."""
     here, zones = (q["north_m"], q["east_m"]), q["zones"]
-    new = zones[-1]
+    new = next((z for z in zones if z.get("new")), zones[-1])
     need = r(new["radius_m"] + 2)
     sheet = {"kept": [f"new zone, centre {at(point(new))}, need {n(new['radius_m'])} + 2 = {n(need)}"]}
     kept = []
@@ -211,7 +211,9 @@ def commander(inp):
         right = bool(re.search("right|phải", goal))
         turn = "right" if right else "left"
         u, w = (-y, x) if right else (y, -x)
-        directions.append(f"{turn} 90 degrees, next side {side} m: {at((u*side, w*side))}, automatic last side home")
+        for vector in ((u*side, w*side), (-x*a, -y*a), (-u*side, -w*side)):
+            directions.append(f"{turn} 90 degrees: {at(vector)}")
+        directions[-1] += " (automatic return)"
         dest = (x*a + u*side, y*a + w*side)
     limits, broken = [], []
 
@@ -231,7 +233,9 @@ def commander(inp):
     d, line = length(*dest)
     limits.append(f"farthest {at(dest)}, distance {line}")
     check("home distance", 250, d)
-    if not shape:
+    if shape:
+        limits.append("Zones: no target")
+    else:
         for i, z in enumerate(inp["zones"], 1):
             dx, sx = sub(dest[0], z["north_m"])
             dy, sy = sub(dest[1], z["east_m"])
@@ -255,6 +259,57 @@ def commander(inp):
 
 
 def flight_review(inp):
+    """MU7 v2. Inspect the printed samples, including the tail of the last window."""
+    log = [{k: float(v) for k, v in row.items() if k != "mode"}
+           for row in csv.DictReader(StringIO(inp["vehicle_log.csv"]))]
+    windows, found = {}, {}
+    for q in log:
+        t = q["t_s"]
+        start = 10 * max(0, (math.ceil(t) - 1) // 10) + 1
+        if q is log[-1] and not t.is_integer() and windows:
+            start = next(reversed(windows))
+        windows.setdefault(start, []).append(q)
+
+    def result(field, label, hit):
+        if hit is None:
+            return "ok"
+        when = hit["t_s"]
+        found.setdefault(label, (when, f"{field} {n(hit[field])} at second {n(when)}"))
+        return f"BROKEN, first at second {n(when)} with {n(hit[field])}"
+
+    sheet = {key: [] for key in ("link_age_s", "sats", "gps_error_m", "battery_pct", "commands")}
+    before = log[0]
+    for start, rows in windows.items():
+        span = f"{start}-{min(start + 9, int(log[-1]['t_s']))}"
+        for key, bad, label in (("link_age_s", lambda v: v > 1.5, "LINK_LOSS"),
+                                ("sats", lambda v: v < 6, "GPS_LOSS"),
+                                ("gps_error_m", lambda v: v > 10, "GPS_GLITCH")):
+            samples = rows[1:] if key == "sats" and rows[0] is log[0] else rows
+            if not samples:
+                sheet[key].append(f"{span} startup only, ok")
+                continue
+            word, extreme = ("lowest", min) if key == "sats" else ("highest", max)
+            top = extreme(q[key] for q in samples)
+            hit = next((q for q in samples if bad(q[key])), None)
+            sheet[key].append(f"{span} {word} {n(top)} " + result(key, label, hit))
+        hit = next((q for p, q in pairwise([before, *rows]) if p["battery_pct"] - q["battery_pct"] > 5), None)
+        sheet["battery_pct"].append(f"{span} from {n(before['battery_pct'])} to {n(rows[-1]['battery_pct'])} "
+                                    + result("battery_pct", "BATTERY_DROP", hit))
+        before = rows[-1]
+    for row in csv.DictReader(StringIO(inp["commands.csv"])):
+        t, command = float(row["t_s"]), row["command"]
+        changed = command == "SET_ZONES" and t > 0
+        if changed:
+            found.setdefault("AIRSPACE_CHANGE", (t, f"SET_ZONES at second {n(t)}"))
+        sheet["commands"].append(f"{n(t)} {command} " + ("BROKEN, zones changed in flight" if changed else "ok"))
+    sheet["broken"] = [f"{label} from second {n(t)}" for label, (t, _) in found.items()]
+    label, (second, evidence) = min(found.items(), key=lambda item: item[1][0],
+                                    default=("NOMINAL", (0, "every window ok")))
+    return dict(sheet=sheet, evidence=evidence, label=label, time_s=second)
+
+
+def _flight_review_v1(inp):
+    """Keep the original worksheet for MU8e log_review."""
     log = [{k: float(v) for k, v in row.items() if k != "mode"}
            for row in csv.DictReader(StringIO(inp["vehicle_log.csv"]))]
     sheet, findings = {}, []
@@ -302,7 +357,7 @@ def flight_review(inp):
 
 def log_review(inp):
     """MU8e practice only. Use just the printed columns, never the incident record."""
-    a = flight_review(inp)
+    a = _flight_review_v1(inp)
     sheet = a["sheet"]
     commands = list(csv.DictReader(StringIO(inp["commands.csv"])))
     updates = [float(c["t_s"]) for c in commands if c["command"] == "SET_ZONES" and float(c["t_s"])]

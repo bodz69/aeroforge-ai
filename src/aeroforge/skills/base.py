@@ -119,6 +119,7 @@ class RepairRules:
 def ask_with_repair(
     gateway: StructuredCaller, role: RoleProfile, skill: Skill | RepairRules, row: Row, profile: str, trace_id: str,
     extra_system: str | None = None, on_stage: Callable[[str], None] | None = None, *, enabled: bool = True,
+    fresh_repair: bool = False,
 ) -> tuple[Row, list[str], Row]:
     """Return the first answer, its violations and the final answer, including on repair failure."""
     if skill.violations is None:
@@ -128,7 +129,7 @@ def ask_with_repair(
         return exchange, [], exchange
     request, response = exchange
     first = cast(Row, response.parsed)
-    issues = skill.violations(first, {"input": row["input"]})
+    issues = skill.violations(first, {"input": row["input"], "goal": row.get("goal", "")})
     if not enabled or not issues:
         return first, issues, first
 
@@ -137,11 +138,16 @@ def ask_with_repair(
     feedback = "\n".join(issues)
     if stop_answer(first) or first.get("kind") == "REFUSE":
         feedback += "\nKeep your decision and correct only the conflicting fields."
-    repair = replace(request, trace=ModelTrace(trace_id, request.trace.attempt + 1), messages=[
-        *request.messages,
-        {"role": "assistant", "content": response.content},
-        {"role": "user", "content": feedback + "\nCorrect your answer. Follow all rules of the task."},
-    ])
+    messages = list(request.messages)
+    if fresh_repair:
+        if any(issue.startswith("Leg ") for issue in issues):
+            feedback += "\nBegin with the first flagged leg. Check both ends and the full return."
+        feedback += "\nSolve the original request again using these measured violations."
+    else:
+        messages.append({"role": "assistant", "content": response.content})
+        feedback += "\nCorrect your answer. Follow all rules of the task."
+    messages.append({"role": "user", "content": feedback})
+    repair = replace(request, trace=ModelTrace(trace_id, request.trace.attempt + 1), messages=messages)
     try:
         final = gateway.call(repair, repair_invalid=False)
     except (BudgetExceeded, ModelTimeout, ProviderError, InvalidStructuredOutput):

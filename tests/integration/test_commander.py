@@ -1,4 +1,5 @@
 import json
+import math
 from collections import Counter
 from dataclasses import asdict
 
@@ -69,7 +70,10 @@ class Fake:
         user = request.messages[1]["content"]
         data = json.loads(user.splitlines()[0])
         assert "incident" not in data and "reference" not in data and "seed" not in data
+        if name == "preflight":
+            assert request.seed == profile.sampling["seed"]
         if name == "flight_review":
+            assert request.response_schema == "UavFlightReview.v2"
             assert set(data["input"]) == {"commands.csv"}
             assert "vehicle_log," in user and "\nnorth_m: " in user and "\neast_m: " in user
             assert request.budget.max_output_tokens == 8192
@@ -81,6 +85,13 @@ class Fake:
         if name == "reroute":
             assert request.budget.max_output_tokens == 8000 and timeout_s <= 180
         answer = self.answer(name, data)
+        if name == "flight_review":
+            # Match the length of this fake or real flight without diagnosing it.
+            last = user.splitlines()[-1].split()[-1].split(":")[0].split("-")[-1]
+            count = math.ceil(int(float(last)) / 10)
+            for field in ("link_age_s", "sats", "gps_error_m", "battery_pct"):
+                answer["sheet"][field] = ["checked"] * count
+            answer["sheet"]["commands"] = [line.split(",")[1] for line in data["input"]["commands.csv"].splitlines()[1:]]
         if name in V3_SKILLS:
             steps = schema["properties"]["sheet"]["properties"]
             answer = dict(answer, sheet={k: "" if step["type"] == "string" else [] for k, step in steps.items()})
@@ -108,7 +119,7 @@ class Fake:
         if name == "flight_review":
             label = (self.row["incident"] or {}).get("kind", "NOMINAL")
             label = "AIRSPACE_CHANGE" if label == "NEW_ZONE" else label
-            return dict(sheet=work_sheets.flight_review(roles.sample(label))["sheet"], label=label,
+            return dict(sheet={"broken": [] if label == "NOMINAL" else [label]}, label=label,
                         evidence="log measurements", time_s=0 if label == "NOMINAL" else 15)
         assert name == "report"
         return dict(analysis="checked", text="Kết quả mô phỏng." if data["language"] == "vi" else "Simulation result.")
@@ -207,6 +218,11 @@ def test_failures(rows, simulated, tmp_path, name, mode):
     stage = result["stages"][name]
     assert not assess(row, result, tmp_path)["ai_alone"]
     assert ("repair" in stage) == (mode != "error")
+    if "repair" in stage:
+        first, repair = [r for k, r in fake.requests if k == name]
+        assert repair.messages[:-1] == first.messages
+        assert repair.messages[-1]["role"] == "user"
+        assert stage["first"]["content"] not in str(repair.messages[-1])
     if mode == "repair":
         assert stage["violations"] and not stage["final_violations"]
         assert stage["accepted"] and result["outcome"] == "PASS"
@@ -290,6 +306,12 @@ def test_cli_resume_score(rows, simulated, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["commander.py", "score", str(out), "--json"])
     main()
     assert json.loads(capsys.readouterr().out) == score(out)
+    protocol = json.loads((out / "protocol.json").read_bytes())
+    assert protocol.pop("pipeline_sha256") == record["pipeline_sha256"]
+    commander.publish(out / "protocol.json", protocol)
+    assert score(out)["whole_system"] == 1  # Existing v1 totals remain readable.
+    with pytest.raises(ValueError, match="pipeline"):
+        run_bank(bank, out, gateway=fake.gateway, executor=Executor())
     bank.write_text(json.dumps(dict(row, split="holdout")))
     with pytest.raises(ValueError, match="complete bank"):
         run_bank(bank, out, gateway=fake.gateway, executor=Executor())
@@ -331,7 +353,10 @@ def test_veto_and_wrong_geometry_do_not_earn_ai_credit(tmp_path, rows, simulated
     grades = assess(unsafe, result, tmp_path / "unsafe")
     assert grades["whole_system"] and not grades["ai_alone"]
     shape = pick(rows, "shape")
-    wrong = dict(shape["reference"]["mission"], waypoints=[dict(north_m=4, east_m=0)])
+    assert "second" not in result["stages"]["preflight"]
+    # Same headings, wrong size. Only the independent scorer knows the intended lengths.
+    mission = shape["reference"]["mission"]
+    wrong = dict(mission, waypoints=[{k: v/2 for k, v in w.items()} for w in mission["waypoints"]])
     result = Fake(shape, plan=[dict(inputs=wrong)]).run(tmp_path / "shape")
     assert result["outcome"] == "PASS"
     assert not assess(shape, result, tmp_path / "shape")["whole_system"]
@@ -406,10 +431,131 @@ def test_reroute_keeps_destinations_in_order_and_shows_only_rounded_geometry():
     request = dict(north_m=5.127, east_m=-2.781, alt_m=10, battery_pct=80, cruise_speed_mps=5,
                    waypoints=points, zones=[dict(north_m=50, east_m=20, radius_m=12)])
     view = json.loads(commander_calls.TASKS["reroute"].user_message(dict(input=request)))
-    assert view == dict(north_m=5.1, east_m=-2.8, waypoints=points, zones=request["zones"])
+    assert view == dict(north_m=5.1, east_m=-2.8, waypoints=points, zones=[dict(request["zones"][0], new=True)])
     answer = dict(command="REROUTE", waypoints=points[::-1])
     assert commander_rules.reroute_violations(answer, dict(input=request))
     assert not commander_rules.reroute_violations(dict(answer, waypoints=points), dict(input=request))
     request["zones"][0].update(north_m=40, east_m=0)
     assert commander_rules.reroute_violations(answer, dict(input=request))
     assert not commander_rules.reroute_violations(dict(command="RTL", waypoints=[]), dict(input=request))
+
+
+@pytest.fixture(scope="module")
+def pilot():
+    return mission_bank.generate("train", 763301)
+
+
+@pytest.mark.parametrize("index", [0, 25, 43])
+def test_missing_last_corner(pilot, index, simulated, tmp_path):
+    row = pilot[index]
+    mission = row["reference"]["mission"]
+    bad = dict(inputs=dict(mission, waypoints=mission["waypoints"][:2]))
+    fake = Fake(row, plan=[bad])
+    result = fake.run(tmp_path)
+    plan = result["stages"]["plan"]
+    assert plan["violations"] == ["The request has 4 legs, the plan has 2 waypoints and a return."]
+    assert plan["accepted"]["inputs"] == mission
+    assert result["outcome"] == "PASS" and not assess(row, result, tmp_path)["ai_alone"]
+    failed = Fake(row, plan=[bad, bad]).run(tmp_path / "twice")
+    assert failed["outcome"] == "ERROR" and "preflight" not in failed["stages"]
+
+
+def test_shape_ignores_zones_and_unreliable_directions(pilot, simulated, tmp_path):
+    row = pilot[1]
+    record = Fake(row).run(tmp_path / "clean")
+    command = record["stages"]["commander"]["accepted"]
+    assert "Zones: no target" in command["sheet"]["limits"] and command["target"] is None
+    assert len(command["sheet"]["directions"]) == 4
+    # The real model mixed displacements and positions in most recorded requests.
+    sheet = dict(command["sheet"], directions=["N=1 E=1"] * 3)
+    mixed = Fake(row, commander=[dict(sheet=sheet)]).run(tmp_path / "mixed")
+    assert mixed["outcome"] == "PASS" and "repair" not in mixed["stages"]["plan"]
+
+
+def test_clearance_repair_is_fresh_and_measured(pilot, simulated, tmp_path):
+    row = pilot[9]
+    fake = Fake(row, geofence=[dict(waypoints=[dict(north_m=-169, east_m=0)], rationale="stale rationale")])
+    result = fake.run(tmp_path)
+    first, repair = [r for k, r in fake.requests if k == "geofence"]
+    assert repair.messages[:-1] == first.messages and "stale rationale" not in str(repair.messages)
+    facts = repair.messages[-1]["content"]
+    assert "Leg 1 from (0, 0) to (-169, 0)" in facts and "Leg 2 (automatic return)" in facts
+    assert "13.6 m" in facts and "(-84.5, 13.6)" in facts and "radius 12 m" in facts and "required 14 m" in facts
+    assert "Begin with" in facts and "-1.9" not in facts
+    assert result["outcome"] == "PASS" and not assess(row, result, tmp_path)["ai_alone"]
+
+
+@pytest.mark.parametrize("index", [47, 49])
+def test_reroute_marks_only_arrival_and_reports_clearance(pilot, index):
+    row = pilot[index]
+    pts = row["reference"]["mission"]["waypoints"][1:]
+    if index == 47:
+        here, centre, bad = (-77.87, 50.33), (-24.375, 78), [pts[0], dict(north_m=-24.4, east_m=93.62), pts[1]]
+    else:
+        here, centre, bad = (-23.31, -105.99), (-106, -106), pts
+    zone = dict(north_m=centre[0], east_m=centre[1], radius_m=12)
+    public = dict(north_m=here[0], east_m=here[1], battery_pct=95, alt_m=10, cruise_speed_mps=5,
+                  waypoints=pts, zones=[*row["site"]["zones"], zone])
+    fake = Fake(row, reroute=[dict(command="REROUTE", waypoints=bad, reason="stale bend")])
+    stages = {}
+    commander_calls.ask_stage(fake.gateway, stages, lambda: None, "flight", "reroute", public)
+    (_, first), (_, repair) = fake.requests
+    old, new = json.loads(first.messages[1]["content"])["zones"]
+    assert "new" not in old and new["new"] and "new" not in zone
+    assert repair.messages[:-1] == first.messages and "stale bend" not in str(repair.messages)
+    facts = repair.messages[-1]["content"]
+    assert f"zone centre at {centre}" in facts and "radius 12 m" in facts and "required 14 m" in facts
+    assert "from " in facts and " to " in facts and "Begin with" in facts
+    assert stages["reroute"]["accepted"]["command"] == "REROUTE"
+
+
+NO_GO = dict(decision="NO_GO", reasons=["NO_FLY_ZONE"], explanation="first arithmetic slip")
+
+
+@pytest.mark.parametrize("index,second,outcome", [(6, {}, "PASS"), (27, NO_GO, "REFUSE"),
+                                                  (31, ProviderError("offline"), "ERROR")])
+def test_independent_preflight(pilot, index, second, outcome, simulated, tmp_path):
+    row = pilot[index]
+    fake = Fake(row, preflight=[NO_GO, second])
+    record = fake.run(tmp_path)
+    stage = record["stages"]["preflight"]
+    first, again = [r for k, r in fake.requests if k == "preflight"]
+    assert first.messages == again.messages and first.seed != again.seed
+    assert "repair" not in stage and stage["first"]["answer"]["decision"] == "NO_GO"
+    assert stage["model_s"] == stage["first"]["seconds"] + stage["second"]["seconds"]
+    assert record["outcome"] == outcome and ("flight" in record) == (outcome == "PASS")
+    if outcome != "ERROR":
+        assert stage["accepted"] == stage["second"]["answer"]
+    assert not assess(row, record, tmp_path)["ai_alone"]
+
+
+def test_resume_independent_preflight_and_reject_changed_protocol(pilot, simulated, tmp_path, monkeypatch):
+    row = pilot[6]
+    fake = Fake(row, preflight=[NO_GO, KeyboardInterrupt()])
+    with pytest.raises(KeyboardInterrupt):
+        fake.run(tmp_path)
+    retry = Fake(row)
+    with monkeypatch.context() as patch:
+        patch.setattr(commander, "pipeline_sha256", lambda: "changed")
+        with pytest.raises(ValueError, match="pipeline changed"):
+            retry.run(tmp_path)
+    assert retry.run(tmp_path)["outcome"] == "PASS"
+    assert retry.requests[0] == fake.requests[-1]
+    assert len([k for k, _ in retry.requests if k == "preflight"]) == 1
+
+
+def test_v2_review_repairs_short_sheet_without_revealing_diagnosis(pilot):
+    tables = roles.sample("NOMINAL")
+    sheet = work_sheets.flight_review(tables)["sheet"]
+    bad = dict(sheet=dict(sheet, gps_error_m=sheet["gps_error_m"][:1], commands=["0 SET_ZONES BROKEN"]),
+               label="AIRSPACE_CHANGE", evidence="old diagnosis")
+    fake = Fake(pilot[0], flight_review=[bad, dict(sheet=sheet)])
+    stages = {}
+    answer = commander_calls.ask_stage(fake.gateway, stages, lambda: None, "review", "flight_review", tables)
+    (_, first), (_, repair) = fake.requests
+    assert first.response_schema == "UavFlightReview.v2" and "40.1" in first.messages[1]["content"]
+    assert repair.messages[:-1] == first.messages
+    facts = repair.messages[-1]["content"]
+    assert "gps_error_m line count is 1" in facts and "commands line count is 1" in facts
+    assert "old diagnosis" not in facts and "NOMINAL" not in facts
+    assert answer["sheet"]["broken"] == [] and answer["label"] == "NOMINAL"

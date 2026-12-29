@@ -7,6 +7,7 @@ import re
 import unicodedata
 from decimal import Decimal, InvalidOperation, localcontext
 from io import StringIO
+from itertools import pairwise
 from typing import cast
 
 from aeroforge.application.core_admission import VEHICLES, Row, estimate
@@ -69,12 +70,23 @@ def commander_violations(answer: Row, row: Row) -> list[str]:
             issues.append(f"{key} is outside the allowed range.")
         if key in public["defaults"] and answer[key] != public["defaults"][key]:
             issues.append(f"{key} must use the stated default when omitted.")
-    if target:
+    if answer["kind"] == "VISIT" and target:
         if max(map(abs, xy(target))) > 200 or math.hypot(*xy(target)) > 250:
             issues.append("The target is outside the coordinate or radial limits.")
         elif any(math.dist(xy(target), xy(z)) < z["radius_m"] for z in public["zones"]):
             issues.append("A visit target may not be inside a forbidden circle.")
     return issues
+
+
+RECTANGLE = re.compile(r"\b(square|rectangle|hình vuông|hình chữ nhật)\b", re.I)
+
+
+def _missing_leg(mission: Row, goal: str) -> list[str]:
+    """Count legs from the user's words only. The directions the commander writes are not reliable enough to judge a plan."""
+    count = len(mission["waypoints"]) + 1
+    if count == 4 or not RECTANGLE.search(unicodedata.normalize("NFC", goal)):
+        return []
+    return [f"The request has 4 legs, the plan has {count - 1} waypoints and a return."]
 
 
 def plan_violations(answer: Row, row: Row) -> list[str]:
@@ -83,6 +95,7 @@ def plan_violations(answer: Row, row: Row) -> list[str]:
     mission = answer["inputs"]
     points = mission["waypoints"]
     issues = feedback.waypoints(points, 1, 5)
+    issues.extend(_missing_leg(mission, row["goal"]))
     if any(math.hypot(*xy(p)) > 250 for p in points):
         issues.append("A waypoint exceeds the radial limit.")
     if points and xy(points[-1]) == (0, 0):
@@ -104,6 +117,10 @@ def reroute_violations(answer: Row, row: Row) -> list[str]:
     if not any(math.dist(xy(w), xy(zone)) >= zone["radius_m"] + 2 for w in request["waypoints"]):
         return ["A replacement route requires at least one permitted destination."]
     if error := reroute_error(request, points, SPEC):
+        if error == "zone_clearance":
+            path = [xy(request), *map(xy, points), (0, 0)]
+            return [issue for i, (a, b) in enumerate(pairwise(path), 1)
+                    for issue in feedback.clearance(f"Leg {i} (zone_clearance)", a, b, request["zones"])]
         return [f"Replacement route violates {error}. Check every leg including the return."]
     route = iter(points)
     for dest in request["waypoints"]:
@@ -145,8 +162,19 @@ def review_input(vehicle: str, commands: str) -> Row:
 
 
 def review_violations(answer: Row, row: Row) -> list[str]:
-    end = float(row["input"]["vehicle_log.csv"].splitlines()[-1].split(",")[0])
+    tables = row["input"]
+    times = [float(q["t_s"]) for q in csv.DictReader(StringIO(tables["vehicle_log.csv"]))]
+    end = times[-1]
     issues = []
+    # Check coverage only. Neither measurements nor diagnoses are filled in for the model.
+    last = times[-2] if len(times) > 1 and not end.is_integer() else end
+    windows = max(1, math.ceil(last / 10))
+    commands = sum(1 for _ in csv.DictReader(StringIO(tables["commands.csv"])))
+    for field in ("link_age_s", "sats", "gps_error_m", "battery_pct", "commands"):
+        expected = commands if field == "commands" else windows
+        actual = len(answer["sheet"][field])
+        if actual != expected:
+            issues.append(f"{field} line count is {actual}. The log requires {expected}.")
     if not 0 <= answer["time_s"] <= end:
         issues.append("The onset must be within the logged time interval.")
     if answer["label"] == "NOMINAL" and answer["time_s"] != 0:

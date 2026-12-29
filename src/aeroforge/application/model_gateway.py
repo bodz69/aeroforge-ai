@@ -5,7 +5,7 @@ import json
 import math
 from collections.abc import Callable, Mapping
 from concurrent.futures import Future
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from threading import Thread
 from time import monotonic
@@ -26,6 +26,12 @@ from aeroforge.domain.model import (
     ProviderError,
     RevisionMismatch,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class SeededRequest(ModelRequest):
+    """Keep sampling overrides in the request fingerprint and out of the messages."""
+    seed: int
 
 
 class ModelProvider(Protocol):
@@ -61,6 +67,8 @@ class Gateway:
     ) -> ModelResponse:
         start = monotonic()
         profile = self.registry.entries[request.model_profile]
+        if isinstance(request, SeededRequest):
+            profile = replace(profile, sampling={**(profile.sampling or {}), "seed": request.seed})
         request = replace(
             request, messages=[dict(message) for message in request.messages],
             tools=[tool if isinstance(tool, str) else dict(tool) for tool in request.tools],

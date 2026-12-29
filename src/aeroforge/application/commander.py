@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile, mkdtemp
 from time import monotonic
 
 from aeroforge.application import commander_rules as rules
-from aeroforge.application.commander_calls import ask_stage
+from aeroforge.application.commander_calls import ask_stage, pipeline_sha256
 from aeroforge.application.core_admission import Row
 from aeroforge.application.core_admission_v3 import admit, proposal
 from aeroforge.application.model_gateway import Gateway
@@ -81,13 +81,17 @@ def run(
     if environment is None:
         environment = dict(north_mps=site["wind_mps"], east_mps=0, seed=0, gust_sigma_mps=.35, gust_tau_s=2)
     identity = digest(encode([text, site, environment, incident]))
+    pipeline = pipeline_sha256()
     record: Row = json.loads(path.read_bytes()) if path.exists() else dict(
+        pipeline_sha256=pipeline,
         id=identity, text=text, site=site, stages={}, guard=asdict(check_goal(text)), fallback=[], model_s=0.,
     )
     if record["id"] != identity:
         raise ValueError("Mission changed during resume")
     if record.get("complete"):
         return record
+    if record.get("pipeline_sha256") != pipeline:
+        raise ValueError("Commander pipeline changed during resume")
     stages = record["stages"]
     run_id = identity[:32]
 
@@ -155,8 +159,10 @@ def run(
     record["mission"] = mission
     step(4)
     inputs = rules.preflight_input(site, mission)
-    verdict = ask("preflight", inputs, "Check this route. Zone radii already include the required buffer.")
     rule = record["preflight_rule"] = preflight.evaluate(inputs)
+    verdict = ask_stage(gateway, stages, save, trace_id or run_id, "preflight", inputs,
+                        "Check this route. Zone radii already include the required buffer.",
+                        allow_second=rule["decision"] == "GO")
     save()
     if not verdict:
         return finish("ERROR", "preflight")

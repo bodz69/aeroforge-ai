@@ -1,0 +1,99 @@
+{
+  "type": "object",
+  "required": [
+    "sheet",
+    "evidence",
+    "label",
+    "time_s"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "required": [
+        "link_age_s",
+        "sats",
+        "gps_error_m",
+        "battery_pct",
+        "commands",
+        "broken"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "link_age_s": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90
+          },
+          "maxItems": 60
+        },
+        "sats": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90
+          },
+          "maxItems": 60
+        },
+        "gps_error_m": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90
+          },
+          "maxItems": 60
+        },
+        "battery_pct": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90
+          },
+          "maxItems": 60
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90
+          },
+          "maxItems": 60
+        },
+        "broken": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90
+          },
+          "maxItems": 60
+        }
+      }
+    },
+    "evidence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "label": {
+      "type": "string",
+      "enum": [
+        "NOMINAL",
+        "LINK_LOSS",
+        "BATTERY_DROP",
+        "GPS_LOSS",
+        "GPS_GLITCH",
+        "AIRSPACE_CHANGE"
+      ]
+    },
+    "time_s": {
+      "type": "number"
+    }
+  }
+}

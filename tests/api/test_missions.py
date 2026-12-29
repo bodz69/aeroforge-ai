@@ -175,3 +175,17 @@ def test_mission_page(server):
         code, _, raw = request(server, "GET", "/aero/" + asset, token=None)
         assert code == 200 and b"innerHTML" not in raw
     assert b'id="mb-token"' in html and b'maxlength="1000"' in html
+
+
+@pytest.mark.usefixtures("simulated")
+def test_independent_preflight_stays_in_step_four(server, monkeypatch):
+    monkeypatch.setattr(missions, "CoreExecutor", Flight)
+    rid = submit(server)
+    serve(server, provider(preflight=[dict(decision="NO_GO", reasons=["NO_FLY_ZONE"])]))
+    data = read(server, rid)
+    steps = data["output"]["steps"]
+    assert data["status"] == "DONE" and len(steps) == 9
+    step = steps[3]
+    assert step["state"] == "done" and not step["repaired"] and not step["replaced"]
+    assert step["first"]["decision"] == "NO_GO" and step["second"]["decision"] == "GO"
+    assert "sheet" not in step["first"] and "sheet" not in step["second"]

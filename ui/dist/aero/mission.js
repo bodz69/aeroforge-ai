@@ -100,6 +100,9 @@ window.openMission = function ({ $, h, svgEl, isMock, buildWaypointSvg, renderAl
         (ended ? "skipped" : "pending");
       const detail = [cls === "skipped" ? "Không thực hiện" : s.sentence || "Chờ đến lượt."];
       if (s.repaired) detail.push(h("strong", {}, " AI đã sửa câu trả lời một lần theo quy tắc."));
+      if ("second" in s) detail.push(h("strong", {}, s.second?.decision ?
+        " AI kiểm tra lại độc lập lần hai và kết luận " + translated(s.second.decision) + "." :
+        " Lần kiểm tra độc lập thứ hai không có kết quả hợp lệ."));
       if (s.replaced) detail.push(h("strong", {}, s.first?.decision === "GO" ?
         " Quy tắc đã thay quyết định cho bay của AI." : " Quy tắc đã thay quyết định của AI."));
       const who = s.who || owner;
