@@ -1,0 +1,179 @@
+{
+  "request_id": "r110d9eb84ad",
+  "skill": "mission",
+  "text": "Bay hình vuông cạnh 80 m, bắt đầu về phía bắc, rẽ phải rồi quay về.",
+  "input": {
+    "site": {
+      "zones": [
+        {
+          "north_m": 42,
+          "east_m": 38,
+          "radius_m": 14
+        }
+      ],
+      "battery_pct": 100,
+      "wind_mps": 0,
+      "gust_mps": 15,
+      "sats": 12
+    }
+  },
+  "status": "REJECTED",
+  "created_at": "2026-12-28T23:58:45.980398+00:00",
+  "started_at": "2026-12-28T23:58:45.985123+00:00",
+  "finished_at": "2026-12-28T23:58:46.015448+00:00",
+  "summary": "Từ chối bay vì gió giật quá mạnh.",
+  "output": {
+    "steps": [
+      {
+        "number": 1,
+        "who": "rule",
+        "title": "Kiểm tra giới hạn bay",
+        "state": "done",
+        "seconds": 0.003,
+        "sentence": "Yêu cầu nằm trong giới hạn cho phép.",
+        "first": null,
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:45.990281+00:00"
+      },
+      {
+        "number": 2,
+        "who": "AI",
+        "title": "Hiểu yêu cầu",
+        "state": "done",
+        "seconds": 0.005,
+        "sentence": "Bay cao 10 m với tốc độ 5 m/s.",
+        "first": {
+          "target": null,
+          "takeoff_alt_m": 10,
+          "cruise_speed_mps": 5,
+          "reason": "Bay đúng hình yêu cầu.",
+          "kind": "SHAPE"
+        },
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:45.992833+00:00"
+      },
+      {
+        "number": 3,
+        "who": "AI",
+        "title": "Vạch đường bay",
+        "state": "done",
+        "seconds": 0.005,
+        "sentence": "Đi qua 3 điểm rồi quay về nơi cất cánh.",
+        "first": {
+          "rationale": "square",
+          "goal_fits_envelope": true,
+          "inputs": {
+            "takeoff_alt_m": 10,
+            "cruise_speed_mps": 5,
+            "home_tolerance_m": 1.5,
+            "waypoints": [
+              {
+                "north_m": 80,
+                "east_m": 0
+              },
+              {
+                "north_m": 80,
+                "east_m": 80
+              },
+              {
+                "north_m": 0,
+                "east_m": 80
+              }
+            ]
+          }
+        },
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:45.997411+00:00"
+      },
+      {
+        "number": 4,
+        "who": "rule",
+        "title": "Kiểm tra trước khi bay",
+        "state": "refused",
+        "seconds": 0.006,
+        "sentence": "Từ chối bay vì gió giật quá mạnh.",
+        "first": {
+          "decision": "GO",
+          "reasons": [],
+          "est_time_s": 99.0,
+          "est_energy_wh": 11.058722225787701,
+          "explanation": "WIND_HIGH"
+        },
+        "repaired": false,
+        "replaced": true,
+        "started_at": "2026-12-28T23:58:46.002156+00:00"
+      },
+      {
+        "number": 5,
+        "who": "rule",
+        "title": "Cho phép cất cánh",
+        "state": "waiting",
+        "seconds": 0,
+        "sentence": "Chờ đến lượt.",
+        "first": null,
+        "repaired": false,
+        "replaced": false
+      },
+      {
+        "number": 6,
+        "who": "core",
+        "title": "Bay mô phỏng",
+        "state": "waiting",
+        "seconds": 0,
+        "sentence": "Chờ đến lượt.",
+        "first": null,
+        "repaired": false,
+        "replaced": false
+      },
+      {
+        "number": 7,
+        "who": "core",
+        "title": "Xử lý tình huống",
+        "state": "waiting",
+        "seconds": 0,
+        "sentence": "Chờ đến lượt.",
+        "first": null,
+        "repaired": false,
+        "replaced": false
+      },
+      {
+        "number": 8,
+        "who": "AI",
+        "title": "Đọc nhật ký máy bay",
+        "state": "waiting",
+        "seconds": 0,
+        "sentence": "Chờ đến lượt.",
+        "first": null,
+        "repaired": false,
+        "replaced": false
+      },
+      {
+        "number": 9,
+        "who": "AI",
+        "title": "Viết báo cáo",
+        "state": "done",
+        "seconds": 0.006,
+        "sentence": "Đã hoàn tất.",
+        "first": {
+          "text": "Gió giật quá mạnh để cất cánh. Hãy chờ gió dịu rồi thử lại."
+        },
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:46.008131+00:00"
+      }
+    ],
+    "report": "Gió giật quá mạnh để cất cánh. Hãy chờ gió dịu rồi thử lại. Dùng mặc định 10 m, 5 m/s. Mô phỏng không xét hạ cánh tại nhà khách, nhiều đích có vùng cấm, nhiều sự cố, vùng cấm không tròn hay đo gió trên máy bay."
+  },
+  "safety": {
+    "status": "REJECTED",
+    "detail": "Từ chối bay vì gió giật quá mạnh."
+  },
+  "flight_task_id": null,
+  "error": null,
+  "routed_skill": null,
+  "route_reason": null,
+  "verdict": null
+}

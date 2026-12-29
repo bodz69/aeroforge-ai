@@ -1,4 +1,7 @@
 import json
+import os
+import signal
+import tempfile
 from contextlib import closing
 
 import pytest
@@ -122,11 +125,19 @@ def test_private_until_landing_and_repair(server, monkeypatch, kind):
 def test_restart_during_flight(server, monkeypatch):
     rid = submit(server)
     submit(server)
+
     def stop(*args, **kwargs):
-        raise KeyboardInterrupt
+        os.kill(os.getpid(), signal.SIGKILL)
+
     monkeypatch.setattr(missions.CoreExecutor, "execute", stop)
-    with pytest.raises(KeyboardInterrupt):
-        serve(server, provider())
+    pid = os.fork()
+    if pid == 0:
+        try:
+            tempfile.tempdir = str(server.data_dir)
+            serve(server, provider())
+        finally:
+            os._exit(1)
+    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == -signal.SIGKILL
     assert read(server, rid)["output"]["steps"][5]["state"] == "running"
     with closing(connect(server.database)) as db:
         assert requests._claim_next(db) is None
@@ -154,3 +165,13 @@ def test_auth_limits_and_history(server):
     assert request(server, "POST", URL, body=BODY)[0] == 429
     status, _, history = request(server, "GET", "/api/aero/missions", token=None)
     assert status == 200 and [m["request_id"] for m in history["missions"]] == ids[::-1][:10]
+
+
+def test_mission_page(server):
+    _, _, html = request(server, "GET", "/aero/", token=None)
+    assert html.index(b'id="tab-tong-quan"') < html.index(b'id="tab-chi-huy-bay"') < html.index(b'id="tab-linh-vuc"')
+    for asset in ("mission.js", "mission.css"):
+        assert asset.encode() in html
+        code, _, raw = request(server, "GET", "/aero/" + asset, token=None)
+        assert code == 200 and b"innerHTML" not in raw
+    assert b'id="mb-token"' in html and b'maxlength="1000"' in html

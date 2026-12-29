@@ -141,6 +141,8 @@ def fly(db: sqlite3.Connection, gateway: Gateway, request_id: str, text: str,
                 why = ", ".join(_REASONS.get(r, "không đáp ứng điều kiện an toàn") for r in reasons)
                 summary = f"Từ chối bay vì {why}."
                 step.update(state="refused", sentence=summary)
+                if current == 4 and record["preflight_rule"]["decision"] == "GO":
+                    step.update(who="AI")
                 if "preflight_veto" in record["fallback"] or "admission_veto" in record["fallback"]:
                     step.update(who="rule", replaced=True)
             elif number == 9 and record["outcome"] == "ERROR":
@@ -159,6 +161,11 @@ def fly(db: sqlite3.Connection, gateway: Gateway, request_id: str, text: str,
             record = commander.run(gateway, inputs["site"], text, out=Path(directory), executor=CoreExecutor(),
                                    incident=inputs.get("practice_incident"), on_step=transition, trace_id=request_id)
             output["report"] = record["report"][:3000]
+            if record["template"]:
+                # The generic template can contain internal rejection and fault codes.
+                outcome = record["outcome"]
+                result = {"PASS": "Chuyến bay đạt yêu cầu.", "FAIL": "Chuyến bay chưa đạt yêu cầu."}
+                output["report"] = result.get(outcome, summary) + " " + commander.rules.notice(record["facts"])
             if "flight" in record:
                 output.update(_replay(Path(directory) / record["evidence_dir"], record))
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, ArithmeticError, csv.Error):

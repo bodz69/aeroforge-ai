@@ -201,7 +201,7 @@ def _mission(inputs: Row) -> Row:
         if kind.keys() - {"kind", "seed"} or "seed" in inputs:
             raise ValidationError("Cần kiểm tra lại tình huống.")
         seed = kind.get("seed", seed)
-        kind = kind.get("kind")
+        kind = kind.get("kind", "")
     if type(seed) is not int or not 0 <= seed < 2**32:
         raise ValidationError("Số dùng để lặp lại tình huống không hợp lệ.")
     if kind in (None, "none"):
@@ -353,7 +353,7 @@ def enqueue_request(
     db: sqlite3.Connection, skill: str, text: str, inputs: Row, submitted_by: str,
     linked_flight: str | None = None,
 ) -> dict[str, str | None]:
-    """Queue an already validated, dashboard request."""
+    """Queue an already validated dashboard request."""
     request_id = "r" + uuid4().hex[:11]
     created_at = _now()
     input_json = json.dumps(inputs, ensure_ascii=False, allow_nan=False)

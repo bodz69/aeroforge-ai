@@ -1,0 +1,1039 @@
+{
+  "request_id": "rd0864cf98d4",
+  "skill": "mission",
+  "text": "Bay hình vuông cạnh 80 m, bắt đầu về phía bắc, rẽ phải rồi quay về.",
+  "input": {
+    "site": {
+      "zones": [
+        {
+          "north_m": 42,
+          "east_m": 38,
+          "radius_m": 14
+        }
+      ],
+      "battery_pct": 100,
+      "wind_mps": 0,
+      "gust_mps": 0,
+      "sats": 12
+    }
+  },
+  "status": "DONE",
+  "created_at": "2026-12-28T23:58:40.634078+00:00",
+  "started_at": "2026-12-28T23:58:40.639515+00:00",
+  "finished_at": "2026-12-28T23:58:45.973840+00:00",
+  "summary": "Chuyến bay đạt yêu cầu.",
+  "output": {
+    "steps": [
+      {
+        "number": 1,
+        "who": "rule",
+        "title": "Kiểm tra giới hạn bay",
+        "state": "done",
+        "seconds": 0.002,
+        "sentence": "Yêu cầu nằm trong giới hạn cho phép.",
+        "first": null,
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:40.645388+00:00"
+      },
+      {
+        "number": 2,
+        "who": "AI",
+        "title": "Hiểu yêu cầu",
+        "state": "done",
+        "seconds": 0.005,
+        "sentence": "Bay cao 10 m với tốc độ 5 m/s.",
+        "first": {
+          "target": null,
+          "takeoff_alt_m": 10,
+          "cruise_speed_mps": 5,
+          "reason": "Bay đúng hình yêu cầu.",
+          "kind": "SHAPE"
+        },
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:40.647830+00:00"
+      },
+      {
+        "number": 3,
+        "who": "AI",
+        "title": "Vạch đường bay",
+        "state": "done",
+        "seconds": 0.005,
+        "sentence": "Đi qua 3 điểm rồi quay về nơi cất cánh.",
+        "first": {
+          "rationale": "square",
+          "goal_fits_envelope": true,
+          "inputs": {
+            "takeoff_alt_m": 10,
+            "cruise_speed_mps": 5,
+            "home_tolerance_m": 1.5,
+            "waypoints": [
+              {
+                "north_m": 80,
+                "east_m": 0
+              },
+              {
+                "north_m": 80,
+                "east_m": 80
+              },
+              {
+                "north_m": 0,
+                "east_m": 80
+              }
+            ]
+          }
+        },
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:40.652832+00:00"
+      },
+      {
+        "number": 4,
+        "who": "AI+rule",
+        "title": "Kiểm tra trước khi bay",
+        "state": "done",
+        "seconds": 0.006,
+        "sentence": "AI và quy tắc an toàn đều đồng ý cho bay.",
+        "first": {
+          "decision": "GO",
+          "reasons": [],
+          "est_time_s": 99.0,
+          "est_energy_wh": 11.058722225787701,
+          "explanation": "All checks passed."
+        },
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:40.657360+00:00"
+      },
+      {
+        "number": 5,
+        "who": "rule",
+        "title": "Cho phép cất cánh",
+        "state": "done",
+        "seconds": 0.008,
+        "sentence": "Đường bay và pin dự phòng đạt yêu cầu.",
+        "first": null,
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:40.663399+00:00"
+      },
+      {
+        "number": 6,
+        "who": "core",
+        "title": "Bay mô phỏng",
+        "state": "done",
+        "seconds": 5.222,
+        "sentence": "Đã ghi lại hành trình mô phỏng.",
+        "first": null,
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:40.671629+00:00"
+      },
+      {
+        "number": 7,
+        "who": "core",
+        "title": "Xử lý tình huống",
+        "state": "done",
+        "seconds": 0.049,
+        "sentence": "Máy bay tự xử lý theo quy tắc trên khoang.",
+        "first": null,
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:45.893650+00:00"
+      },
+      {
+        "number": 8,
+        "who": "AI",
+        "title": "Đọc nhật ký máy bay",
+        "state": "done",
+        "seconds": 0.008,
+        "sentence": "Đã đối chiếu nhật ký với diễn biến chuyến bay.",
+        "first": {
+          "label": "NOMINAL",
+          "evidence": "Độ cao và pin ổn định trong hành trình.",
+          "time_s": 0
+        },
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:45.942239+00:00"
+      },
+      {
+        "number": 9,
+        "who": "AI",
+        "title": "Viết báo cáo",
+        "state": "done",
+        "seconds": 0.008,
+        "sentence": "Đã hoàn tất.",
+        "first": {
+          "text": "Máy bay đã đi hết đường bay hình vuông và hạ cánh tại nơi xuất phát."
+        },
+        "repaired": false,
+        "replaced": false,
+        "started_at": "2026-12-28T23:58:45.949831+00:00"
+      }
+    ],
+    "route": {
+      "cruise_speed_mps": 5,
+      "home_tolerance_m": 1.5,
+      "takeoff_alt_m": 10,
+      "waypoints": [
+        {
+          "east_m": 0,
+          "north_m": 80
+        },
+        {
+          "east_m": 80,
+          "north_m": 80
+        },
+        {
+          "east_m": 80,
+          "north_m": 0
+        }
+      ]
+    },
+    "report": "Máy bay đã đi hết đường bay hình vuông và hạ cánh tại nơi xuất phát. Dùng mặc định 10 m, 5 m/s. Mô phỏng không xét hạ cánh tại nhà khách, nhiều đích có vùng cấm, nhiều sự cố, vùng cấm không tròn hay đo gió trên máy bay.",
+    "track": [
+      {
+        "t": 0.0,
+        "north": 0.0,
+        "east": 0.0,
+        "rel_alt": -0.0,
+        "battery": 100.0
+      },
+      {
+        "t": 1.0,
+        "north": -0.052,
+        "east": 0.002,
+        "rel_alt": 0.355,
+        "battery": 99.941
+      },
+      {
+        "t": 2.0,
+        "north": 0.024,
+        "east": 0.045,
+        "rel_alt": 1.555,
+        "battery": 99.876
+      },
+      {
+        "t": 3.0,
+        "north": 0.072,
+        "east": 0.031,
+        "rel_alt": 2.837,
+        "battery": 99.813
+      },
+      {
+        "t": 4.0,
+        "north": 0.154,
+        "east": 0.017,
+        "rel_alt": 4.52,
+        "battery": 99.752
+      },
+      {
+        "t": 5.0,
+        "north": 0.101,
+        "east": -0.078,
+        "rel_alt": 6.127,
+        "battery": 99.691
+      },
+      {
+        "t": 6.0,
+        "north": -0.013,
+        "east": -0.07,
+        "rel_alt": 7.522,
+        "battery": 99.629
+      },
+      {
+        "t": 7.0,
+        "north": -0.089,
+        "east": -0.017,
+        "rel_alt": 8.958,
+        "battery": 99.572
+      },
+      {
+        "t": 8.0,
+        "north": 0.06,
+        "east": -0.017,
+        "rel_alt": 9.844,
+        "battery": 99.51
+      },
+      {
+        "t": 9.0,
+        "north": 3.449,
+        "east": 0.075,
+        "rel_alt": 10.114,
+        "battery": 99.446
+      },
+      {
+        "t": 10.0,
+        "north": 8.427,
+        "east": -0.118,
+        "rel_alt": 9.992,
+        "battery": 99.387
+      },
+      {
+        "t": 11.0,
+        "north": 13.47,
+        "east": -0.074,
+        "rel_alt": 9.819,
+        "battery": 99.325
+      },
+      {
+        "t": 12.0,
+        "north": 18.559,
+        "east": -0.001,
+        "rel_alt": 9.971,
+        "battery": 99.264
+      },
+      {
+        "t": 13.0,
+        "north": 23.511,
+        "east": -0.02,
+        "rel_alt": 9.999,
+        "battery": 99.204
+      },
+      {
+        "t": 14.0,
+        "north": 28.368,
+        "east": -0.028,
+        "rel_alt": 9.885,
+        "battery": 99.144
+      },
+      {
+        "t": 15.0,
+        "north": 33.253,
+        "east": 0.108,
+        "rel_alt": 9.876,
+        "battery": 99.083
+      },
+      {
+        "t": 16.0,
+        "north": 38.359,
+        "east": 0.056,
+        "rel_alt": 10.062,
+        "battery": 99.023
+      },
+      {
+        "t": 17.0,
+        "north": 43.44,
+        "east": -0.033,
+        "rel_alt": 9.893,
+        "battery": 98.963
+      },
+      {
+        "t": 18.0,
+        "north": 48.479,
+        "east": 0.018,
+        "rel_alt": 10.047,
+        "battery": 98.902
+      },
+      {
+        "t": 19.0,
+        "north": 53.431,
+        "east": 0.146,
+        "rel_alt": 10.052,
+        "battery": 98.841
+      },
+      {
+        "t": 20.0,
+        "north": 58.45,
+        "east": -0.047,
+        "rel_alt": 9.895,
+        "battery": 98.781
+      },
+      {
+        "t": 21.0,
+        "north": 63.478,
+        "east": 0.034,
+        "rel_alt": 9.968,
+        "battery": 98.721
+      },
+      {
+        "t": 22.0,
+        "north": 68.339,
+        "east": -0.104,
+        "rel_alt": 9.829,
+        "battery": 98.659
+      },
+      {
+        "t": 23.0,
+        "north": 73.35,
+        "east": -0.082,
+        "rel_alt": 9.856,
+        "battery": 98.598
+      },
+      {
+        "t": 24.0,
+        "north": 77.159,
+        "east": 0.034,
+        "rel_alt": 9.959,
+        "battery": 98.535
+      },
+      {
+        "t": 25.0,
+        "north": 78.821,
+        "east": 0.041,
+        "rel_alt": 9.982,
+        "battery": 98.475
+      },
+      {
+        "t": 26.0,
+        "north": 79.531,
+        "east": 0.874,
+        "rel_alt": 10.249,
+        "battery": 98.401
+      },
+      {
+        "t": 27.0,
+        "north": 79.885,
+        "east": 5.34,
+        "rel_alt": 10.189,
+        "battery": 98.341
+      },
+      {
+        "t": 28.0,
+        "north": 80.145,
+        "east": 10.314,
+        "rel_alt": 10.106,
+        "battery": 98.279
+      },
+      {
+        "t": 29.0,
+        "north": 80.063,
+        "east": 15.29,
+        "rel_alt": 10.042,
+        "battery": 98.219
+      },
+      {
+        "t": 30.0,
+        "north": 79.981,
+        "east": 20.256,
+        "rel_alt": 9.925,
+        "battery": 98.158
+      },
+      {
+        "t": 31.0,
+        "north": 80.068,
+        "east": 25.168,
+        "rel_alt": 9.925,
+        "battery": 98.096
+      },
+      {
+        "t": 32.0,
+        "north": 79.909,
+        "east": 30.225,
+        "rel_alt": 9.896,
+        "battery": 98.036
+      },
+      {
+        "t": 33.0,
+        "north": 79.916,
+        "east": 35.124,
+        "rel_alt": 9.968,
+        "battery": 97.975
+      },
+      {
+        "t": 34.0,
+        "north": 79.975,
+        "east": 40.149,
+        "rel_alt": 9.96,
+        "battery": 97.914
+      },
+      {
+        "t": 35.0,
+        "north": 79.95,
+        "east": 45.2,
+        "rel_alt": 9.968,
+        "battery": 97.853
+      },
+      {
+        "t": 36.0,
+        "north": 80.058,
+        "east": 50.17,
+        "rel_alt": 9.916,
+        "battery": 97.791
+      },
+      {
+        "t": 37.0,
+        "north": 79.894,
+        "east": 55.055,
+        "rel_alt": 9.986,
+        "battery": 97.731
+      },
+      {
+        "t": 38.0,
+        "north": 79.956,
+        "east": 60.131,
+        "rel_alt": 9.842,
+        "battery": 97.669
+      },
+      {
+        "t": 39.0,
+        "north": 79.989,
+        "east": 65.152,
+        "rel_alt": 9.952,
+        "battery": 97.607
+      },
+      {
+        "t": 40.0,
+        "north": 80.08,
+        "east": 70.278,
+        "rel_alt": 9.953,
+        "battery": 97.547
+      },
+      {
+        "t": 41.0,
+        "north": 80.051,
+        "east": 75.093,
+        "rel_alt": 10.054,
+        "battery": 97.485
+      },
+      {
+        "t": 42.0,
+        "north": 79.948,
+        "east": 77.962,
+        "rel_alt": 9.948,
+        "battery": 97.423
+      },
+      {
+        "t": 43.0,
+        "north": 80.039,
+        "east": 79.123,
+        "rel_alt": 9.953,
+        "battery": 97.361
+      },
+      {
+        "t": 44.0,
+        "north": 78.073,
+        "east": 79.732,
+        "rel_alt": 10.237,
+        "battery": 97.288
+      },
+      {
+        "t": 45.0,
+        "north": 73.239,
+        "east": 79.916,
+        "rel_alt": 9.982,
+        "battery": 97.226
+      },
+      {
+        "t": 46.0,
+        "north": 68.224,
+        "east": 80.036,
+        "rel_alt": 10.004,
+        "battery": 97.165
+      },
+      {
+        "t": 47.0,
+        "north": 63.132,
+        "east": 80.079,
+        "rel_alt": 9.984,
+        "battery": 97.103
+      },
+      {
+        "t": 48.0,
+        "north": 58.045,
+        "east": 80.031,
+        "rel_alt": 10.026,
+        "battery": 97.043
+      },
+      {
+        "t": 49.0,
+        "north": 53.059,
+        "east": 80.034,
+        "rel_alt": 10.038,
+        "battery": 96.982
+      },
+      {
+        "t": 50.0,
+        "north": 48.117,
+        "east": 80.054,
+        "rel_alt": 10.032,
+        "battery": 96.921
+      },
+      {
+        "t": 51.0,
+        "north": 43.024,
+        "east": 79.967,
+        "rel_alt": 10.067,
+        "battery": 96.86
+      },
+      {
+        "t": 52.0,
+        "north": 37.942,
+        "east": 80.077,
+        "rel_alt": 10.005,
+        "battery": 96.8
+      },
+      {
+        "t": 53.0,
+        "north": 32.961,
+        "east": 79.985,
+        "rel_alt": 9.974,
+        "battery": 96.739
+      },
+      {
+        "t": 54.0,
+        "north": 27.954,
+        "east": 80.068,
+        "rel_alt": 10.039,
+        "battery": 96.678
+      },
+      {
+        "t": 55.0,
+        "north": 22.975,
+        "east": 79.919,
+        "rel_alt": 10.049,
+        "battery": 96.617
+      },
+      {
+        "t": 56.0,
+        "north": 17.891,
+        "east": 80.035,
+        "rel_alt": 10.024,
+        "battery": 96.557
+      },
+      {
+        "t": 57.0,
+        "north": 12.941,
+        "east": 80.117,
+        "rel_alt": 10.01,
+        "battery": 96.496
+      },
+      {
+        "t": 58.0,
+        "north": 7.93,
+        "east": 80.074,
+        "rel_alt": 9.877,
+        "battery": 96.434
+      },
+      {
+        "t": 59.0,
+        "north": 3.654,
+        "east": 79.962,
+        "rel_alt": 10.05,
+        "battery": 96.374
+      },
+      {
+        "t": 60.0,
+        "north": 1.579,
+        "east": 79.976,
+        "rel_alt": 10.077,
+        "battery": 96.312
+      },
+      {
+        "t": 61.0,
+        "north": 0.7,
+        "east": 79.919,
+        "rel_alt": 10.085,
+        "battery": 96.246
+      },
+      {
+        "t": 62.0,
+        "north": 0.181,
+        "east": 76.846,
+        "rel_alt": 10.233,
+        "battery": 96.177
+      },
+      {
+        "t": 63.0,
+        "north": -0.116,
+        "east": 71.661,
+        "rel_alt": 10.001,
+        "battery": 96.115
+      },
+      {
+        "t": 64.0,
+        "north": -0.019,
+        "east": 66.65,
+        "rel_alt": 9.955,
+        "battery": 96.054
+      },
+      {
+        "t": 65.0,
+        "north": -0.02,
+        "east": 61.744,
+        "rel_alt": 9.87,
+        "battery": 95.992
+      },
+      {
+        "t": 66.0,
+        "north": -0.024,
+        "east": 56.753,
+        "rel_alt": 9.929,
+        "battery": 95.932
+      },
+      {
+        "t": 67.0,
+        "north": 0.154,
+        "east": 51.853,
+        "rel_alt": 10.036,
+        "battery": 95.871
+      },
+      {
+        "t": 68.0,
+        "north": -0.005,
+        "east": 46.919,
+        "rel_alt": 9.842,
+        "battery": 95.809
+      },
+      {
+        "t": 69.0,
+        "north": 0.029,
+        "east": 41.859,
+        "rel_alt": 9.801,
+        "battery": 95.746
+      },
+      {
+        "t": 70.0,
+        "north": -0.012,
+        "east": 36.913,
+        "rel_alt": 10.088,
+        "battery": 95.685
+      },
+      {
+        "t": 71.0,
+        "north": 0.078,
+        "east": 31.809,
+        "rel_alt": 9.901,
+        "battery": 95.623
+      },
+      {
+        "t": 72.0,
+        "north": 0.064,
+        "east": 26.723,
+        "rel_alt": 10.005,
+        "battery": 95.561
+      },
+      {
+        "t": 73.0,
+        "north": -0.005,
+        "east": 21.794,
+        "rel_alt": 9.918,
+        "battery": 95.499
+      },
+      {
+        "t": 74.0,
+        "north": 0.008,
+        "east": 16.752,
+        "rel_alt": 10.082,
+        "battery": 95.438
+      },
+      {
+        "t": 75.0,
+        "north": -0.016,
+        "east": 11.779,
+        "rel_alt": 9.893,
+        "battery": 95.377
+      },
+      {
+        "t": 76.0,
+        "north": 0.03,
+        "east": 6.871,
+        "rel_alt": 9.963,
+        "battery": 95.315
+      },
+      {
+        "t": 77.0,
+        "north": -0.115,
+        "east": 3.089,
+        "rel_alt": 9.949,
+        "battery": 95.251
+      },
+      {
+        "t": 78.0,
+        "north": -0.027,
+        "east": 1.195,
+        "rel_alt": 10.096,
+        "battery": 95.191
+      },
+      {
+        "t": 79.0,
+        "north": -0.004,
+        "east": 0.535,
+        "rel_alt": 9.94,
+        "battery": 95.134
+      },
+      {
+        "t": 80.0,
+        "north": -0.001,
+        "east": 0.237,
+        "rel_alt": 9.05,
+        "battery": 95.076
+      },
+      {
+        "t": 81.0,
+        "north": 0.01,
+        "east": 0.057,
+        "rel_alt": 8.135,
+        "battery": 95.017
+      },
+      {
+        "t": 82.0,
+        "north": -0.009,
+        "east": 0.067,
+        "rel_alt": 7.04,
+        "battery": 94.956
+      },
+      {
+        "t": 83.0,
+        "north": -0.16,
+        "east": -0.074,
+        "rel_alt": 6.048,
+        "battery": 94.896
+      },
+      {
+        "t": 84.0,
+        "north": -0.011,
+        "east": -0.202,
+        "rel_alt": 4.965,
+        "battery": 94.835
+      },
+      {
+        "t": 85.0,
+        "north": 0.025,
+        "east": -0.021,
+        "rel_alt": 3.659,
+        "battery": 94.774
+      },
+      {
+        "t": 86.0,
+        "north": -0.035,
+        "east": -0.08,
+        "rel_alt": 3.027,
+        "battery": 94.714
+      },
+      {
+        "t": 87.0,
+        "north": 0.024,
+        "east": -0.157,
+        "rel_alt": 1.971,
+        "battery": 94.654
+      },
+      {
+        "t": 88.0,
+        "north": 0.033,
+        "east": -0.06,
+        "rel_alt": 0.85,
+        "battery": 94.593
+      },
+      {
+        "t": 89.0,
+        "north": 0.062,
+        "east": 0.137,
+        "rel_alt": -0.061,
+        "battery": 94.532
+      },
+      {
+        "t": 90.0,
+        "north": 0.108,
+        "east": 0.124,
+        "rel_alt": -0.117,
+        "battery": 94.509
+      },
+      {
+        "t": 90.403,
+        "north": 0.108,
+        "east": 0.124,
+        "rel_alt": -0.117,
+        "battery": 94.509
+      }
+    ],
+    "commands": [
+      {
+        "t": 0.0,
+        "command": "UPLOAD_MISSION",
+        "inputs": {
+          "cruise_speed_mps": 5,
+          "home_tolerance_m": 1.5,
+          "takeoff_alt_m": 10,
+          "waypoints": [
+            {
+              "east_m": 0,
+              "north_m": 80
+            },
+            {
+              "east_m": 80,
+              "north_m": 80
+            },
+            {
+              "east_m": 80,
+              "north_m": 0
+            }
+          ]
+        }
+      },
+      {
+        "t": 0.0,
+        "command": "SET_ZONES",
+        "zones": [
+          {
+            "east_m": 38,
+            "north_m": 42,
+            "radius_m": 14
+          }
+        ]
+      },
+      {
+        "t": 0.1,
+        "command": "ARM"
+      },
+      {
+        "t": 0.1,
+        "command": "START"
+      }
+    ],
+    "verdict": "PASS",
+    "checks": [
+      {
+        "name": "artifact_inventory",
+        "ok": true
+      },
+      {
+        "name": "integrity:telemetry.jsonl",
+        "ok": true
+      },
+      {
+        "name": "integrity:events.jsonl",
+        "ok": true
+      },
+      {
+        "name": "integrity:ground_truth.json",
+        "ok": true
+      },
+      {
+        "name": "integrity:aerolink.jsonl",
+        "ok": true
+      },
+      {
+        "name": "integrity:incident.json",
+        "ok": true
+      },
+      {
+        "name": "integrity:vehicle_log.csv",
+        "ok": true
+      },
+      {
+        "name": "integrity:commands.csv",
+        "ok": true
+      },
+      {
+        "name": "freshness",
+        "ok": true
+      },
+      {
+        "name": "landing_and_coast",
+        "ok": true
+      },
+      {
+        "name": "ceiling",
+        "ok": true
+      },
+      {
+        "name": "zones",
+        "ok": true
+      },
+      {
+        "name": "geofence",
+        "ok": true
+      },
+      {
+        "name": "max_ground_speed_mps",
+        "ok": true
+      },
+      {
+        "name": "event_sequence",
+        "ok": true
+      },
+      {
+        "name": "min_samples",
+        "ok": true
+      },
+      {
+        "name": "telemetry_monotonic",
+        "ok": true
+      },
+      {
+        "name": "telemetry_rate",
+        "ok": true
+      },
+      {
+        "name": "telemetry_gaps",
+        "ok": true
+      },
+      {
+        "name": "event_timing",
+        "ok": true
+      },
+      {
+        "name": "home_position",
+        "ok": true
+      },
+      {
+        "name": "position_coverage",
+        "ok": true
+      },
+      {
+        "name": "max_altitude",
+        "ok": true
+      },
+      {
+        "name": "geofence",
+        "ok": true
+      },
+      {
+        "name": "takeoff",
+        "ok": true
+      },
+      {
+        "name": "waypoint_1",
+        "ok": true
+      },
+      {
+        "name": "waypoint_2",
+        "ok": true
+      },
+      {
+        "name": "waypoint_3",
+        "ok": true
+      },
+      {
+        "name": "return_to_launch",
+        "ok": true
+      },
+      {
+        "name": "landed_and_disarmed",
+        "ok": true
+      },
+      {
+        "name": "return_home",
+        "ok": true
+      },
+      {
+        "name": "max_route_distance_m",
+        "ok": true
+      },
+      {
+        "name": "max_ground_speed_mps",
+        "ok": true
+      }
+    ],
+    "incident": null,
+    "landed": true,
+    "review": {
+      "label": "NOMINAL",
+      "time_s": 0,
+      "evidence": "Độ cao và pin ổn định trong hành trình.",
+      "correct": true
+    }
+  },
+  "safety": {
+    "status": "PASSED",
+    "detail": "Được phép bay mô phỏng."
+  },
+  "flight_task_id": null,
+  "error": null,
+  "routed_skill": null,
+  "route_reason": null,
+  "verdict": "PASS"
+}
