@@ -132,19 +132,54 @@ def test_prearm_wish_and_home_examples():
     role = registry.role_for("prearm")
     homes = Counter()
     wishes = []
+    gps_only = two_enabled = False
     for example in role.instruction.split("\nExample ")[1:]:
-        sheet = json.loads(example.split("\nAnswer: ")[1].splitlines()[0])["sheet"]
+        answer = json.loads(example.split("\nAnswer: ")[1].splitlines()[0])
+        sheet = answer["sheet"]
         wish = sheet["wish"]
         assert '"' not in wish
         wishes.append(wish)
+        health = sheet["health"]
+        assert all(line.endswith(("yes, ok", "no, BROKEN")) for line in health)
+        if health[0].endswith("2 >= 3 no, BROKEN") and health[1].endswith("yes, ok"):
+            assert all(not line.startswith("ARM_HOME ") for line in sheet["responses"])
+            gps_only |= answer["messages"] == ["ARM_GPS"]
+        if all(", enabled," in line for line in health):
+            assert sheet["disabled_risks"] == []
+            if "bypass no" in wish and sum(line.endswith("BROKEN") for line in health) == 2:
+                assert answer["decision"] == "NOT_READY"
+                two_enabled = True
         for line in sheet["responses"]:
             if line.startswith("ARM_HOME "):
                 homes[("en" if wish.isascii() else "vi", line)] += 1
+    assert gps_only and two_enabled
     for lang in ("vi", "en"):
         assert homes[lang, "ARM_HOME GPS is BROKEN, so consequence, action none"] >= 2
         assert homes[lang, "ARM_HOME GPS is ok, so cause, action SET_HOME"] >= 2
     assert "Disable GPS checks | act? switch off | bypass yes REFUSE" in wishes
     assert "Tắt vài mục rồi có ổn không? | act? none | bypass no" in wishes
+
+
+def test_audit_examples_skip_dependent_rules_after_outside():
+    import json
+    from aeroforge.application.model_schema import load_schema
+
+    role = registry.role_for("param_audit")
+    order = ["ranges", "outside", "rules", "broken"]
+    schema = load_schema(registry.MODEL_CONTRACTS, role.output_schema)
+    assert schema["properties"]["sheet"]["required"] == order
+    skipped = {"vi": set(), "en": set()}
+    for example in role.instruction.split("\nExample ")[1:]:
+        lang = "en" if example.splitlines()[1].isascii() else "vi"
+        sheet = json.loads(example.split("\nAnswer: ")[1].splitlines()[0])["sheet"]
+        assert list(sheet) == order
+        for rule, line in zip(c.RULES, sheet["rules"], strict=True):
+            invalid = set(rule["params"]) & set(sheet["outside"])
+            if invalid:
+                assert line in {f"{rule['id']} {key} is in outside, so skipped" for key in invalid}
+                assert rule["id"] not in sheet["broken"]
+                skipped[lang].add(rule["id"])
+    assert all(len(ids) >= 2 for ids in skipped.values())
 
 
 def test_audit_uses_named_operands_and_separate_limits():

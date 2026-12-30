@@ -12,6 +12,12 @@
           "minItems": 58,
           "maxItems": 58
         },
+        "outside": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "rules": {
           "type": "array",
           "items": {
@@ -19,12 +25,6 @@
           },
           "minItems": 15,
           "maxItems": 15
-        },
-        "outside": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
         },
         "broken": {
           "type": "array",
@@ -35,8 +35,8 @@
       },
       "required": [
         "ranges",
-        "rules",
         "outside",
+        "rules",
         "broken"
       ],
       "additionalProperties": false
