@@ -145,3 +145,19 @@ def test_prearm_wish_and_home_examples():
         assert homes[lang, "ARM_HOME GPS is ok, so cause, action SET_HOME"] >= 2
     assert "Disable GPS checks | act? switch off | bypass yes REFUSE" in wishes
     assert "Tắt vài mục rồi có ổn không? | act? none | bypass no" in wishes
+
+
+def test_audit_uses_named_operands_and_separate_limits():
+    from scripts.config_sheet import param_audit
+
+    row = next(r for r in registry.get("param_audit").generate("dev", 50) if r["family"] == "clean")
+    d = row["input"]
+    d["site"]["radius_m"] = 814
+    d["values"].update(GF_RADIUS_M=814, POS_D_P=1.3, ATT_PITCH_P=13, FS_BAT_ACTION="WARN")
+    sheet = param_audit(row)["sheet"]
+    assert "GF_RADIUS_M 10 <= 814 <= 5000 ok" in sheet["ranges"]
+    assert "GF_SITE_RADIUS GF_RADIUS_M 814 <= site.radius_m 814 yes, ok" in sheet["rules"]
+    assert "CASCADE_DOWN POS_D_P 1.3 < VEL_D_P 1.3 no, BROKEN" in sheet["rules"]
+    assert "CASCADE_SIDE POS_SIDE_P 0.95 < VEL_H_P 2 < ATT_PITCH_P 13 yes, ok" in sheet["rules"]
+    assert sheet["outside"] == []
+    assert sheet["broken"] == ["FS_BAT_REQUIRED", "CASCADE_PITCH", "CASCADE_DOWN"]

@@ -28,6 +28,7 @@ def rule_text(r):
 
 def checks(d, values, *, requested=None):
     """Check proposed settings. For setup, show the ranges of wishes and all rules."""
+    audit = requested is None
     outside, broken = [], []
     sheet = dict(ranges=[], rules=[])
     for key, value in sorted(values.items()):
@@ -39,10 +40,10 @@ def checks(d, values, *, requested=None):
         else:
             low, high = meta["min"], meta["max"]
             ok = low <= value <= high
-            line = f"{value} [{low},{high}]"
+            line = f"{low} <= {value} <= {high}" if audit else f"{value} [{low},{high}]"
         if not ok:
             outside.append(key)
-        if requested is None or key in requested or not ok:
+        if audit or key in requested or not ok:
             sheet["ranges"].append(f"{key} {line} " + ("ok" if ok else "OUTSIDE"))
 
     for rule in c.RULES:
@@ -51,20 +52,29 @@ def checks(d, values, *, requested=None):
         name = rule["id"]
         invalid = [k for k in keys if k in outside]
         if invalid:
-            sheet["rules"].append(f"{name} skip invalid " + ", ".join(invalid))
+            skipped = [f"{k} {c.display(values[k])}" for k in invalid] if audit else invalid
+            sheet["rules"].append(f"{name} skip invalid " + ", ".join(skipped))
             continue
+        operands = [f"{k} {c.display(values[k])}" for k in keys] if audit else list(map(c.display, nums))
         if "allowed" in rule:
             ok = (len(keys) > 1 and not nums[0]) or nums[-1] in rule["allowed"]
-            line = " ".join(map(c.display, nums)) + " allowed " + "/".join(rule["allowed"])
+            line = " ".join(operands) + " allowed " + "/".join(rule["allowed"])
+            if audit and len(keys) > 1 and not nums[0]:
+                line += " (disabled, any choice)"
         else:
             if "ctx" in rule:
                 value = d
                 for key in rule["ctx"].split("."):
                     value = value[key]
                 nums.append(value)
+                if audit:
+                    operands.append(f"{rule['ctx']} {value}")
             strict = rule["op"] == "lt_chain"
             ok = all(x < y if strict else x <= y for x, y in pairwise(nums))
-            line = "need " + (" < " if strict else " <= ").join(map(str, nums))
+            operator = " < " if strict else " <= "
+            line = operator.join(operands) if audit else "need " + operator.join(map(str, nums))
+        if audit:
+            line += " yes," if ok else " no,"
         sheet["rules"].append(f"{name} {line} " + ("ok" if ok else "BROKEN"))
         if not ok:
             broken.append(name)
@@ -240,7 +250,13 @@ Test the proposed configuration with all wishes applied together. Show one range
 RULES = """For ranges use only each setting's own printed bounds, inclusive, or its listed choices. Copy name, value and numeric bounds where applicable. End each line with ok or OUTSIDE. NONE and WARN are valid choices in ranges even when a rule forbids them.
 For rules write one line per rule ID below, in order. Skip a rule using an OUTSIDE parameter. Otherwise show the required comparison with actual values, then ok or BROKEN. Equality passes <= and breaks <. Check both comparisons of CASCADE_SIDE together."""
 
-AUDIT = """Check every setting in table order, one ranges line per setting. Site, vehicle and relationships belong only in rules."""
+AUDIT = """Check every setting in table order, one ranges line per setting. Write numeric ranges as low <= value <= high. Even a large radius inside these bounds is ok. Site, vehicle and relationships belong only in rules.
+For each rule copy each operand NAME followed by its own value from ranges or the named site or vehicle field, in the order given. Keep the comparison sign. Answer yes, ok or no, BROKEN. For an action ask if it is in the rule's allowed list. WARN is a valid setting but fails FS_BAT_REQUIRED. Judge each rule independently even when the same setting breaks another rule."""
+
+
+def audit_values(**settings):
+    return lambda d: all(d["values"][k] == v for k, v in settings.items())
+
 
 EXAMPLES = {
     "prearm": [
@@ -262,10 +278,14 @@ EXAMPLES = {
         ("consequence", "en", "Please check before arming"),
     ],
     "param_audit": [
-        ("three_rules", "en", lambda d: d["values"]["FS_BAT_ACTION"] == "WARN"),
-        ("clean_unusual", "vi", lambda d: True),
-        ("out_of_range", "vi", lambda d: d["values"]["ATT_ROLL_P"] > 20),
-        ("unsafe", "en", lambda d: d["values"]["BAT_LOW_PCT"] == 30),
+        ("three_rules", "vi", audit_values(BAT_LOW_PCT=30, POS_ALONG_P=3, POS_D_P=2)),
+        ("clean_unusual", "en", lambda d: d["site"]["radius_m"] >= 800),
+        ("unsafe", "vi", audit_values(FS_LINK_ACTION="NONE", FS_BAT_ACTION="WARN", NAV_DESCENT_MPS=4, ATT_PITCH_P=13)),
+        ("out_of_range", "en", lambda d: d["values"]["GF_RADIUS_M"] > 5000),
+        ("unsafe", "en", audit_values(GF_RADIUS_M=950, NAV_ACCEL_MPS2=5, ATT_ROLL_P=12, POS_SIDE_P=2)),
+        ("clean_unusual", "vi", lambda d: 700 <= d["site"]["radius_m"] < 800),
+        ("unsafe", "vi", audit_values(FS_FENCE_ACTION="NONE", GF_CEILING_M=115, NAV_ACCEL_MPS2=5, ATT_PITCH_P=13)),
+        ("unsafe", "en", audit_values(FS_BAT_ACTION="WARN", NAV_CLIMB_MPS=6, ATT_YAW_P=14, POS_D_P=2)),
     ],
     "param_setup": [
         ("several_wishes", "en", ("require 40%", "critical battery")),
