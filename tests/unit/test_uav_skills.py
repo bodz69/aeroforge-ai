@@ -331,12 +331,27 @@ def test_v3_answers_are_the_earlier_answers_with_a_work_sheet():
 
     assert registry.V3_SKILLS - registry.SHEET_SKILLS == {"plan", "preflight", "geofence", "diagnose", "charge", "delivery_route"}
     for name in registry.SHEET_SKILLS:
-        # These began with a sheet, so their v3 role is the first role with the schema.
         path = registry.manifest(name).role_path()
         expected = json.loads(path.read_bytes())
-        expected["instruction"] += "\n" + schema_prompt(registry.MODEL_CONTRACTS, expected["output_schema"])
+        actual = json.loads((registry.ROLES_V3_DIR / path.name).read_bytes())
         expected["budget"].update(max_output_tokens=8192, deadline_s=600)
-        assert json.loads((registry.ROLES_V3_DIR / path.name).read_bytes()) == expected
+        if name == "pid_tune":
+            expected["instruction"] += "\n" + schema_prompt(registry.MODEL_CONTRACTS, expected["output_schema"])
+            assert actual == expected
+            continue
+        # The four revised roles need new sheet fields. Stored references still
+        # validate against the manifest, and every graded field must be identical.
+        old = load_schema(registry.MODEL_CONTRACTS, expected.pop("output_schema"))
+        output = actual.pop("output_schema")
+        new = load_schema(registry.MODEL_CONTRACTS, output)
+        assert new["required"][0] == next(iter(new["properties"])) == "sheet"
+        sheet = new["properties"].pop("sheet")
+        assert sheet["required"] == list(sheet["properties"]) and sheet["additionalProperties"] is False
+        assert old["properties"].pop("sheet") != sheet
+        assert new == old and list(new["properties"]) == list(old["properties"])
+        assert actual.pop("instruction").endswith("\n" + schema_prompt(registry.MODEL_CONTRACTS, output))
+        expected.pop("instruction")
+        assert actual == expected
     for name in registry.V3_SKILLS - registry.SHEET_SKILLS:
         role = role_for(name, answer_format="v3")
         assert role.output_schema.endswith(".v3")

@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "properties": {
+        "wishes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 15,
+          "maxItems": 15
+        },
+        "disabled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "wishes",
+        "ranges",
+        "rules",
+        "disabled"
+      ],
+      "additionalProperties": false
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "APPLY",
+        "REFUSE"
+      ]
+    }
+  },
+  "required": [
+    "sheet",
+    "changes",
+    "decision"
+  ],
+  "additionalProperties": false
+}

@@ -22,9 +22,10 @@ def test_committed_roles_are_what_the_script_builds(tmp_path):
     for name in roles_v3.FIELDS:
         roles_v3.build(name, contracts=tmp_path, roles=tmp_path)
     for name in registry.SHEET_SKILLS:
-        roles_v3.with_schema(name, roles=tmp_path)
+        contracts = registry.MODEL_CONTRACTS if name == "pid_tune" else tmp_path
+        roles_v3.with_schema(name, contracts=contracts, roles=tmp_path)
     built = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
-    assert len(built) == 2 * len(roles_v3.FIELDS) + len(registry.SHEET_SKILLS)
+    assert len(built) == 2 * len(roles_v3.FIELDS) + len(registry.SHEET_SKILLS) + 4
     for name, data in built.items():
         folder = registry.MODEL_CONTRACTS if name.endswith(".v3.json") else registry.ROLES_V3_DIR
         assert (folder / name).read_bytes() == data, name

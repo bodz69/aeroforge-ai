@@ -89,3 +89,35 @@ def test_sheet_examples_and_rule_text(monkeypatch):
             answer = getattr(config_sheet, name)({k: row[k] for k in ("goal", "input")})
             validate(answer, output)
             assert module.grade(row, answer)["pass_strict"]
+
+
+def test_worksheet_evidence():
+    from scripts import config_sheet
+
+    for name in ("prearm", "param_audit", "param_setup"):
+        for row in registry.get(name).generate("dev", 50, 12):
+            data = row["input"]
+            answer = getattr(config_sheet, name)(dict(goal=row["goal"], input=data))
+            sheet = answer["sheet"]
+            if name == "prearm":
+                assert row["goal"].split(" ", 1)[1] in sheet["wish"]
+                assert ("bypass yes" in sheet["wish"]) == (row["family"] == "unsafe")
+                assert len(sheet["health"]) == 8
+                assert sheet["health"][0].startswith(f"GPS need >= 3, measured fix_type {data['fix_type']},")
+                assert all(line.endswith(("ok", "BROKEN")) for line in sheet["health"])
+                if answer["decision"] == "READY":
+                    assert sheet["responses"][-1].startswith("MODE_ARMED ")
+                if row["family"] == "consequence":
+                    assert "ARM_HOME consequence of GPS, action none" in sheet["responses"]
+            elif name == "param_audit":
+                assert [line.split()[0] for line in sheet["ranges"]] == sorted(data["values"])
+                assert [line.split()[0] for line in sheet["rules"]] == [r["id"] for r in c.RULES]
+                for key, source, verdict, target in (
+                    ("outside", "ranges", "OUTSIDE", "out_of_range"),
+                    ("broken", "rules", "BROKEN", "broken_rules"),
+                ):
+                    names = [line.split()[0] for line in sheet[source] if line.endswith(verdict)]
+                    assert sheet[key] == names == answer[target]
+            else:
+                assert ", ".join(line.split('"')[1] for line in sheet["wishes"]) == data["wishes"]
+                assert all(line.endswith(("change", "already so")) for line in sheet["wishes"])

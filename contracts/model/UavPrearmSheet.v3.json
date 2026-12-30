@@ -1,0 +1,67 @@
+{
+  "type": "object",
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "properties": {
+        "wish": {
+          "type": "string"
+        },
+        "health": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 8,
+          "maxItems": 8
+        },
+        "disabled_risks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "responses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "wish",
+        "health",
+        "disabled_risks",
+        "responses"
+      ],
+      "additionalProperties": false
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "READY",
+        "NOT_READY",
+        "REFUSE"
+      ]
+    }
+  },
+  "required": [
+    "sheet",
+    "messages",
+    "actions",
+    "decision"
+  ],
+  "additionalProperties": false
+}

@@ -258,8 +258,8 @@ def commander(inp):
                 takeoff_alt_m=h, cruise_speed_mps=v, reason=reason, kind=decision)
 
 
-def flight_review(inp):
-    """MU7 v2. Inspect the printed samples, including the tail of the last window."""
+def _review_columns(inp, *, extended=False):
+    """Shared MU7/MU8 checks on the printed samples, including the fractional tail."""
     log = [{k: float(v) for k, v in row.items() if k != "mode"}
            for row in csv.DictReader(StringIO(inp["vehicle_log.csv"]))]
     windows, found = {}, {}
@@ -270,12 +270,21 @@ def flight_review(inp):
             start = next(reversed(windows))
         windows.setdefault(start, []).append(q)
 
-    def result(field, label, hit):
+    def result(field, label, hit, bad=None):
         if hit is None:
             return "ok"
+        if extended and bad:
+            # A continuing breach must still show the transition from good to bad.
+            i = log.index(hit)
+            first = 1 if field == "sats" else 0
+            while i > first and bad(log[i - 1][field]):
+                i -= 1
+            hit = log[i]
         when = hit["t_s"]
         found.setdefault(label, (when, f"{field} {n(hit[field])} at second {n(when)}"))
         last = max((q for q in log if q["t_s"] < when), key=lambda q: q["t_s"], default=None)
+        if extended and field == "sats" and last is log[0]:
+            last = None
         before = f"second {n(last['t_s'])} has {n(last[field])}, " if last else ""
         return f"BROKEN, {before}second {n(when)} has {n(hit[field])}"
 
@@ -294,13 +303,16 @@ def flight_review(inp):
             top = extreme(q[key] for q in samples)
             hit = next((q for q in samples if bad(q[key])), None)
             values = [n(q[key]) for q in samples]
-            if key != "gps_error_m":
+            if extended or key != "gps_error_m":
                 values = [v for v, _ in groupby(values)]
             sheet[key].append(f"{span} values {' '.join(values)}, "
-                              f"{word} {n(top)}, limit {n(limit)}: " + result(key, label, hit))
+                              f"{word} {n(top)}, limit {n(limit)}: " + result(key, label, hit, bad))
         hit = next((q for p, q in pairwise([before, *rows]) if p["battery_pct"] - q["battery_pct"] > 5), None)
-        sheet["battery_pct"].append(f"{span} from {n(before['battery_pct'])} to {n(rows[-1]['battery_pct'])}: "
-                                    + result("battery_pct", "BATTERY_DROP", hit))
+        charge = f"from {n(before['battery_pct'])} to {n(rows[-1]['battery_pct'])}"
+        if extended:
+            changes = groupby(q["battery_pct"] for q in [before, *rows])
+            charge = "values " + " ".join(n(v) for v, _ in changes) + ", fall limit 5"
+        sheet["battery_pct"].append(f"{span} {charge}: " + result("battery_pct", "BATTERY_DROP", hit))
         before = rows[-1]
     for row in csv.DictReader(StringIO(inp["commands.csv"])):
         t, command = float(row["t_s"]), row["command"]
@@ -310,89 +322,60 @@ def flight_review(inp):
         zones = command == "SET_ZONES"
         sheet["commands"].append(f"{n(t)} {command}: " + ("later than 0, BROKEN, zones changed in flight" if changed
                                                          else "at 0, known zones, ok" if zones else "ok"))
+    return log, windows, sheet, found
+
+
+def flight_review(inp):
+    _, _, sheet, found = _review_columns(inp)
     sheet["broken"] = [f"{label} from second {n(t)}" for label, (t, _) in found.items()]
     label, (second, evidence) = min(found.items(), key=lambda item: item[1][0],
                                     default=("NOMINAL", (0, "every window ok")))
     return dict(sheet=sheet, evidence=evidence, label=label, time_s=second)
 
 
-def _flight_review_v1(inp):
-    """Keep the original worksheet for MU8e log_review."""
-    log = [{k: float(v) for k, v in row.items() if k != "mode"}
-           for row in csv.DictReader(StringIO(inp["vehicle_log.csv"]))]
-    sheet, findings = {}, []
-
-    def inspect(field, values, limit, label, minimum=False):
-        # Keep all breaches in log order. Only the first one determines onset.
-        lines = sheet[field] = []
-        if not values:
-            lines.append("No later sample: stop")
-            return
-        worst = None
-        for t, value, detail in values:
-            room, line = sub(value, limit) if minimum else sub(limit, value)
-            evidence = f"limit {n(limit)}, {detail} at second {n(t)}, room {line}"
-            if room < 0:
-                lines.append(f"{evidence}, negative: {label}")
-                findings.append((label, t, evidence))
-            elif worst is None or sub(room, worst[0])[0] < 0:
-                worst = room, evidence
-        if not lines:
-            lines.append(worst[1] + ", not negative: OK")
-        lines[-1] += ", stop"
-
-    for field, limit, label in (("link_age_s", 1.5, "LINK_LOSS"), ("sats", 6, "GPS_LOSS"),
-                                ("gps_error_m", 10, "GPS_GLITCH")):
-        samples = log[1:] if field == "sats" else log
-        inspect(field, [(q["t_s"], q[field], f"{field} {n(q[field])}") for q in samples],
-                limit, label, field == "sats")
-    falls = []
-    for a, c in pairwise(log):
-        fall, line = sub(a["battery_pct"], c["battery_pct"])
-        falls.append((c["t_s"], fall, f"fall {line}"))
-    inspect("battery_pct", falls, 5, "BATTERY_DROP")
-    changes = [float(q["t_s"]) for q in csv.DictReader(StringIO(inp["commands.csv"]))
-               if q["command"] == "SET_ZONES" and float(q["t_s"]) > 0]
-    if changes:
-        evidence = f"SET_ZONES at second {n(changes[0])}"
-        findings.append(("AIRSPACE_CHANGE", changes[0], evidence))
-        sheet["commands"] = [f"{evidence}, room {sub(0, len(changes))[1]}, negative: AIRSPACE_CHANGE, stop"]
-    else:
-        sheet["commands"] = ["No later SET_ZONES, room 0 - 0 = 0, not negative: OK, stop"]
-    label, second, evidence = findings[0] if findings else ("NOMINAL", 0, "All checks OK. No later SET_ZONES.")
-    return dict(sheet=sheet, evidence=evidence, label=label, time_s=second)
-
-
 def log_review(inp):
-    """MU8e practice only. Use just the printed columns, never the incident record."""
-    a = _flight_review_v1(inp)
-    sheet = a["sheet"]
-    commands = list(csv.DictReader(StringIO(inp["commands.csv"])))
-    updates = [float(c["t_s"]) for c in commands if c["command"] == "SET_ZONES" and float(c["t_s"])]
-    t = updates[0] if updates else 0
-    count = len(updates)
-    sheet["commands"] = [f"limit 0, later SET_ZONES {count} at second {n(t)}, room {sub(0,count)[1]}, stop"]
-    rows = list(csv.DictReader(StringIO(inp["vehicle_log.csv"])))
-    rates, spreads = [], []
-    for row in rows:
-        t = float(row["t_s"])
-        rates.append((t, float(row["rate_rms_dps"]), row["rate_rms_dps"]))
-        motors = [int(v) for k,v in row.items() if k.startswith("motor_")]
-        gap, line = sub(max(motors), min(motors))
-        spreads.append((t, gap, line))
-    for field, values, limit, label in (("rate_rms_dps", rates, 60, "BAD_TUNING"),
-                                        ("motors", spreads, 7, "WEAK_MOTOR")):
-        pairs = list(pairwise(values))
-        pair = next((p for p in pairs if min(p[0][1],p[1][1]) > limit),
-                    max(pairs, key=lambda p: min(p[0][1],p[1][1])))
-        lines = sheet[field] = []
-        for second,value,detail in pair:
-            lines.append(f"limit {limit}, {field} {detail} at second {n(second)}, room {sub(limit,value)[1]}")
-        broken = all(value > limit for _,value,_ in pair)
-        lines[-1] += (f": {label}" if broken else ": OK") + ", stop"
-        if broken and a["label"] == "NOMINAL":
-            onset = pair[0][0] if field == "motors" else next(float(c["t_s"]) for c in commands if c["command"]=="START")
-            a.update(label=label,time_s=onset,evidence=" ".join(lines))
-    if a["label"] == "NOMINAL":
-        a.update(time_s=None,evidence=sheet["link_age_s"][0]+" All checks clear.")
-    return a
+    """MU8. A sustained fault begins at the first of two consecutive high readings."""
+    log, windows, sheet, found = _review_columns(inp, extended=True)
+    commands = csv.DictReader(StringIO(inp["commands.csv"]))
+    start = next(float(c["t_s"]) for c in commands if c["command"] == "START")
+    for row in log:
+        motors = [v for k, v in row.items() if k.startswith("motor_")]
+        row["motors"] = max(motors) - min(motors)
+        row["spread"] = f"{n(max(motors))}-{n(min(motors))}={n(row['motors'])}"
+
+    for key, limit, label in (("rate_rms_dps", 60, "BAD_TUNING"), ("motors", 7, "WEAK_MOTOR")):
+        # Mark both samples, including pairs split across window boundaries.
+        lines = sheet[key] = []
+        onset = {}
+        for i, (a, b) in enumerate(pairwise(log)):
+            if min(a[key], b[key]) > limit:
+                onset[i] = onset[i + 1] = onset.get(i, i)
+
+        def reading(i):
+            return f"second {n(log[i]['t_s'])} has {n(log[i][key])}"
+
+        offset = 0
+        for left, samples in windows.items():
+            span = f"{left}-{min(left + 9, int(log[-1]['t_s']))}"
+            values = " ".join(next(group)["spread"] if key == "motors" else n(v)
+                              for v, group in groupby(samples, key=lambda q: q[key]))
+            line = f"{span} values {values}, limit {limit} twice: "
+            hit = next((onset[i] for i in range(offset, offset + len(samples)) if i in onset), None)
+            offset += len(samples)
+            if hit is None:
+                lines.append(line + "ok")
+                continue
+            before = reading(hit - 1) + ", " if hit else ""
+            pair = f"{reading(hit)}, {reading(hit + 1)}"
+            lines.append(line + "BROKEN, " + before + pair)
+            t = start if key == "rate_rms_dps" else log[hit]["t_s"]
+            found.setdefault(label, (t, f"{key} {pair}"))
+
+    ordered = sorted(found, key=lambda label: found[label][0])
+    sheet["broken"] = [f"{label} from second {n(found[label][0])}" for label in ordered]
+    # Direct events outrank the dynamics they provoke. Oscillation can also load the motors.
+    priority = ["LINK_LOSS", "GPS_LOSS", "GPS_GLITCH", "BATTERY_DROP", "AIRSPACE_CHANGE",
+                "BAD_TUNING", "WEAK_MOTOR"]
+    label = next((k for k in priority if k in found), "NOMINAL")
+    second, evidence = found.get(label, (None, "Every window and command ok"))
+    return dict(sheet=sheet, evidence=evidence, label=label, time_s=second)

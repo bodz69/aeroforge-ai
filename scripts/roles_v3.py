@@ -300,6 +300,15 @@ def with_schema(name, contracts=MODEL_CONTRACTS, roles=ROLES_V3_DIR):
     """The skills of MU8 began with a sheet. Their v3 role is the first role with the schema shown."""
     path = manifest(name).role_path()
     role = json.loads(path.read_bytes())
+    # Row references retain their original empty sheets. Give live answers their
+    # own required fields without changing the schema used to validate those rows.
+    if name in {"prearm", "param_audit", "param_setup", "log_review"}:
+        from scripts import config_sheet, log_review
+
+        schema, instruction = log_review.worksheet() if name == "log_review" else config_sheet.worksheet(name)
+        role["output_schema"] = role["output_schema"].replace(".v3", "Sheet.v3")
+        role["instruction"] = instruction
+        (contracts / (role["output_schema"] + ".json")).write_text(json.dumps(schema, indent=2) + "\n")
     role["instruction"] += "\n" + schema_prompt(contracts, role["output_schema"])
     role["budget"].update(max_output_tokens=8192, deadline_s=600)
     (roles / path.name).write_text(json.dumps(role, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

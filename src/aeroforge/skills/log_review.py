@@ -8,6 +8,7 @@ from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
 
+from aeroforge.application.commander_rules import review_windows
 from aeroforge.application.core_admission_v3 import admit, proposal
 from aeroforge.application.tasks import TaskKind
 from aeroforge.core.fc.memory import Memory
@@ -17,7 +18,7 @@ from aeroforge.core_runner_v3.recording import Recorder, publish
 from aeroforge.domain.uav import canonical_contract_json
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import bank
-from aeroforge.skills.base import Skill
+from aeroforge.skills.base import Skill, user_message
 from aeroforge.verification.uav_verifier_v3 import verify
 
 GAIN = 17.0
@@ -281,6 +282,12 @@ def grade(row: Row, output: Row | None, error: str | None = None) -> Row:
     )
 
 
+def message(row: Row) -> str:
+    """Add only the window names to the model view. Keep the recorded input intact."""
+    data = row["input"]
+    return user_message(dict(goal=row["goal"], input=dict(windows=review_windows(data["vehicle_log.csv"]), **data)))
+
+
 SKILL = Skill(
     "log_review",
     "Đọc nhật ký bay",
@@ -289,4 +296,5 @@ SKILL = Skill(
     TaskKind.UAV_SKILL,
     generate,
     grade,
+    message,
 )

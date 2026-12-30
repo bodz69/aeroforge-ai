@@ -1,0 +1,71 @@
+{
+  "type": "object",
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "properties": {
+        "ranges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 58,
+          "maxItems": 58
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 15,
+          "maxItems": 15
+        },
+        "outside": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "broken": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "ranges",
+        "rules",
+        "outside",
+        "broken"
+      ],
+      "additionalProperties": false
+    },
+    "out_of_range": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "broken_rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "OK",
+        "FIX_REQUIRED"
+      ]
+    }
+  },
+  "required": [
+    "sheet",
+    "out_of_range",
+    "broken_rules",
+    "verdict"
+  ],
+  "additionalProperties": false
+}
