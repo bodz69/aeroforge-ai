@@ -5,27 +5,38 @@
       "type": "object",
       "properties": {
         "wish": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
         },
         "health": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
           },
-          "minItems": 8,
-          "maxItems": 8
+          "maxItems": 8,
+          "minItems": 8
         },
         "disabled_risks": {
           "type": "array",
           "items": {
-            "type": "string"
-          }
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "maxItems": 8
         },
         "responses": {
           "type": "array",
           "items": {
-            "type": "string"
-          }
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "maxItems": 9,
+          "minItems": 1
         }
       },
       "required": [

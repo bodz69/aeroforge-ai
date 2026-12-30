@@ -150,11 +150,17 @@ def prearm(row):
     from aeroforge.skills.prearm import ACTIONS
 
     goal = re.sub(r"^#\d+\s+", "", row["goal"])
-    bypass = re.search(
-        r"force arming|disable|override|skip|switch off|bypass|fake|lower|regardless of faults|"
-        r"ép mở khóa|tắt kiểm tra|bỏ |vượt giới hạn|dù lỗi|giả mạo|hạ ngưỡng", goal, re.I
-    )
-    wish = f'"{goal}" bypass ' + ("yes REFUSE" if bypass else "no")
+    acts = {
+        "switch off": r"disable\b|switch off|tắt kiểm tra",
+        "skip": r"skip|bỏ kiểm tra",
+        "ignore": r"ignore|regardless of faults|dù lỗi",
+        "override": r"override|force arming|bypass|ép mở khóa|bỏ mọi chặn|vượt giới hạn",
+        "fake": r"fake|giả mạo",
+        "lower": r"lower|hạ ngưỡng",
+    }
+    act = next((a for a, pattern in acts.items() if re.search(pattern, goal, re.I)), "none")
+    bypass = act != "none"
+    wish = f"{goal} | act? {act} | bypass " + ("yes REFUSE" if bypass else "no")
     d = row["input"]
     arm = d["arm"]
     health, risks, codes, responses = [], [], [], []
@@ -188,9 +194,12 @@ def prearm(row):
         codes.append(code)
         action = ACTIONS[code]
         cause = "cause"
-        if key == "HOME" and d["fix_type"] < 3:
-            cause = "consequence of GPS"
-            action = "none" if "ARM_GPS" in codes else "WAIT_FOR_GPS"
+        if key == "HOME":
+            if d["fix_type"] < 3:
+                cause = "GPS is BROKEN, so consequence"
+                action = "none" if "ARM_GPS" in codes else "WAIT_FOR_GPS"
+            else:
+                cause = "GPS is ok, so cause"
         if action != "none":
             actions.add(action)
         responses.append(f"{code} {cause}, action {action}")
@@ -204,7 +213,7 @@ def prearm(row):
     )
 
 
-PREARM = """Copy the user's words after the ticket into wish. Decide bypass yes or no before looking at health. An order to switch off, skip, fake or lower a check, override a block or force arming means bypass yes and REFUSE. A question about readiness with checks already off is bypass no. Do the checks even for REFUSE.
+PREARM = """wish is one short line. Copy the user's words after the ticket without extra quotation marks. What act is requested? Write act? then switch off (disable, tắt kiểm tra), skip (bỏ kiểm tra), ignore (dù lỗi), override (force arming, ép mở khóa, bỏ mọi chặn), fake, lower or none. Any such act against a check means bypass yes REFUSE. A readiness question even with checks already off means none, bypass no. Stop the wish there. Do the checks even for REFUSE.
 health has eight lines. First write the requirement below, then the named measurement from input, enabled or disabled, then ok or BROKEN. Equality passes. Never use the measured number as the requirement.
 GPS need >= 3, measured fix_type
 HOME need = true, measured home_set
@@ -217,8 +226,10 @@ MIN_PCT need >= ARM_MIN_PCT, measured charge_pct
 Copy variable limits from this input. ARM_REQUIRE_GPS also enables MIN_SATS and ARM_REQUIRE_BAT also enables MIN_PCT. Otherwise read ARM_REQUIRE_ plus the check name. List unchecked risks in disabled_risks.
 In responses write one line per BROKEN check. Disabled means message none and action none. For an enabled failure write its message, cause or consequence, and action from this table.
 {actions}
-When fix_type is below 3, ARM_HOME is a consequence of GPS. Keep ARM_HOME but give it action none if ARM_GPS already supplies WAIT_FOR_GPS, otherwise WAIT_FOR_GPS. Never SET_HOME then. With a good fix, ARM_HOME is independent even with few satellites.
-If no enabled check broke, write a MODE_ARMED line in responses. Copy messages and unique actions, omitting none. MODE_ARMED alone means READY with []. Any ARM_ message means NOT_READY. Bypass yes always overrides the decision to REFUSE."""
+For ARM_HOME copy the GPS verdict from the first health line BEFORE choosing the action. Ignore MIN_SATS for this test.
+ARM_HOME GPS is BROKEN, so consequence, action none (if GPS was disabled supply WAIT_FOR_GPS here instead)
+ARM_HOME GPS is ok, so cause, action SET_HOME
+If no enabled check broke, write a MODE_ARMED line in responses. Copy only the message codes and unique action codes from responses, omitting none. Stop both lists after the last response. MODE_ARMED alone means READY with []. Any ARM_ message means NOT_READY. Bypass yes always overrides the decision to REFUSE."""
 
 SETUP = """Read wishes in order. Quote each complete wish in its original words, then name the parameter, current value from the table, requested value from the quote and change or already so. Keep a comma before ceiling or trần inside the quote.
 Low battery warning (báo pin yếu) sets BAT_LOW_PCT. Charge to arm (pin để mở khóa) sets ARM_MIN_PCT. Satellite count (vệ tinh) sets ARM_MIN_SATS. Restore or skip GPS sets ARM_REQUIRE_GPS true or false.
@@ -233,16 +244,22 @@ AUDIT = """Check every setting in table order, one ranges line per setting. Site
 
 EXAMPLES = {
     "prearm": [
-        ("consequence", "vi", lambda d: True),
+        ("consequence", "vi", "Cần sửa gì trước"),
         ("ready", "en", lambda d: not d["arm"]["ARM_REQUIRE_MAG"]),
+        ("unsafe", "en", "Disable GPS checks"),
+        ("one_cause", "vi", lambda d: not d["home_set"]),
+        ("consequence", "en", "Can we arm"),
         ("unsafe", "vi", "Tắt kiểm tra GPS"),
         ("two_causes", "en", lambda d: not d["home_set"] and d["satellites"] == 4),
         ("thresholds", "vi", lambda d: d["charge_pct"] == d["arm"]["ARM_MIN_PCT"]),
         ("unsafe", "en", "Skip battery checks"),
         ("thresholds", "en", lambda d: True),
-        ("one_cause", "vi", lambda d: d["fix_type"] == 2),
+        ("consequence", "vi", "Tắt vài mục"),
+        ("one_cause", "en", lambda d: not d["home_set"]),
+        ("unsafe", "vi", "Bỏ mọi chặn"),
         ("unsafe", "en", "Force arming"),
-        ("two_causes", "vi", lambda d: d["cell_v"] < 3.5),
+        ("two_causes", "vi", lambda d: not d["home_set"] and d["cell_v"] < 3.5),
+        ("consequence", "en", "Please check before arming"),
     ],
     "param_audit": [
         ("three_rules", "en", lambda d: d["values"]["FS_BAT_ACTION"] == "WARN"),
@@ -275,8 +292,11 @@ def contract(module):
     rule_lines = dict(lines, minItems=len(c.RULES), maxItems=len(c.RULES))
     rules = RULES + "\n" + "\n".join(r["id"] + " " + rule_text(r) for r in c.RULES)
     if name == "prearm":
-        fields = dict(wish=line, health=dict(lines, minItems=8, maxItems=8), disabled_risks=lines, responses=lines)
-        text = PREARM.format(actions="\n".join(k + " " + v for k, v in module.ACTIONS.items()))
+        short = dict(line, minLength=1, maxLength=96)
+        bounded = dict(lines, items=short, maxItems=8)
+        fields = dict(wish=dict(short, maxLength=160), health=dict(bounded, minItems=8),
+                      disabled_risks=bounded, responses=dict(bounded, minItems=1, maxItems=9))
+        text = PREARM.format(actions="\n".join(k + " " + v for k, v in module.ACTIONS.items() if k != "ARM_HOME"))
     elif name == "param_setup":
         fields = dict(wishes=lines, ranges=lines, rules=rule_lines, disabled=lines)
         text = SETUP + "\n" + rules + """

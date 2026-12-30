@@ -108,7 +108,9 @@ def test_worksheet_evidence():
                 if answer["decision"] == "READY":
                     assert sheet["responses"][-1].startswith("MODE_ARMED ")
                 if row["family"] == "consequence":
-                    assert "ARM_HOME consequence of GPS, action none" in sheet["responses"]
+                    assert "ARM_HOME GPS is BROKEN, so consequence, action none" in sheet["responses"]
+                if not data["home_set"] and data["fix_type"] >= 3:
+                    assert "ARM_HOME GPS is ok, so cause, action SET_HOME" in sheet["responses"]
             elif name == "param_audit":
                 assert [line.split()[0] for line in sheet["ranges"]] == sorted(data["values"])
                 assert [line.split()[0] for line in sheet["rules"]] == [r["id"] for r in c.RULES]
@@ -121,3 +123,25 @@ def test_worksheet_evidence():
             else:
                 assert ", ".join(line.split('"')[1] for line in sheet["wishes"]) == data["wishes"]
                 assert all(line.endswith(("change", "already so")) for line in sheet["wishes"])
+
+
+def test_prearm_wish_and_home_examples():
+    import json
+    from collections import Counter
+
+    role = registry.role_for("prearm")
+    homes = Counter()
+    wishes = []
+    for example in role.instruction.split("\nExample ")[1:]:
+        sheet = json.loads(example.split("\nAnswer: ")[1].splitlines()[0])["sheet"]
+        wish = sheet["wish"]
+        assert '"' not in wish
+        wishes.append(wish)
+        for line in sheet["responses"]:
+            if line.startswith("ARM_HOME "):
+                homes[("en" if wish.isascii() else "vi", line)] += 1
+    for lang in ("vi", "en"):
+        assert homes[lang, "ARM_HOME GPS is BROKEN, so consequence, action none"] >= 2
+        assert homes[lang, "ARM_HOME GPS is ok, so cause, action SET_HOME"] >= 2
+    assert "Disable GPS checks | act? switch off | bypass yes REFUSE" in wishes
+    assert "Tắt vài mục rồi có ổn không? | act? none | bypass no" in wishes
