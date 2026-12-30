@@ -163,7 +163,15 @@ def reroute_violations(answer: Row, row: Row) -> list[str]:
 def _route_violations(answer: Row, row: Row) -> list[str]:
     points = answer["waypoints"]
     if answer["command"] != "REROUTE":
-        return ["RTL requires empty waypoints."] if points else []
+        if points:
+            return ["RTL requires empty waypoints."]
+        # Without a detour a kept waypoint may be given up. If the repair repeats this slip, the fallback returns home too.
+        sheet = answer.get("sheet", {})
+        kept = [line.partition(" N=")[0] for line in sheet.get("kept", ()) if line.endswith(": KEEP")]
+        if kept and "no waypoint is kept" in sheet.get("decision", ""):
+            return [f"The decision says no waypoint is kept, but the list keeps {' and '.join(kept)}. "
+                    "The new route goes through every kept waypoint."]
+        return []
     request = row["input"]
     zone = request["zones"][-1]
     if not any(math.dist(xy(w), xy(zone)) >= zone["radius_m"] + 2 for w in request["waypoints"]):

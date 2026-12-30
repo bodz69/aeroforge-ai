@@ -212,5 +212,11 @@ def test_wrong_new_zone_explains_only_a_failed_route():
     answer = dict(command="REROUTE", waypoints=request["waypoints"], sheet=sheet)
     assert "centre N=-87.0 E=27.2" in rules.reroute_violations(answer, row)[-1]
     assert rules.reroute_violations(dict(answer, command="RTL", waypoints=[]), row) == []
+    keep = {"kept": [*sheet["kept"], "waypoint 1 N=-87 E=87: room 107.08, not negative: KEEP"],
+            "decision": "RTL, no waypoint is kept"}
+    issues = rules.reroute_violations(dict(answer, command="RTL", waypoints=[], sheet=keep), row)
+    assert "keeps waypoint 1. " in issues[0] and "centre N=-87.0" in issues[1]
+    detour = dict(keep, decision="RTL, no detour from waypoint 1 to home")
+    assert rules.reroute_violations(dict(answer, command="RTL", waypoints=[], sheet=detour), row) == []
     right = {"kept": ["new zone, centre N=-87 E=27.2, need 12 + 2 = 14"]}
     assert not any("new zone" in i for i in rules.reroute_violations(dict(answer, sheet=right), row))

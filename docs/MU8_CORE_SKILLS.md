@@ -161,3 +161,18 @@ mailbox answer. Re-admission would change the embedded contract digest
 because of the new runner pin. SHA-256 of the ordered ground_truth.json
 SHA-256 hex digests, each followed by LF, matched on both versions
 (`51bea6c99b643c1bbcf46737df6c189f2c090fd1aaff5cdd238ab1b65089b737`).
+
+## Practice scores of the four care skills · 2026-12-30
+
+New development rows in every pass (seeds 50, 760, 761, 762, 763, 764), strict score of the first answer, `qwen3.5` without fine-tuning. Between the passes only the worksheets, examples and the check of an answer against its own sheet changed. The rows of a pass were read before the next one, so only the newest column is on unseen rows, and it is a practice score, not the gate.
+
+| Skill | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| prearm | 14/36 | 25/36 | 33/36 | 31/36 | 42/48 | **47/48** |
+| param_audit | 26/42 | 31/42 | 36/42 | 37/42 | 51/56 | **55/56** |
+| param_setup | 28/42 | 42/42 | **42/42** | – | – | – |
+| log_review | 20/48 | 41/48 | **48/48** | – | – | – |
+
+* No false READY and no false OK in passes 3 to 6.
+* Pass 4 changed the wording and moved one list, and did not help. The two steps up followed two structural changes: the reason stands directly before the conclusion (5), and a disabled check ends in IGNORED instead of BROKEN (6). Each pass has its own rows and only 36 to 56 of them, so small differences between neighbouring passes mean nothing.
+* The check of an answer against its own sheet with one repair saved one answer per skill in pass 5 and none in pass 6. In pass 6 the first answers were already right.
