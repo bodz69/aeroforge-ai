@@ -25,21 +25,24 @@ sats lowest below 6 means GPS_LOSS. Ignore the startup reading at second 1 for s
 gps_error_m highest above 10 means GPS_GLITCH, even for just one second.
 battery_pct starts with the preceding window's last charge (first sample for 1-10). A fall greater than 5 between consecutive readings means BATTERY_DROP at the later reading. Low initial charge alone is ok.
 commands has one line per command with time. SET_ZONES at 0 loads known zones and is ok. Only a later SET_ZONES is BROKEN and means AIRSPACE_CHANGE, even off route.
-rate_rms_dps above 60 twice in a row means BAD_TUNING from the START command time.
-motors compares all four motor percentages at the SAME second. Write highest minus lowest for each second, equal spreads once. Spread above 7 twice in a row means WEAK_MOTOR from the first high second.
+rate_rms_dps above 60 twice in a row reveals BAD_TUNING. The tuning was in effect from START.
+motors_pct[0,1,2,3] groups four percentages at each time. In motors copy every time or span and write highest minus lowest of those FOUR numbers only. Keep different groups separate even if the spreads match. Split spans at window boundaries. A span counts for every second in it. Scan from the left for the FIRST two consecutive spreads above 7. WEAK_MOTOR starts at the earlier second of this pair.
 For these last two checks one isolated peak is ok. Show both readings of the first qualifying pair. Mark both windows BROKEN if the pair crosses a boundary.
-broken lists each BROKEN label once with its onset in time order, or [] if all ok. Then cite the winning measurement or command in evidence and give label and time_s. Direct events outrank the oscillation or motor imbalance they can cause. Use the first present label in priority order LINK_LOSS, GPS_LOSS, GPS_GLITCH, BATTERY_DROP, AIRSPACE_CHANGE, BAD_TUNING, WEAK_MOTOR. For BAD_TUNING use START even if the pair comes later. If broken is empty use NOMINAL and null."""
+broken lists each BROKEN label once in onset order, or [] if all ok. For BAD_TUNING write both times: BAD_TUNING high from second H, caused since START T. Copy H from the rate pair and T from commands. Use T for ordering and time_s.
+Then cite the winning measurement or command in evidence and give label and time_s. Direct events outrank the oscillation or motor imbalance they can cause. Use the first present label in priority order LINK_LOSS, GPS_LOSS, GPS_GLITCH, BATTERY_DROP, AIRSPACE_CHANGE, BAD_TUNING, WEAK_MOTOR. If broken is empty use NOMINAL and null."""
 
-# Individual Sample arguments from generate("train", 50, 38). Recreate only these
-# flights during a role build. The long update includes an entire five-window log.
+# Individual Sample arguments from generate("train", seed, 38) at seeds 50 and
+# 20261216. Include a pair straddling 10/11 and one starting in the next window.
 EXAMPLES = (
     ("GPS_LOSS", "vi", 9, 8043174832007975186),
     ("BAD_TUNING", "en", 19, 567983742199321520),
     ("BATTERY_DROP", "vi", 36, 14362639162833548493),
     ("NOMINAL", "en", 11, 13796475633855623892),
-    ("AIRSPACE_CHANGE", "en", 26, 15953774893599013884),
+    ("WEAK_MOTOR", "vi", 27, 5753249651326692122),
+    ("AIRSPACE_CHANGE", "en", 34, 14282806671393615413),
     ("LINK_LOSS", "vi", 9, 10217265477280579284),
-    ("WEAK_MOTOR", "en", 4, 1169932174238981038),
+    ("BAD_TUNING", "vi", 4, 7958715919392692811),
+    ("WEAK_MOTOR", "en", 34, 15292958804291237218),
     ("GPS_GLITCH", "en", 31, 14862405891323916600),
 )
 

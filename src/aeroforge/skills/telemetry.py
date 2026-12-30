@@ -37,6 +37,12 @@ def by_column(name: str, csv_text: str) -> str:
     # The last window in a v3 flight can be partial.
     intervals = [b - a for a, b in pairwise(times)]
     step = intervals[0] if name == "vehicle_log" and intervals else min(intervals, default=1.0)
+    # MU8 needs simultaneous readings. Independent runs can end at different
+    # seconds, so group the four raw values before compressing equal neighbours.
+    motors = [f"motor_{i}_pct" for i in range(4)]
+    if name == "vehicle_log" and all(k in values for k in motors):
+        columns = [values.pop(k) for k in motors]
+        values["motors_pct[0,1,2,3]"] = [",".join(row) for row in zip(*columns, strict=True)]
     if name != "vehicle_log" and "north_m" in values and "east_m" in values:
         # Jumps show in the single columns, the way over the ground in the pairs.
         both = zip(values["north_m"], values["east_m"], strict=True)

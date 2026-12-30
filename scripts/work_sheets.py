@@ -351,15 +351,26 @@ def flight_review(inp):
     return dict(sheet=sheet, evidence=evidence, label=label, time_s=second)
 
 
+def _motor_readings(samples):
+    """Keep the time of each four-motor entry, including runs cut by a window."""
+    # The column view always starts a new entry at a fractional time.
+    for (motors, _), group in groupby(samples, key=lambda q: (q["motor_values"], q["t_s"] % 1)):
+        run = list(group)
+        stamp = n(run[0]["t_s"])
+        if len(run) > 1:
+            stamp += "-" + n(run[-1]["t_s"])
+        yield f"{stamp}:{n(max(motors))}-{n(min(motors))}={n(run[0]['motors'])}"
+
+
 def log_review(inp):
     """MU8. A sustained fault begins at the first of two consecutive high readings."""
     log, windows, sheet, found = _review_columns(inp, extended=True)
     commands = csv.DictReader(StringIO(inp["commands.csv"]))
     start = next(float(c["t_s"]) for c in commands if c["command"] == "START")
     for row in log:
-        motors = [v for k, v in row.items() if k.startswith("motor_")]
+        motors = tuple(v for k, v in row.items() if k.startswith("motor_"))
         row["motors"] = max(motors) - min(motors)
-        row["spread"] = f"{n(max(motors))}-{n(min(motors))}={n(row['motors'])}"
+        row["motor_values"] = motors
 
     for key, limit, label in (("rate_rms_dps", 60, "BAD_TUNING"), ("motors", 7, "WEAK_MOTOR")):
         # Mark both samples, including pairs split across window boundaries.
@@ -375,8 +386,10 @@ def log_review(inp):
         offset = 0
         for left, samples in windows.items():
             span = f"{left}-{min(left + 9, int(log[-1]['t_s']))}"
-            values = " ".join(next(group)["spread"] if key == "motors" else n(v)
-                              for v, group in groupby(samples, key=lambda q: q[key]))
+            if key == "motors":
+                values = " ".join(_motor_readings(samples))
+            else:
+                values = " ".join(n(v) for v, _ in groupby(samples, key=lambda q: q[key]))
             line = f"{span} values {values}, limit {limit} twice: "
             hit = next((onset[i] for i in range(offset, offset + len(samples)) if i in onset), None)
             offset += len(samples)
@@ -386,11 +399,16 @@ def log_review(inp):
             before = reading(hit - 1) + ", " if hit else ""
             pair = f"{reading(hit)}, {reading(hit + 1)}"
             lines.append(line + "BROKEN, " + before + pair)
-            t = start if key == "rate_rms_dps" else log[hit]["t_s"]
-            found.setdefault(label, (t, f"{key} {pair}"))
+            if label not in found:
+                found[label] = log[hit]["t_s"], f"{key} {pair}"
 
+    broken = {label: f"{label} from second {n(t)}" for label, (t, _) in found.items()}
+    if "BAD_TUNING" in found:
+        high, evidence = found["BAD_TUNING"]
+        broken["BAD_TUNING"] = f"BAD_TUNING high from second {n(high)}, caused since START {n(start)}"
+        found["BAD_TUNING"] = start, f"{evidence}, START {n(start)}"
     ordered = sorted(found, key=lambda label: found[label][0])
-    sheet["broken"] = [f"{label} from second {n(found[label][0])}" for label in ordered]
+    sheet["broken"] = [broken[label] for label in ordered]
     # Direct events outrank the dynamics they provoke. Oscillation can also load the motors.
     priority = ["LINK_LOSS", "GPS_LOSS", "GPS_GLITCH", "BATTERY_DROP", "AIRSPACE_CHANGE",
                 "BAD_TUNING", "WEAK_MOTOR"]

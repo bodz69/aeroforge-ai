@@ -88,5 +88,29 @@ def test_pairs_across_windows_and_label_priority():
     glitch = solve({10: 61, 11: 61}, 11)
     assert glitch["label"] == "GPS_GLITCH" and glitch["time_s"] == 12
     assert glitch["sheet"]["broken"] == [
-        "BAD_TUNING from second 0.1", "WEAK_MOTOR from second 10", "GPS_GLITCH from second 12"
+        "BAD_TUNING high from second 10, caused since START 0.1",
+        "WEAK_MOTOR from second 10",
+        "GPS_GLITCH from second 12",
     ]
+
+
+def test_motor_groups_keep_simultaneous_values_and_first_pair():
+    from aeroforge.skills.telemetry import by_column
+    from scripts.work_sheets import log_review
+
+    csv_text = (
+        "t_s,link_age_s,sats,gps_error_m,battery_pct,rate_rms_dps,motor_0_pct,motor_1_pct,motor_2_pct,motor_3_pct\n"
+        "1,0,0,0,80,0,65,65,65,65\n"
+        "2,0,12,0,80,0,65,65,74,65\n"
+        "3,0,12,0,80,0,65,65,74,65\n"
+        "4,0,12,0,80,0,66,66,75,66\n"
+        "5,0,12,0,80,0,70,66,75,66\n"
+        "5.2,0,12,0,80,0,70,66,75,66\n"
+    )
+    view = by_column("vehicle_log", csv_text)
+    assert "motors_pct[0,1,2,3]: 1:65,65,65,65 2-3:65,65,74,65 4:66,66,75,66 5:70,66,75,66 5.2:70,66,75,66" in view
+    answer = log_review({"vehicle_log.csv": csv_text, "commands.csv": "t_s,command\n0.1,START\n"})
+    line, = answer["sheet"]["motors"]
+    assert "1:65-65=0 2-3:74-65=9 4:75-66=9 5:75-66=9 5.2:75-66=9" in line
+    assert answer["sheet"]["broken"] == ["WEAK_MOTOR from second 2"]
+    assert answer["time_s"] == 2
