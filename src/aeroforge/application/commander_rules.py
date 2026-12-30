@@ -78,6 +78,8 @@ def commander_violations(answer: Row, row: Row) -> list[str]:
     return issues
 
 
+COMPASS = ("north", "east", "south", "west")
+TURN = re.compile(rf"\b(left|right) of ({'|'.join(COMPASS)}) is ({'|'.join(COMPASS)})\b")
 RECTANGLE = re.compile(r"\b(square|rectangle|hình vuông|hình chữ nhật)\b", re.I)
 
 
@@ -89,6 +91,13 @@ def _missing_leg(mission: Row, goal: str) -> list[str]:
     return [f"The request has 4 legs, the plan has {count - 1} waypoints and a return."]
 
 
+def _false_turns(sheet: Row) -> list[str]:
+    """Compare the turns the work sheet states with the compass. This needs neither the request nor a reference."""
+    wrong = {m[0] for line in sheet.get("directions", ()) for m in TURN.finditer(line)
+             if m[3] != COMPASS[(COMPASS.index(m[2]) + (1 if m[1] == "right" else -1)) % 4]}
+    return [f"The sheet says '{line}', which is wrong. Use the list of turns in the rules for every leg." for line in sorted(wrong)]
+
+
 def plan_violations(answer: Row, row: Row) -> list[str]:
     if not answer["goal_fits_envelope"]:
         return []
@@ -96,6 +105,7 @@ def plan_violations(answer: Row, row: Row) -> list[str]:
     points = mission["waypoints"]
     issues = feedback.waypoints(points, 1, 5)
     issues.extend(_missing_leg(mission, row["goal"]))
+    issues.extend(_false_turns(answer.get("sheet", {})))
     if any(math.hypot(*xy(p)) > 250 for p in points):
         issues.append("A waypoint exceeds the radial limit.")
     if points and xy(points[-1]) == (0, 0):

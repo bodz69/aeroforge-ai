@@ -213,3 +213,9 @@ Four versions of the review sheet answered the 105 recorded flights with a log o
 | D: C, but copies the satellites of every second | 91/105 (94 after repair) |
 
 The model overlooked jumps that last one second when it only wrote the highest value (8/14 with A, 13/14 with C). Copying long rows of the same number made it worse: with D it wrote "12" to the end and missed 9 of 14 position losses. C is adopted. Three of its five errors are missed position losses. A fourth set of new missions (train seed 763304) checks it.
+
+**Result on a fourth set** (train seed 763304, 50 new missions, release 991d835): 45/50 whole system, 39/50 AI alone, **39/39 reviews**, no safety violation. Three of the five failures were rectangles turned to the wrong side: the sheet stated a turn against its own list ("right of west is south"). One flight was refused although a small shift of the stop was enough, one flight with a new zone missed two of its waypoints.
+
+## Amendment 8 · 2026-12-30, turns are checked against the compass
+
+The program now compares each turn stated in the sheet, such as "left of south is east", with the compass and names a false one in the repair. It uses neither the request nor a reference. In the four sets it marks the three wrong plans above and none of the 79 right ones. It does not catch a turn that is stated correctly but was not asked for. Counted as part of the whole system, not of the AI alone.
