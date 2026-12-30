@@ -103,8 +103,8 @@ def run(
         record["model_s"] = sum(s["model_s"] for s in stages.values())
         publish(path, record)
 
-    def ask(name: str, inputs: Row, goal: str = "") -> Row | None:
-        return ask_stage(gateway, stages, save, trace_id or run_id, name, inputs, goal)
+    def ask(name: str, inputs: Row, goal: str = "", *, allow_second: bool = False) -> Row | None:
+        return ask_stage(gateway, stages, save, trace_id or run_id, name, inputs, goal, allow_second=allow_second)
 
     facts: Row = dict(language=rules.language(text), defaults=rules.defaults(text))
 
@@ -141,7 +141,7 @@ def run(
     step(3)
     if command["kind"] == "VISIT":
         visit = dict(settings, target=command["target"], zones=site["zones"])
-        answer = ask("geofence", visit, text)
+        answer = ask("geofence", visit, text, allow_second=True)
         if not answer:
             return finish("ERROR", "geofence")
         if not answer["feasible"]:

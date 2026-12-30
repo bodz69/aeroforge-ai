@@ -75,7 +75,7 @@ def test_refusals(server, number):
         mission = dict(MISSION, cruise_speed_mps=1, waypoints=[dict(north_m=200, east_m=0)])
     changes = {
         2: dict(commander=[dict(kind="REFUSE", target=None)]),
-        3: dict(geofence=[dict(feasible=False, waypoints=[])]),
+        3: dict(geofence=[dict(feasible=False, waypoints=[])] * 2),
         4: dict(preflight=[dict(decision="GO", reasons=[])]),
     }.get(number, {})
     site = {4: dict(sats=3)}.get(number, {})

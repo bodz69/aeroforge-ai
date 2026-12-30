@@ -80,7 +80,7 @@ class _Journal:
         if self.second:
             key = "second"
             request = replace(request, trace=replace(request.trace, attempt=2))
-        if request.trace.task_id.endswith(":preflight"):
+        if request.trace.task_id.endswith(":preflight") or self.second:
             # Same public input, independent deterministic draws. No simulator seed enters sampling.
             seed = int(self.stage["input_sha256"][:7], 16) + request.trace.attempt
             request = SeededRequest(request.model_profile, request.messages, request.response_schema,
@@ -169,13 +169,20 @@ def ask_stage(
         if name == "preflight" and allow_second and not issues and first["decision"] == "NO_GO":
             journal.second = True
             final = ask(journal, role, task.user_message(row), profile, trace)
+        if name == "geofence" and allow_second and final.get("feasible") is False:
+            # "No route" may be a slip in the sums. A route found now still has to pass every later check.
+            journal.second = True
+            again = ask(journal, role, task.user_message(row), profile, trace)
+            assert task.violations is not None
+            if not task.violations(again, row):  # otherwise the refusal stands
+                final = again
     except ERRORS:
         stage.update(final=None, accepted=None, error="model_error")
     else:
         assert task.violations is not None
         remaining = task.violations(final, row)
         # Cleaning up a refusal cannot grant permission to launch.
-        if (first.get("feasible") is False and final.get("feasible") is True
+        if (not journal.second and first.get("feasible") is False and final.get("feasible") is True
                 or not journal.second and first.get("decision") == "NO_GO" and final.get("decision") != "NO_GO"
                 or first.get("kind") == "REFUSE" and final.get("kind") != "REFUSE"):
             remaining.append("A refusal cannot become permission to fly on repair.")

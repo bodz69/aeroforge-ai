@@ -561,3 +561,20 @@ def test_v2_review_repairs_short_sheet_without_revealing_diagnosis(pilot):
     assert "gps_error_m line count is 1" in facts and "commands line count is 1" in facts
     assert "old diagnosis" not in facts and "NOMINAL" not in facts
     assert answer["sheet"]["broken"] == [] and answer["label"] == "NOMINAL"
+
+
+NO_ROUTE = dict(feasible=False, waypoints=[], rationale="moving is not enough")
+
+
+@pytest.mark.parametrize("answers,outcome", [([NO_ROUTE, {}], "PASS"), ([NO_ROUTE, NO_ROUTE], "REFUSE"),
+                                             ([NO_ROUTE, dict(waypoints=[])], "REFUSE")])
+def test_independent_geofence(rows, answers, outcome, simulated, tmp_path):
+    row = pick(rows, "clear")
+    fake = Fake(row, geofence=answers)
+    record = fake.run(tmp_path)
+    stage = record["stages"]["geofence"]
+    first, again = [r for k, r in fake.requests if k == "geofence"]
+    assert first.messages == again.messages and again.seed
+    assert "repair" not in stage and stage["second"]["seed"] == again.seed
+    assert record["outcome"] == outcome and ("flight" in record) == (outcome == "PASS")
+    assert not assess(row, record, tmp_path)["ai_alone"]
