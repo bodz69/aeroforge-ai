@@ -70,15 +70,127 @@ def test_audit_lines_and_named_copies_only():
     messages = " ".join(check(answer, data))
     for word in ("ranges", "outside", "POS_D_P", "rules", "broken", "CASCADE_DOWN", "broken_rules", "out_of_range"):
         assert word in messages
-    # Once the marks agree, never re-evaluate the actual bounds or comparisons.
+    # Even with matching lists, the stated bounds hold and the rule should be skipped.
     sheet["ranges"] = [s.replace(" ok", " OUTSIDE") if s.startswith("POS_D_P ") else s for s in sheet["ranges"]]
     sheet["rules"][-1] = sheet["rules"][-1].replace("yes, ok", "no, BROKEN")
     answer.update(out_of_range=sheet["outside"], broken_rules=sheet["broken"])
-    assert not check(answer, data)
+    issues = check(answer, data)
+    assert any("line for POS_D_P" in msg and "which holds" in msg for msg in issues)
+    assert "POS_D_P is in outside, but the rule CASCADE_DOWN compares it." in issues
     sheet["ranges"][0] = "ARM_MIN_PCT 0 <= 12 <= 100 ok"
     sheet["rules"][-1] = "CASCADE_DOWN POS_D_P 7 < VEL_D_P 1.3 no, BROKEN"
     messages = " ".join(check(answer, data))
     assert "ARM_MIN_PCT" in messages and "CASCADE_DOWN" in messages and "POS_D_P" in messages
+
+
+def test_audit_uses_only_the_stated_bounds():
+    data, answer = example("param_audit", "clean")
+    data["input"]["values"]["FS_HOLD_S"] = 82
+    sheet = answer["sheet"]
+    sheet["ranges"] = ["FS_HOLD_S 0 <= 82 <= 120 OUTSIDE"]
+    sheet["outside"] = answer["out_of_range"] = ["FS_HOLD_S"]
+    sheet["conclusion"] = "1 outside, 0 broken, so FIX_REQUIRED"
+    answer["verdict"] = "FIX_REQUIRED"
+    check = get("param_audit").violations
+    assert check(answer, data) == ["The line for FS_HOLD_S says 0 <= 82 <= 120, which holds, but ends OUTSIDE."]
+    sheet["ranges"] = ["FS_HOLD_S 0 <= 82 <= 81 OUTSIDE"]
+    assert not check(answer, data)
+    assert "FS_HOLD_S 0 <= 82 <= 120 ok" in role_for("param_audit").instruction
+
+
+@pytest.mark.parametrize(("line", "conflict"), [
+    ("R 1.3 < 1.30 yes, ok", True),
+    ("R 1.3 <= 1.30 yes, ok", False),
+    ("R A 0.95 < B 2 < C 13 no, BROKEN", True),
+    ("R A 0.95 < B 2 < C 2 yes, ok", True),
+    ("R 3 < 2 <= 4 no, BROKEN", False),
+    ("R -2 < 0 <= 0 no, ok", True),
+    ("R 2 < 2 no, ok", True),
+    ("R 1.00000000000000001 < 1.00000000000000002 yes, ok", False),
+    ("R NONE allowed HOLD/RTL/LAND yes, ok", False),
+])
+def test_audit_stated_comparisons(line, conflict):
+    data, answer = example("param_audit", "clean")
+    answer["sheet"]["rules"] = [line]
+    if line.endswith("BROKEN"):
+        answer["sheet"].update(broken=["R"], conclusion="0 outside, 1 broken, so FIX_REQUIRED")
+        answer.update(broken_rules=["R"], verdict="FIX_REQUIRED")
+    assert bool(get("param_audit").violations(answer, data)) == conflict
+
+
+def test_excluded_rule_cannot_add_a_failure():
+    data, _ = example("param_audit", "clean")
+    data["input"]["values"]["GF_CEILING_M"] = 121
+    answer = config_sheet.param_audit(data)
+    sheet = answer["sheet"]
+    check = get("param_audit").violations
+    assert not check(answer, data)
+    ceiling = data["input"]["site"]["ceiling_m"]
+    comparison = f"GF_SITE_CEILING GF_CEILING_M 121 <= site.ceiling_m {ceiling}"
+    sheet["rules"] = [comparison + " yes, ok"]
+    assert not check(answer, data)  # An older sheet may leave an excluded rule ok.
+    sheet["rules"] = [comparison + " no, BROKEN"]
+    assert "GF_CEILING_M is in outside, but the rule GF_SITE_CEILING compares it." in check(answer, data)
+
+
+def test_ignored_examples_and_responses():
+    seen = {"en": set(), "vi": set()}
+    for block in role_for("prearm").instruction.split("\nExample ")[1:]:
+        user, response = block.split("\nAnswer: ")
+        data = json.loads(user.split("\nUser: ")[1])
+        answer = json.loads(response.splitlines()[0])
+        assert not get("prearm").violations(answer, data)
+        sheet = answer["sheet"]
+        ignored = [line for line in sheet["health"] if line.endswith("IGNORED")]
+        assert ignored == sheet["disabled_risks"]
+        if ignored:
+            broken = ["ARM_" + line.split()[0] for line in sheet["health"] if line.endswith("BROKEN")]
+            assert answer["messages"] == (broken or ["MODE_ARMED"])
+            lang = "en" if data["goal"].isascii() else "vi"
+            seen[lang].add((len(ignored), len(broken)))
+    assert seen["vi"] == seen["en"] == {(1, 0), (2, 0), (1, 1)}
+
+
+def test_ignored_gps_and_legacy_disabled_marks():
+    data, _ = example("prearm", "consequence")
+    data["input"]["arm"]["ARM_REQUIRE_GPS"] = False
+    answer = config_sheet.prearm(data)
+    check = get("prearm").violations
+    sheet = answer["sheet"]
+    assert sheet["responses"] == ["ARM_HOME GPS is IGNORED, so consequence, action WAIT_FOR_GPS"]
+    assert sheet["health"][6].endswith("yes, ok")
+    assert sheet["disabled_risks"] == [sheet["health"][0]]
+    sheet["conclusion"] = "bypass no, 1 ARM_ messages, so NOT_READY"
+    assert not check(answer, data)
+    sheet["disabled_risks"] = []
+    assert any("disabled_risks" in issue for issue in check(answer, data))
+    sheet["health"][0] = sheet["health"][0].replace("IGNORED", "BROKEN")
+    sheet["responses"][0] = sheet["responses"][0].replace("IGNORED", "BROKEN")
+    sheet["disabled_risks"] = ["GPS unchecked", "MIN_SATS unchecked"]
+    assert not check(answer, data)
+    sheet["health"][0] = sheet["health"][0].replace("disabled", "enabled")
+    assert any("ARM_REQUIRE_GPS" in issue for issue in check(answer, data))
+
+
+def test_schema_rejects_disabled_broken_but_replay_reads_it():
+    from aeroforge.application.model_schema import validate
+    from aeroforge.domain.model import InvalidStructuredOutput
+    from aeroforge.skills import prearm
+
+    data, _ = example("prearm", "ready")
+    data["input"]["arm"]["ARM_REQUIRE_MAG"] = False
+    data["input"]["compass_calibrated"] = False
+    answer = config_sheet.prearm(data)
+    _, schema, _ = config_sheet.contract(prearm)
+    validate(answer, schema)
+    sheet = answer["sheet"]
+    sheet["health"][3] = sheet["health"][3].replace("IGNORED", "BROKEN")
+    sheet["disabled_risks"] = ["MAG unchecked"]
+    with pytest.raises(InvalidStructuredOutput):
+        validate(answer, schema)
+    assert not prearm.violations(answer, data)
+    sheet["responses"] = ["ARM_MAG cause, action CALIBRATE_COMPASS"]
+    assert any("MAG" in issue for issue in prearm.violations(answer, data))
 
 
 def test_health_marks_and_responses_only():

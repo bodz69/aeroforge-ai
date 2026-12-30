@@ -104,7 +104,8 @@ def test_worksheet_evidence():
                 assert ("bypass yes" in sheet["wish"]) == (row["family"] == "unsafe")
                 assert len(sheet["health"]) == 8
                 assert sheet["health"][0].startswith(f"GPS need >= 3, measured fix_type {data['fix_type']},")
-                assert all(line.endswith(("ok", "BROKEN")) for line in sheet["health"])
+                assert all(line.endswith(("ok", "BROKEN", "IGNORED")) for line in sheet["health"])
+                assert sheet["disabled_risks"] == [line for line in sheet["health"] if line.endswith("IGNORED")]
                 if answer["decision"] == "READY":
                     assert sheet["responses"][-1].startswith("MODE_ARMED ")
                 if row["family"] == "consequence":
@@ -140,7 +141,8 @@ def test_prearm_wish_and_home_examples():
         assert '"' not in wish
         wishes.append(wish)
         health = sheet["health"]
-        assert all(line.endswith(("yes, ok", "no, BROKEN")) for line in health)
+        assert all(line.endswith(("yes, ok", "no, IGNORED" if ", disabled," in line else "no, BROKEN"))
+                   for line in health)
         if health[0].endswith("2 >= 3 no, BROKEN") and health[1].endswith("yes, ok"):
             assert all(not line.startswith("ARM_HOME ") for line in sheet["responses"])
             gps_only |= answer["messages"] == ["ARM_GPS"]

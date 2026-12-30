@@ -14,7 +14,8 @@
           "items": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 96
+            "maxLength": 96,
+            "pattern": "^[^,]+, measured [^,]+, (enabled, [^,]+ (yes, ok|no, BROKEN)|disabled, [^,]+ (yes, ok|no, IGNORED))$"
           },
           "maxItems": 8,
           "minItems": 8
@@ -52,7 +53,7 @@
                   "ARM_MIN_PCT cause, action CHARGE_BATTERY",
                   "ARM_HOME GPS is ok, so cause, action SET_HOME",
                   "ARM_HOME GPS is BROKEN, so consequence, action none",
-                  "ARM_HOME GPS is BROKEN, so consequence, action WAIT_FOR_GPS"
+                  "ARM_HOME GPS is IGNORED, so consequence, action WAIT_FOR_GPS"
                 ]
               },
               "maxItems": 8,
