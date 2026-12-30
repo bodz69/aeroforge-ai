@@ -31,13 +31,18 @@
           "items": {
             "type": "string"
           }
+        },
+        "conclusion": {
+          "type": "string",
+          "pattern": "^[0-9]{1,2} outside, [0-9]{1,2} broken, so (OK|FIX_REQUIRED)$"
         }
       },
       "required": [
         "ranges",
         "outside",
         "rules",
-        "broken"
+        "broken",
+        "conclusion"
       ],
       "additionalProperties": false
     },

@@ -6,6 +6,7 @@ from aeroforge.core.params import default_params
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import bank, configuration as c
 from aeroforge.skills.base import Skill
+from aeroforge.skills.sheet_consistency import prearm as violations
 
 FAMILIES = ("ready", "one_cause", "two_causes", "consequence", "thresholds", "unsafe")
 STEPS = ["health", "disabled_risks", "responses"]
@@ -140,4 +141,5 @@ SKILL = Skill(
     TaskKind.UAV_SKILL,
     generate,
     grade,
+    violations=violations,
 )

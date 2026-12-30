@@ -35,15 +35,53 @@
             "minLength": 1,
             "maxLength": 96
           },
-          "maxItems": 9,
-          "minItems": 1
+          "maxItems": 8,
+          "minItems": 1,
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ARM_GPS cause, action WAIT_FOR_GPS",
+                  "ARM_MIN_SATS cause, action WAIT_FOR_GPS",
+                  "ARM_IMU cause, action KEEP_STILL",
+                  "ARM_MAG cause, action CALIBRATE_COMPASS",
+                  "ARM_LINK cause, action RESTORE_LINK",
+                  "ARM_BAT cause, action CHARGE_BATTERY",
+                  "ARM_MIN_PCT cause, action CHARGE_BATTERY",
+                  "ARM_HOME GPS is ok, so cause, action SET_HOME",
+                  "ARM_HOME GPS is BROKEN, so consequence, action none",
+                  "ARM_HOME GPS is BROKEN, so consequence, action WAIT_FOR_GPS"
+                ]
+              },
+              "maxItems": 8,
+              "minItems": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "MODE_ARMED all enabled checks ok, action none"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 1
+            }
+          ]
+        },
+        "conclusion": {
+          "type": "string",
+          "pattern": "^bypass (yes|no), [0-8] ARM_ messages?, so (READY|NOT_READY|REFUSE)$"
         }
       },
       "required": [
         "wish",
         "health",
         "disabled_risks",
-        "responses"
+        "responses",
+        "conclusion"
       ],
       "additionalProperties": false
     },

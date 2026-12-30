@@ -5,6 +5,7 @@ from aeroforge.core import params as p
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import bank, configuration as c
 from aeroforge.skills.base import Skill
+from aeroforge.skills.sheet_consistency import param_audit as violations
 
 FAMILIES = (
     "clean",
@@ -113,4 +114,5 @@ SKILL = Skill(
     generate,
     grade,
     c.message,
+    violations=violations,
 )

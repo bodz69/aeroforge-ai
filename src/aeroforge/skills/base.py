@@ -152,7 +152,11 @@ def ask_with_repair(
         final = gateway.call(repair, repair_invalid=False)
     except (BudgetExceeded, ModelTimeout, ProviderError, InvalidStructuredOutput):
         return first, issues, first
-    return first, issues, cast(Row, final.parsed)
+    repaired = cast(Row, final.parsed)
+    # The research runner also consumes this result directly, before live admission.
+    if skill.name == "prearm" and first.get("decision") == "REFUSE" and repaired.get("decision") != "REFUSE":
+        return first, issues, first
+    return first, issues, repaired
 
 
 def within(value: object, truth: float, fraction: float, floor: float = 0) -> bool:

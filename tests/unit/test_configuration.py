@@ -165,7 +165,7 @@ def test_audit_examples_skip_dependent_rules_after_outside():
     from aeroforge.application.model_schema import load_schema
 
     role = registry.role_for("param_audit")
-    order = ["ranges", "outside", "rules", "broken"]
+    order = ["ranges", "outside", "rules", "broken", "conclusion"]
     schema = load_schema(registry.MODEL_CONTRACTS, role.output_schema)
     assert schema["properties"]["sheet"]["required"] == order
     skipped = {"vi": set(), "en": set()}

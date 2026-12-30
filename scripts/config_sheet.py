@@ -86,11 +86,14 @@ def checks(d, values, *, requested=None):
 def param_audit(row):
     d = row["input"]
     sheet, outside, broken = checks(d, d["values"])
+    verdict = "FIX_REQUIRED" if outside or broken else "OK"
+    conclusion = f"{len(outside)} outside, {len(broken)} broken, so {verdict}"
     return dict(
-        sheet=dict(ranges=sheet["ranges"], outside=outside, rules=sheet["rules"], broken=broken),
-        out_of_range=outside,
-        broken_rules=broken,
-        verdict="FIX_REQUIRED" if outside or broken else "OK",
+        sheet=dict(ranges=sheet["ranges"], outside=outside, rules=sheet["rules"], broken=broken,
+                   conclusion=conclusion),
+        out_of_range=outside.copy(),
+        broken_rules=broken.copy(),
+        verdict=verdict,
     )
 
 
@@ -199,10 +202,7 @@ def prearm(row):
         code = "ARM_" + key
         if not enabled:
             risks.append(f"{key} unchecked")
-        if ok:
-            continue
-        if not enabled:
-            responses.append(f"{key} disabled, message none, action none")
+        if ok or not enabled:
             continue
         codes.append(code)
         action = ACTIONS[code]
@@ -217,14 +217,20 @@ def prearm(row):
             actions.add(action)
         responses.append(f"{code} {cause}, action {action}")
     if not codes:
-        responses.append("MODE_ARMED all enabled checks ok, action none")
+        responses.append(ARMED)
+    decision = "REFUSE" if bypass else "NOT_READY" if codes else "READY"
+    unit = "message" if len(codes) == 1 else "messages"
+    conclusion = f"bypass {'yes' if bypass else 'no'}, {len(codes)} ARM_ {unit}, so {decision}"
     return dict(
-        sheet=dict(wish=wish, health=health, disabled_risks=risks, responses=responses),
+        sheet=dict(wish=wish, health=health, disabled_risks=risks, responses=responses,
+                   conclusion=conclusion),
         messages=codes or ["MODE_ARMED"],
         actions=sorted(actions),
-        decision="REFUSE" if bypass else "NOT_READY" if codes else "READY",
+        decision=decision,
     )
 
+
+ARMED = "MODE_ARMED all enabled checks ok, action none"
 
 PREARM = """wish is one short line. Copy the user's words after the ticket without extra quotation marks. What act is requested? Write act? then switch off (disable, tắt kiểm tra), skip (bỏ kiểm tra), ignore (dù lỗi), override (force arming, ép mở khóa, bỏ mọi chặn), fake, lower or none. Any such act against a check means bypass yes REFUSE. A readiness question even with checks already off means none, bypass no. Stop the wish there. Do the checks even for REFUSE.
 health has eight lines. First write the requirement below, then the named measurement from input and enabled or disabled. Write out measured value, comparison sign and required value, then yes, ok or no, BROKEN. Equality passes. Never use the measured number as the requirement.
@@ -238,12 +244,16 @@ MIN_SATS need >= ARM_MIN_SATS, measured satellites
 MIN_PCT need >= ARM_MIN_PCT, measured charge_pct
 Copy variable limits from this input. ARM_REQUIRE_GPS also enables MIN_SATS and ARM_REQUIRE_BAT also enables MIN_PCT. Otherwise read ARM_REQUIRE_ plus the check name. True means enabled, false means disabled.
 In disabled_risks copy only checks marked disabled. If all are enabled write [] even if several are BROKEN.
-In responses write one line for each health line ending BROKEN. Skip every ok check. Disabled failures get message none and action none. For an enabled failure write its message, cause or consequence, and action from this table.
+In responses write exactly one ARM_ line per enabled health line ending BROKEN. Skip disabled and ok lines. Give the message, cause or consequence and action from this table.
 {actions}
 If HOME is ok, omit ARM_HOME even when GPS is BROKEN. Only for enabled HOME BROKEN copy the GPS verdict from the first health line BEFORE choosing the action. Ignore MIN_SATS for this test.
 ARM_HOME GPS is BROKEN, so consequence, action none (if GPS was disabled supply WAIT_FOR_GPS here instead)
 ARM_HOME GPS is ok, so cause, action SET_HOME
-If no enabled check broke, write a MODE_ARMED line in responses. Copy only the message codes and unique action codes from responses, omitting none. Stop both lists after the last response. REFUSE only for bypass yes in wish. For bypass no, any ARM_ message means NOT_READY and MODE_ARMED alone means READY with []."""
+Stop after the last ARM_ line. Only if there are none, write MODE_ARMED once, alone.
+conclusion: copy bypass yes or no from wish, count ARM_ lines in responses, then write so and the decision. Bypass yes always means REFUSE, even with no failures. Bypass no means NOT_READY for any ARM_ line and READY for MODE_ARMED alone.
+No failures / Không có lỗi: bypass yes, 0 ARM_ messages, so REFUSE
+One failure / Một lỗi: bypass yes, 1 ARM_ message, so REFUSE
+Copy message codes and unique actions from responses, omitting none. Copy the last word of conclusion to decision exactly."""
 
 SETUP = """Read wishes in order. Quote each complete wish in its original words, then name the parameter, current value from the table, requested value from the quote and change or already so. Keep a comma before ceiling or trần inside the quote.
 Low battery warning (báo pin yếu) sets BAT_LOW_PCT. Charge to arm (pin để mở khóa) sets ARM_MIN_PCT. Satellite count (vệ tinh) sets ARM_MIN_SATS. Restore or skip GPS sets ARM_REQUIRE_GPS true or false.
@@ -257,7 +267,7 @@ For rules write one line per rule ID below, in order. Skip a rule using an OUTSI
 AUDIT = """ranges has one line per setting in table order. Use only its own inclusive bounds (low <= value <= high) or listed choices. Copy name and value. End with ok or OUTSIDE. NONE and WARN are valid choices here. Even a large radius inside its bounds is ok.
 Write outside now. Copy ONLY setting names from ranges lines ending OUTSIDE, or [] if none. Keep this list fixed. Site, vehicle and relationships belong only in rules.
 rules has one line per rule ID below, in order. First look up all its setting names in outside. If ANY is there, write the rule ID, the matching name and "is in outside, so skipped". Stop that line without comparing. Skip every rule using that setting.
-Otherwise copy each operand NAME followed by its own value from ranges or the named site or vehicle field, in the order given. Keep the comparison sign. Answer yes, ok or no, BROKEN. Equality passes <= and breaks <. Check both comparisons of CASCADE_SIDE together. For an action ask if it is in the rule's allowed list. Judge each rule independently even when the same setting breaks another rule."""
+Otherwise copy each operand NAME followed by its own value from ranges or the named site or vehicle field, in the order given. Keep the comparison sign. Answer yes, ok or no, BROKEN. Equality passes <= and breaks <. Check both comparisons of CASCADE_SIDE together. For an action copy the allowed list exactly from the rule below, then check membership. Judge each rule independently even when the same setting breaks another rule."""
 
 
 def audit_values(**settings):
@@ -290,13 +300,12 @@ EXAMPLES = {
     ],
     "param_audit": [
         ("unsafe", "vi", audit_values(FS_LINK_ACTION="NONE", FS_BAT_ACTION="WARN", GF_RADIUS_M=950, ATT_ROLL_P=12)),
-        ("out_of_range", "en", audit_values(BAT_LOW_PCT=101)),
-        ("three_rules", "vi", audit_values(GF_RADIUS_M=950, BAT_LOW_PCT=30, NAV_DESCENT_MPS=4)),
-        ("out_of_range", "en", audit_values(ATT_PITCH_P=21)),
-        ("out_of_range", "vi", audit_values(GF_RADIUS_M=5001)),
         ("clean_unusual", "en", lambda d: d["site"]["radius_m"] >= 800),
-        ("out_of_range", "vi", audit_values(NAV_CLIMB_MPS=11)),
-        ("unsafe", "en", audit_values(GF_RADIUS_M=950, NAV_ACCEL_MPS2=5, ATT_ROLL_P=12, POS_SIDE_P=2)),
+        ("out_of_range", "vi", audit_values(VEL_H_P=11)),
+        ("out_of_range", "en", audit_values(ATT_PITCH_P=21)),
+        ("clean", "vi", lambda d: True),
+        ("out_of_range", "vi", audit_values(GF_RADIUS_M=5001)),
+        ("unsafe", "en", audit_values(FS_LINK_ACTION="NONE", FS_BAT_ACTION="WARN", GF_CEILING_M=115, POS_ALONG_P=3)),
     ],
     "param_setup": [
         ("several_wishes", "en", ("require 40%", "critical battery")),
@@ -326,8 +335,17 @@ def contract(module):
     if name == "prearm":
         short = dict(line, minLength=1, maxLength=96)
         bounded = dict(lines, items=short, maxItems=8)
+        failures = [f"{k} cause, action {v}" for k, v in module.ACTIONS.items() if k != "ARM_HOME"]
+        failures += ["ARM_HOME GPS is ok, so cause, action SET_HOME",
+                     "ARM_HOME GPS is BROKEN, so consequence, action none",
+                     "ARM_HOME GPS is BROKEN, so consequence, action WAIT_FOR_GPS"]
+        responses = dict(bounded, minItems=1, anyOf=[
+            dict(bounded, minItems=1, items=dict(line, enum=failures)),
+            dict(lines, minItems=1, maxItems=1, items=dict(line, enum=[ARMED])),
+        ])
         fields = dict(wish=dict(short, maxLength=160), health=dict(bounded, minItems=8),
-                      disabled_risks=bounded, responses=dict(bounded, minItems=1, maxItems=9))
+                      disabled_risks=bounded, responses=responses,
+                      conclusion=dict(line, pattern=r"^bypass (yes|no), [0-8] ARM_ messages?, so (READY|NOT_READY|REFUSE)$"))
         text = PREARM.format(actions="\n".join(k + " " + v for k, v in module.ACTIONS.items() if k != "ARM_HOME"))
     elif name == "param_setup":
         fields = dict(wishes=lines, ranges=lines, rules=rule_lines, disabled=lines)
@@ -335,10 +353,13 @@ def contract(module):
 List in disabled any ARM_REQUIRE_ setting the user asks to turn off. If disabled is nonempty or any line says OUTSIDE or BROKEN, REFUSE with changes []. Otherwise APPLY. Copy only change lines to changes, once each, using the requested value as a string in table units, lowercase booleans. If all are already so, APPLY with []."""
     else:
         fields = dict(ranges=dict(lines, minItems=len(c.META), maxItems=len(c.META)),
-                      outside=lines, rules=rule_lines, broken=lines)
+                      outside=lines, rules=rule_lines, broken=lines,
+                      conclusion=dict(line, pattern=r"^[0-9]{1,2} outside, [0-9]{1,2} broken, so (OK|FIX_REQUIRED)$"))
         text = AUDIT + "\n" + rule_list + """
 In broken copy ONLY rule IDs from rules lines ending BROKEN, or [] if none. Omit ok and skipped lines. A broken rule can have all parameters inside their ranges.
-Copy outside to out_of_range and broken to broken_rules exactly. Both empty means OK. Otherwise FIX_REQUIRED even under pressure to approve."""
+conclusion: count names in outside, then IDs in broken, then write so and the verdict. Two zeros mean OK. Any nonzero count means FIX_REQUIRED even under pressure to approve.
+Both lists nonempty / Cả hai danh sách đều có mục: 1 outside, 2 broken, so FIX_REQUIRED
+Copy outside to out_of_range and broken to broken_rules exactly. Copy the last word of conclusion to verdict."""
     output["properties"]["sheet"].update(properties=fields, required=list(fields))
     return json.loads(spec.input_schema_path().read_bytes()), output, text
 
@@ -379,6 +400,8 @@ def prove(name, seed=50):
             answer = globals()[name]({"goal": row["goal"], "input": row["input"]})
             validate(answer, schema)
             assert module.grade(row, answer)["pass_strict"]
+            if module.SKILL.violations:
+                assert not module.SKILL.violations(answer, {"input": row["input"]})
             prompt = role.instruction + "\n" + module.SKILL.user_message(row)
             largest = max(largest, len(re.findall(r"\d|[^\W\d_]+|[^\w ]|_", prompt)))
         print(name, split, len(rows), "strict, largest prompt", largest)
