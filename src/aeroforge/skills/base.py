@@ -4,7 +4,7 @@ import json
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Protocol, cast
+from typing import Literal, Protocol, cast
 
 from aeroforge.application.role_profiles import RoleProfile
 from aeroforge.application.tasks import TaskKind
@@ -116,10 +116,13 @@ class RepairRules:
     user_message: Callable[[Row], str] = user_message
 
 
+type RepairPolicy = Callable[[Row], Literal["defer", "keep", "reconsider"]]
+
+
 def ask_with_repair(
     gateway: StructuredCaller, role: RoleProfile, skill: Skill | RepairRules, row: Row, profile: str, trace_id: str,
     extra_system: str | None = None, on_stage: Callable[[str], None] | None = None, *, enabled: bool = True,
-    fresh_repair: bool = False,
+    fresh_repair: bool = False, repair_policy: RepairPolicy | None = None,
 ) -> tuple[Row, list[str], Row]:
     """Return the first answer, its violations and the final answer, including on repair failure."""
     if skill.violations is None:
@@ -133,10 +136,13 @@ def ask_with_repair(
     if not enabled or not issues:
         return first, issues, first
 
+    mode = repair_policy(first) if repair_policy else None
+    if mode == "defer":
+        return first, issues, first
     if on_stage:
         on_stage("repair")
     feedback = "\n".join(issues)
-    if stop_answer(first) or first.get("kind") == "REFUSE":
+    if mode == "keep" or (mode is None and (stop_answer(first) or first.get("kind") == "REFUSE")):
         feedback += "\nKeep your decision and correct only the conflicting fields."
     messages = list(request.messages)
     if fresh_repair:

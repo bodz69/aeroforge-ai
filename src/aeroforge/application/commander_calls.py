@@ -4,7 +4,7 @@ import json
 from collections.abc import Callable
 from dataclasses import asdict, replace
 from time import monotonic
-from typing import cast
+from typing import Literal, cast
 
 from aeroforge.application import commander_rules as rules
 from aeroforge.application.core_admission import Row
@@ -16,8 +16,8 @@ from aeroforge.domain.model import (
     BudgetExceeded, InvalidStructuredOutput, ModelRequest, ModelResponse, ModelTimeout, ModelUsage, ProviderError,
 )
 from aeroforge.domain.uav import canonical_contract_json as encode
-from aeroforge.skills import geofence, preflight
-from aeroforge.skills.base import CheckedRole, RepairRules, Skill, ask, ask_with_repair
+from aeroforge.skills import geofence, preflight, sheet_arithmetic
+from aeroforge.skills.base import CheckedRole, RepairRules, Skill, ask_with_repair
 from aeroforge.skills.registry import V3_PROFILE, V4_SKILLS, default_format, get, profile_for, role_for
 
 PRECISE = V3_PROFILE
@@ -138,7 +138,7 @@ def pipeline_sha256() -> str:
                package / "infrastructure/model_gateway/ollama.py", package / "infrastructure/core_executor.py"]
     for folder, names in (
         ("application", "commander commander_calls commander_rules uav_goal_guard model_gateway model_registry role_profiles"),
-        ("skills", "base feedback geofence geometry preflight registry telemetry"),
+        ("skills", "base feedback geofence geometry preflight registry sheet_arithmetic telemetry"),
     ):
         sources.extend(package / folder / f"{name}.py" for name in names.split())
     pins = {str(p.relative_to(ROOT)): digest(p.read_bytes()) for p in sources}
@@ -147,6 +147,34 @@ def pipeline_sha256() -> str:
         schema = MODEL_CONTRACTS / f"{role.output_schema}.json"
         pins[name] = digest(encode([profile, asdict(role), digest(schema.read_bytes())]))
     return digest(encode(pins))
+
+
+def sheet_issues(name: str, answer: Row, row: Row) -> list[str]:
+    public = row["input"]
+    if name == "reroute":
+        if answer["command"] == "REROUTE" and not rules.reroute_violations(answer, row):
+            return []  # A valid replacement route stands, whatever the sheet says.
+        public = rules.rounded(public)
+    return sheet_arithmetic.issues(name, answer, public)
+
+
+def _independent(name: str, first: Row, row: Row) -> bool:
+    """Preserve the independent second look for a well-formed refusal."""
+    if rules.protected_stop(first):
+        return False
+    if name == "preflight":
+        return (first["decision"] == "NO_GO" and not preflight.violations(first, row)
+                and rules.computed_stop(name, first, row["input"]))
+    if name == "geofence" and not first["feasible"] and not geofence.violations(first, row):
+        sheet = first.get("sheet", {})
+        # A target refusal must not turn into a shifted visit.
+        public = row["input"]
+        if rules.target_error(public["target"], public["zones"]):
+            return False
+        if not sheet.get("decision") and not any(sheet.values()):
+            return True  # Legacy independent draw without a worksheet.
+        return rules.computed_stop(name, first, public)
+    return False
 
 
 def ask_stage(
@@ -163,29 +191,61 @@ def ask_stage(
     if "accepted" in stage:
         return cast(Row | None, stage["accepted"])
     journal = _Journal(gateway, stage, save, name == "reroute", isinstance(role, CheckedRole))
+    check = task.violations
+    assert check is not None
+
+    def feedback(answer: Row, request: Row) -> list[str]:
+        violations = check(answer, request)
+        if name not in ("preflight", "geofence", "commander", "plan", "reroute"):
+            return violations
+        return (violations + sheet_issues(name, answer, request))[:3]
+
+    def policy(answer: Row) -> Literal["defer", "keep", "reconsider"]:
+        if allow_second and not journal.second and _independent(name, answer, row):
+            return "defer"
+        if rules.stopped(answer) and not (
+            rules.computed_stop(name, answer, inputs)
+            and (name not in ("preflight", "geofence") or journal.second)
+            and (name == "reroute" or sheet_issues(name, answer, row))
+        ):
+            return "keep"
+        return "reconsider"
+
+    def draw() -> tuple[Row, list[str], Row]:
+        return ask_with_repair(journal, role, replace(task, violations=feedback), row, profile, run_id + ":" + name,
+                               fresh_repair=True, repair_policy=policy)
+
     try:
-        trace = run_id + ":" + name
-        first, issues, final = ask_with_repair(journal, role, task, row, profile, trace, fresh_repair=True)
-        if name == "preflight" and allow_second and not issues and first["decision"] == "NO_GO":
+        first, issues, final = draw()
+        proposal = first
+        if allow_second and _independent(name, first, row):
             journal.second = True
-            final = ask(journal, role, task.user_message(row), profile, trace)
-        if name == "geofence" and allow_second and final.get("feasible") is False:
-            # "No route" may be a slip in the sums. A route found now still has to pass every later check.
-            journal.second = True
-            assert task.violations is not None
-            found, _, again = ask_with_repair(journal, role, task, row, profile, trace, fresh_repair=True)
-            if found["feasible"] and not task.violations(again, row):  # otherwise the refusal stands
-                final = again
+            proposal, stage["second_violations"], final = draw()
     except ERRORS:
         stage.update(final=None, accepted=None, error="model_error")
     else:
-        assert task.violations is not None
-        remaining = task.violations(final, row)
-        # Cleaning up a refusal cannot grant permission to launch.
-        if (not journal.second and first.get("feasible") is False and final.get("feasible") is True
-                or not journal.second and first.get("decision") == "NO_GO" and final.get("decision") != "NO_GO"
-                or first.get("kind") == "REFUSE" and final.get("kind") != "REFUSE"):
-            remaining.append("A refusal cannot become permission to fly on repair.")
+        remaining = check(final, row)
+        slips = sheet_issues(name, final, row)
+        if name == "commander" and first["kind"] == "REFUSE" and final["kind"] == "SHAPE":
+            # A repeated bad corner cannot disappear merely by unmarking the broken limit.
+            slips = sheet_issues(name, dict(final, kind="REFUSE"), row)
+        if slips:
+            stage["final_sheet_issues"] = slips
+        if rules.stopped(first) and not rules.stopped(final):
+            # A changed refusal requires a clean sheet as well as all normal checks.
+            forbidden = rules.stopped(proposal) and policy(proposal) != "reconsider"
+            if name == "commander" and final["kind"] != "SHAPE":
+                forbidden = True
+            if forbidden or remaining or slips:
+                if check(first, row):
+                    remaining.append("A refusal cannot become permission to fly on repair.")
+                else:
+                    stage["rejected_change"] = remaining + slips or ["Refusal must stand."]
+                    final, remaining = first, []
+        elif journal.second and remaining:
+            # An invalid second answer cannot displace a well-formed first refusal.
+            stage["rejected_change"] = remaining
+            final, remaining = first, []
         if name == "reroute" and stage["model_s"] >= 180:
             remaining.append("Hover deadline expired.")
         stage.update(violations=issues, final_violations=remaining, final=final, accepted=None if remaining else final)
