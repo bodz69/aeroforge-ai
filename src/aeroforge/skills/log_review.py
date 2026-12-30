@@ -19,6 +19,7 @@ from aeroforge.domain.uav import canonical_contract_json
 from aeroforge.research.taskbank import Row
 from aeroforge.skills import bank
 from aeroforge.skills.base import Skill, user_message
+from aeroforge.skills.sheet_consistency import log_review as violations
 from aeroforge.verification.uav_verifier_v3 import verify
 
 GAIN = 17.0
@@ -297,4 +298,5 @@ SKILL = Skill(
     generate,
     grade,
     message,
+    violations=violations,
 )

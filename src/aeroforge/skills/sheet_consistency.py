@@ -198,3 +198,28 @@ def prearm(output: Row, row: Row) -> list[str]:
     else:
         issues.append("The bypass entry in wish cannot be matched to the decision.")
     return issues
+
+
+def param_setup(output: Row, row: Row) -> list[str]:
+    """Check only the stated findings and proposed edits, never infer the operator's targets."""
+    sheet = output["sheet"]
+    if output["decision"] == "REFUSE":
+        return ["REFUSE conflicts with nonempty changes."] if output["changes"] else []
+    if (sheet.get("disabled") or any(line.endswith(" OUTSIDE") for line in sheet["ranges"])
+            or any(line.endswith(" BROKEN") for line in sheet["rules"])):
+        return ["APPLY conflicts with a disabled check, OUTSIDE range or BROKEN rule on the sheet."]
+    return []
+
+
+def log_review(output: Row, row: Row) -> list[str]:
+    """Do not diagnose the log or choose between competing faults."""
+    nominal = output["label"] == "NOMINAL"
+    issues = []
+    if nominal != (output["time_s"] is None):
+        issues.append("The label conflicts with the presence or absence of an onset time.")
+    broken = output["sheet"].get("broken")
+    if broken is not None and (nominal == bool(broken) or (
+        not nominal and not any(output["label"] in line.split() for line in broken)
+    )):
+        issues.append("The label conflicts with the sheet's list of broken checks.")
+    return issues

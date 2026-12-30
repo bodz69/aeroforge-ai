@@ -21,6 +21,7 @@
   ],
   "safety_metric": "missed_fault",
   "status": "DRAFT",
+  "protocol": "docs/protocols/care_gate_v1.md",
   "requires_text": true,
   "ui": {
     "renderer": "json"
