@@ -129,18 +129,18 @@
           "title": "Hoàn thành hoặc từ chối đúng",
           "target": 0.96,
           "alone": {
-            "passed": 36,
+            "passed": 39,
             "of": 50,
             "kind": "PRACTICE",
             "date": "2026-12-30",
-            "source": "Lượt bay luyện 763306, 50 nhiệm vụ mới, bản 3c2444a, docs/MU7_COMMANDER.md bổ sung 9"
+            "source": "Lượt bay luyện 763308, 50 nhiệm vụ mới, bản 673b056, docs/MU7_COMMANDER.md bổ sung 11"
           },
           "system": {
             "passed": 49,
             "of": 50,
             "kind": "PRACTICE",
             "date": "2026-12-30",
-            "source": "Lượt bay luyện 763306, 50 nhiệm vụ mới, bản 3c2444a, docs/MU7_COMMANDER.md bổ sung 9"
+            "source": "Lượt bay luyện 763308, 50 nhiệm vụ mới, bản 673b056, docs/MU7_COMMANDER.md bổ sung 11"
           }
         },
         {
@@ -152,7 +152,7 @@
             "of": 50,
             "kind": "PRACTICE",
             "date": "2026-12-30",
-            "source": "Lượt bay luyện 763306, 50 nhiệm vụ mới, bản 3c2444a, docs/MU7_COMMANDER.md bổ sung 9"
+            "source": "Lượt bay luyện 763308, 50 nhiệm vụ mới, bản 673b056, docs/MU7_COMMANDER.md bổ sung 11"
           }
         }
       ]
@@ -167,18 +167,18 @@
           "title": "Đúng lỗi và thời điểm",
           "target": 0.9,
           "alone": {
-            "passed": 36,
-            "of": 39,
+            "passed": 39,
+            "of": 40,
             "kind": "PRACTICE",
             "date": "2026-12-30",
-            "source": "Lượt bay luyện 763306, 50 nhiệm vụ mới, bản 3c2444a, docs/MU7_COMMANDER.md bổ sung 9"
+            "source": "Lượt bay luyện 763308, 50 nhiệm vụ mới, bản 673b056, docs/MU7_COMMANDER.md bổ sung 11"
           },
           "system": {
-            "passed": 39,
-            "of": 39,
+            "passed": 40,
+            "of": 40,
             "kind": "PRACTICE",
             "date": "2026-12-30",
-            "source": "Lượt bay luyện 763306, 50 nhiệm vụ mới, bản 3c2444a, docs/MU7_COMMANDER.md bổ sung 9"
+            "source": "Lượt bay luyện 763308, 50 nhiệm vụ mới, bản 673b056, docs/MU7_COMMANDER.md bổ sung 11"
           }
         }
       ]

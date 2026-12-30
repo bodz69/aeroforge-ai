@@ -265,3 +265,5 @@ Replay of the recorded failures, four draws each, recorded first answers and new
 | Missing window, one review | 4/4 |
 
 In the one wrong draw of the distance the repair changed the 95 m to 90 m so that both agreed. The comparison with the request was added after that. These cases were chosen because they had failed, so the shares say nothing about new missions. An eighth set (train seed 763308) follows.
+
+**Result on an eighth set** (train seed 763308, 50 new missions, release 673b056): **49/50 whole system**, 39/50 AI alone, **40/40 reviews** (39 with the first answer), 10/10 refusals, no safety violation. The new checks acted in four missions, and all four ended right: a distance of 81 m copied as 80, two sheets that measured from another zone, and a review without its last full window. A visit past a circle was first refused and solved at the second look. The one failure is a new zone after which the AI sent the vehicle home although one waypoint was still permitted.
