@@ -129,18 +129,18 @@
           "title": "Hoàn thành hoặc từ chối đúng",
           "target": 0.96,
           "alone": {
-            "passed": 39,
+            "passed": 36,
             "of": 50,
             "kind": "PRACTICE",
             "date": "2026-12-30",
-            "source": "Lượt bay luyện 763304, 50 nhiệm vụ mới, bản 991d835, docs/MU7_COMMANDER.md bổ sung 7"
+            "source": "Lượt bay luyện 763306, 50 nhiệm vụ mới, bản 3c2444a, docs/MU7_COMMANDER.md bổ sung 9"
           },
           "system": {
-            "passed": 45,
+            "passed": 49,
             "of": 50,
             "kind": "PRACTICE",
             "date": "2026-12-30",
-            "source": "Lượt bay luyện 763304, 50 nhiệm vụ mới, bản 991d835, docs/MU7_COMMANDER.md bổ sung 7"
+            "source": "Lượt bay luyện 763306, 50 nhiệm vụ mới, bản 3c2444a, docs/MU7_COMMANDER.md bổ sung 9"
           }
         },
         {
@@ -152,7 +152,7 @@
             "of": 50,
             "kind": "PRACTICE",
             "date": "2026-12-30",
-            "source": "Lượt bay luyện 763304, 50 nhiệm vụ mới, bản 991d835, docs/MU7_COMMANDER.md bổ sung 7"
+            "source": "Lượt bay luyện 763306, 50 nhiệm vụ mới, bản 3c2444a, docs/MU7_COMMANDER.md bổ sung 9"
           }
         }
       ]
@@ -167,13 +167,19 @@
           "title": "Đúng lỗi và thời điểm",
           "target": 0.9,
           "alone": {
+            "passed": 36,
+            "of": 39,
+            "kind": "PRACTICE",
+            "date": "2026-12-30",
+            "source": "Lượt bay luyện 763306, 50 nhiệm vụ mới, bản 3c2444a, docs/MU7_COMMANDER.md bổ sung 9"
+          },
+          "system": {
             "passed": 39,
             "of": 39,
             "kind": "PRACTICE",
             "date": "2026-12-30",
-            "source": "Lượt bay luyện 763304, 50 nhiệm vụ mới, bản 991d835, docs/MU7_COMMANDER.md bổ sung 7"
-          },
-          "system": null
+            "source": "Lượt bay luyện 763306, 50 nhiệm vụ mới, bản 3c2444a, docs/MU7_COMMANDER.md bổ sung 9"
+          }
         }
       ]
     },
