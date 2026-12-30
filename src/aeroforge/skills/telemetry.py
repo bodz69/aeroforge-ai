@@ -53,6 +53,12 @@ def by_column(name: str, csv_text: str) -> str:
     return "\n".join(lines)
 
 
+def runs(csv_text: str, key: str) -> list[str]:
+    """The entries of one column exactly as by_column shows them."""
+    lines = by_column("vehicle_log", csv_text).splitlines()
+    return next(line.partition(": ")[2] for line in lines if line.startswith(f"{key}: ")).split(" ")
+
+
 def column_view(message: str) -> str:
     """Move every log out of the JSON message and show it by column."""
     data = json.loads(message)

@@ -6,6 +6,8 @@ import re
 from io import StringIO
 from itertools import groupby, pairwise
 
+from aeroforge.skills.telemetry import runs
+
 if __package__:
     from .skill_sheets import circle
 else:
@@ -267,7 +269,7 @@ def _review_columns(inp, *, extended=False):
         t = q["t_s"]
         start = 10 * max(0, (math.ceil(t) - 1) // 10) + 1
         if q is log[-1] and not t.is_integer() and windows:
-            start = next(reversed(windows))
+            start = next(reversed(windows)) if extended else t
         windows.setdefault(start, []).append(q)
 
     def result(field, label, hit, bad=None):
@@ -289,12 +291,28 @@ def _review_columns(inp, *, extended=False):
         return f"BROKEN, {before}second {n(when)} has {n(hit[field])}"
 
     sheet = {key: [] for key in ("link_age_s", "sats", "gps_error_m", "battery_pct", "commands")}
+    checks = (("link_age_s", 1.5, lambda v: v > 1.5, "LINK_LOSS"), ("sats", 6, lambda v: v < 6, "GPS_LOSS"),
+              ("gps_error_m", 10, lambda v: v > 10, "GPS_GLITCH"))
+    if not extended:
+        # These two rarely change. Copying their entries shows every change, long rows of equal windows hid it.
+        for key, limit, bad, label in checks[:2]:
+            for entry in runs(inp["vehicle_log.csv"], key):
+                span, _, value = entry.partition(":")
+                first, _, last = span.partition("-")
+                startup = key == "sats" and float(first) == log[0]["t_s"]
+                if startup and not last:
+                    sheet[key].append(f"{entry} startup, ok")
+                    continue
+                broken = bad(float(value))
+                if broken:
+                    when = log[1]["t_s"] if startup else float(first)
+                    found.setdefault(label, (when, f"{key} {n(float(value))} at second {n(when)}"))
+                sheet[key].append(f"{entry} limit {n(limit)}: " + ("BROKEN" if broken else "ok"))
+        checks = checks[2:]
     before = log[0]
     for start, rows in windows.items():
-        span = f"{start}-{min(start + 9, int(log[-1]['t_s']))}"
-        for key, limit, bad, label in (("link_age_s", 1.5, lambda v: v > 1.5, "LINK_LOSS"),
-                                       ("sats", 6, lambda v: v < 6, "GPS_LOSS"),
-                                       ("gps_error_m", 10, lambda v: v > 10, "GPS_GLITCH")):
+        span = f"{start}-{min(start + 9, int(log[-1]['t_s']))}" if isinstance(start, int) else n(start)
+        for key, limit, bad, label in checks:
             samples = rows[1:] if key == "sats" and rows[0] is log[0] else rows
             if not samples:
                 sheet[key].append(f"{span} startup only, ok")
@@ -303,7 +321,7 @@ def _review_columns(inp, *, extended=False):
             top = extreme(q[key] for q in samples)
             hit = next((q for q in samples if bad(q[key])), None)
             values = [n(q[key]) for q in samples]
-            if extended or key != "gps_error_m":
+            if extended:
                 values = [v for v, _ in groupby(values)]
             sheet[key].append(f"{span} values {' '.join(values)}, "
                               f"{word} {n(top)}, limit {n(limit)}: " + result(key, label, hit, bad))

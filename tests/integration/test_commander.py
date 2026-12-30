@@ -1,5 +1,5 @@
 import json
-import math
+import re
 from collections import Counter
 from dataclasses import asdict
 
@@ -87,10 +87,11 @@ class Fake:
         answer = self.answer(name, data)
         if name == "flight_review":
             # Match the length of this fake or real flight without diagnosing it.
-            last = user.splitlines()[-1].split()[-1].split(":")[0].split("-")[-1]
-            count = math.ceil(int(float(last)) / 10)
-            for field in ("link_age_s", "sats", "gps_error_m", "battery_pct"):
+            count = len(data["input"]["windows"].split(", "))
+            for field in ("gps_error_m", "battery_pct"):
                 answer["sheet"][field] = ["checked"] * count
+            for field in ("link_age_s", "sats"):
+                answer["sheet"][field] = [f"{entry} ok" for entry in re.search(rf"(?m)^{field}: (.*)$", user)[1].split()]
             answer["sheet"]["commands"] = [line.split(",")[1] for line in data["input"]["commands.csv"].splitlines()[1:]]
         if name in V3_SKILLS:
             steps = schema["properties"]["sheet"]["properties"]

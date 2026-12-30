@@ -41,7 +41,7 @@ def test_review_flights(monkeypatch):
         answer = log_review(inp)
         validate(answer, schema)
         assert review.grade(row, answer)["pass_strict"]
-        windows = review_windows(inp["vehicle_log.csv"])
+        windows = review_windows(inp["vehicle_log.csv"], tail=False)
         assert json.loads(review.SKILL.user_message(row))["input"] == dict(windows=windows, **inp)
         assert "windows" not in inp
         sheet = answer["sheet"]

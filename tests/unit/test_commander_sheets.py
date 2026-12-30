@@ -52,7 +52,7 @@ def test_review_practice():
             data["windows"] = rules.review_windows(data["vehicle_log.csv"])
             assert not rules.review_violations(answer, dict(input=data))
             sheet = answer["sheet"]
-            for field in ("link_age_s", "sats", "gps_error_m", "battery_pct"):
+            for field in ("gps_error_m", "battery_pct"):
                 assert len(sheet[field]) == (width * (len(lines) - 1) + 9) // 10
             assert sheet["commands"][1] == "0 SET_ZONES: at 0, known zones, ok"
             assert len(sheet["commands"]) == len(data["commands.csv"].splitlines()) - 1
@@ -68,7 +68,12 @@ def test_tail_is_inspected_without_an_extra_window():
     data["vehicle_log.csv"] = data["vehicle_log.csv"].rstrip().rsplit(",", 1)[0] + ",1.6\n"
     answer = work_sheets.flight_review(data)
     assert answer["time_s"] == 53.1 and answer["label"] == "LINK_LOSS"
-    assert answer["sheet"]["link_age_s"][5:] == ["51-53 values 0.5 1.6, highest 1.6, limit 1.5: BROKEN, second 53 has 0.5, second 53.1 has 1.6"]
+    assert answer["sheet"]["link_age_s"] == ["1-53:0.5 limit 1.5: ok", "53.1:1.6 limit 1.5: BROKEN"]
+    # Rows of equal numbers written from habit are caught by comparing them with the log. The repair names no value.
+    data["windows"] = rules.review_windows(data["vehicle_log.csv"])
+    answer["sheet"]["link_age_s"] = ["1-53.1:0.5 limit 1.5: ok"]
+    issues = rules.review_violations(answer, dict(input=data))
+    assert issues == ["link_age_s must have one line for each of its 2 entries, copied from vehicle_log in order. Line 1 differs."]
     # A single earlier breach in another column wins even though that column comes later.
     data["vehicle_log.csv"] = re.sub(r"(?m)^(19,.*?,12,)[^,]+,", r"\g<1>10.1,", data["vehicle_log.csv"])
     answer = work_sheets.flight_review(data)
@@ -100,10 +105,11 @@ def test_windows_follow_the_log_and_examples_differ_in_length():
     def log(*times):
         return "t_s,alt_m\n" + "".join(f"{t},1\n" for t in times)
     assert rules.review_windows(log(*range(1, 71))) == "1-10, 11-20, 21-30, 31-40, 41-50, 51-60, 61-70"
-    assert rules.review_windows(log(*range(1, 71), 70.1)).endswith("61-70")
+    assert rules.review_windows(log(*range(1, 71), 70.1)).endswith("61-70, 70.1")
+    assert rules.review_windows(log(*range(1, 71), 70.1), tail=False).endswith("61-70")
     assert rules.review_windows(log(*range(1, 72))).endswith("71-71")
     # Six windows in every example once made the model write six windows for every flight.
-    counts = [len(answer["sheet"]["sats"]) for _, answer in roles.reviews()]
+    counts = [len(answer["sheet"]["gps_error_m"]) for _, answer in roles.reviews()]
     assert len(set(counts)) == len(counts) and min(counts) <= 3 and max(counts) >= 7
 
 
@@ -168,8 +174,9 @@ def test_zero_room_is_clear():
     answer = work_sheets.flight_review(sample)
     assert answer["label"] == "NOMINAL"
     assert answer["sheet"]["broken"] == []
-    for field, limit in (("sats", 6), ("link_age_s", 1.5), ("gps_error_m", 10)):
-        assert answer["sheet"][field][0].endswith(f" {limit}, limit {limit}: ok")
+    assert answer["sheet"]["gps_error_m"][0].endswith(" 10, limit 10: ok")
+    assert answer["sheet"]["sats"][1] == "2-53:6 limit 6: ok"
+    assert answer["sheet"]["link_age_s"][1] == "2-53:1.5 limit 1.5: ok"
 
 
 def test_false_turns_come_from_the_sheet_alone():

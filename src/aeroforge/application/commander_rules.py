@@ -15,6 +15,7 @@ from aeroforge.application.ground import reroute_error, xy
 from aeroforge.application.uav_goal_guard import check_goal
 from aeroforge.domain.uav import MissionInputs
 from aeroforge.skills import feedback
+from aeroforge.skills.telemetry import runs
 
 SPEC = json.loads((VEHICLES / "quad_x_2kg.json").read_bytes())
 # The v2 estimate uses constant conservative cruise power, independent of route.
@@ -176,23 +177,34 @@ def review_input(vehicle: str, commands: str) -> Row:
     return {"windows": review_windows(table), "vehicle_log.csv": table, "commands.csv": compact(commands, True)}
 
 
-def review_windows(vehicle: str) -> str:
-    """Name the ten-second windows of a log. A final fractional sample belongs to the last one."""
+def review_windows(vehicle: str, *, tail: bool = True) -> str:
+    """Name the ten-second windows of a log. A final fractional sample is an entry of its own, as in the columns."""
     times = [float(q["t_s"]) for q in csv.DictReader(StringIO(vehicle))]
     end = int(times[-2] if len(times) > 1 and not times[-1].is_integer() else times[-1])
-    return ", ".join(f"{a}-{min(a + 9, end)}" for a in range(1, max(end, 1) + 1, 10))
+    names = [f"{a}-{min(a + 9, end)}" for a in range(1, max(end, 1) + 1, 10)]
+    if tail and len(times) > 1 and not times[-1].is_integer():
+        names.append(f"{times[-1]:g}")
+    return ", ".join(names)
 
 
 def review_violations(answer: Row, row: Row) -> list[str]:
     tables = row["input"]
     end = float(tables["vehicle_log.csv"].splitlines()[-1].split(",")[0])
     issues = []
-    # Check coverage only. Neither measurements nor diagnoses are filled in for the model.
+    # Check coverage and copying only. No limit is applied here and no diagnosis is filled in for the model.
+    sheet = answer["sheet"]
+    for field in ("link_age_s", "sats"):
+        entries = runs(tables["vehicle_log.csv"], field)
+        copied = [line.split(" ")[0].rstrip(",") for line in sheet[field]]
+        if copied != entries:
+            i = next((i for i, (a, b) in enumerate(zip(copied, entries, strict=False)) if a != b), min(len(copied), len(entries)))
+            issues.append(f"{field} must have one line for each of its {len(entries)} entries, copied from vehicle_log in "
+                          f"order. Line {i + 1} differs.")
     windows = len(tables["windows"].split(", "))
     commands = sum(1 for _ in csv.DictReader(StringIO(tables["commands.csv"])))
-    for field in ("link_age_s", "sats", "gps_error_m", "battery_pct", "commands"):
+    for field in ("gps_error_m", "battery_pct", "commands"):
         expected = commands if field == "commands" else windows
-        actual = len(answer["sheet"][field])
+        actual = len(sheet[field])
         if actual != expected:
             issues.append(f"{field} line count is {actual}. The log requires {expected}.")
     if not 0 <= answer["time_s"] <= end:

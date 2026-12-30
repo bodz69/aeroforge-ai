@@ -285,7 +285,7 @@ def grade(row: Row, output: Row | None, error: str | None = None) -> Row:
 def message(row: Row) -> str:
     """Add only the window names to the model view. Keep the recorded input intact."""
     data = row["input"]
-    return user_message(dict(goal=row["goal"], input=dict(windows=review_windows(data["vehicle_log.csv"]), **data)))
+    return user_message(dict(goal=row["goal"], input=dict(windows=review_windows(data["vehicle_log.csv"], tail=False), **data)))
 
 
 SKILL = Skill(

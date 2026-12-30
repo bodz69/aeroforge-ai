@@ -25,18 +25,18 @@
           "items": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 180
+            "maxLength": 60
           },
-          "maxItems": 60
+          "maxItems": 240
         },
         "sats": {
           "type": "array",
           "items": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 180
+            "maxLength": 60
           },
-          "maxItems": 60
+          "maxItems": 240
         },
         "gps_error_m": {
           "type": "array",

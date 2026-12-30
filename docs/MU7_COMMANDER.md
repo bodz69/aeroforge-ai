@@ -221,3 +221,15 @@ The model overlooked jumps that last one second when it only wrote the highest v
 The program now compares each turn stated in the sheet, such as "left of south is east", with the compass and names a false one in the repair. It uses neither the request nor a reference. In the four sets it marks the three wrong plans above and none of the 79 right ones. It does not catch a turn that is stated correctly but was not asked for. Counted as part of the whole system, not of the AI alone.
 
 The repair now also states the fact from the turn list of the role ("right of west is north"). Without it the one false turn of a replay was repeated and the plan refused, with it the repair was right. That is a single case. In 18 further draws on the three requests no false turn came up, so the fault is rare. A fifth set of new missions (train seed 763305) follows.
+
+**Result on a fifth set** (train seed 763305, 50 new missions, release 65627a0): **48/50 whole system**, 38/50 AI alone, 34/38 reviews, no safety violation. Both failures were wrong refusals. All four wrong reviews overlooked the incident.
+
+## Amendment 9 · 2026-12-30, link age and satellites entry by entry
+
+In three of the four overlooked incidents the message said "2-33:12 34-39:0 40-60:12", but the sheet asked for one line per ten-second window, and the model wrote "values 12, lowest 12" in every window. The sheet now has one line for every entry of these two columns, copied as it stands in the message. Position error and battery keep the windows.
+
+The program compares the copied entries with the log. If they differ it says which line, without a value, a limit or a diagnosis. This counts as part of the whole system. The first answer still counts for the AI alone.
+
+A first replay on 112 recorded flights (763301, 763304, 763305) read nearly every link and satellite incident, but 91 first answers passed and 101 after repair: the last sample between two seconds, such as 64.2, is an entry of its own in the columns, and the model gave it a line of its own in the windows too, where the program wanted it inside the last window. It is now a window of its own, in the list and in four of the six examples.
+
+Second replay on the same 112 flights: 109 right after repair, 99 with the first answer. Twelve of the thirteen first answers that failed left out or added a line (mostly the last sample). All twelve named the right incident at the right second even so. One answer took a position jump for a satellite loss. These are development flights. A sixth set of new missions (train seed 763306) checks it.
