@@ -93,9 +93,13 @@ def _missing_leg(mission: Row, goal: str) -> list[str]:
 
 def _false_turns(sheet: Row) -> list[str]:
     """Compare the turns the work sheet states with the compass. This needs neither the request nor a reference."""
-    wrong = {m[0] for line in sheet.get("directions", ()) for m in TURN.finditer(line)
-             if m[3] != COMPASS[(COMPASS.index(m[2]) + (1 if m[1] == "right" else -1)) % 4]}
-    return [f"The sheet says '{line}', which is wrong. Use the list of turns in the rules for every leg." for line in sorted(wrong)]
+    issues: dict[str, None] = {}
+    for line in sheet.get("directions", ()):
+        for side, old, new in TURN.findall(line):
+            right = COMPASS[(COMPASS.index(old) + (1 if side == "right" else -1)) % 4]
+            if new != right:
+                issues[f"The sheet says '{side} of {old} is {new}', which is wrong: {side} of {old} is {right}."] = None
+    return list(issues)
 
 
 def plan_violations(answer: Row, row: Row) -> list[str]:

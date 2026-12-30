@@ -175,7 +175,7 @@ def test_zero_room_is_clear():
 def test_false_turns_come_from_the_sheet_alone():
     lines = ["leg 1 west", "leg 2: right of west is south", "leg 3: right of south is west", "leg 4: automatic return home, no waypoint"]
     issues = rules._false_turns({"directions": lines})
-    assert len(issues) == 1 and "'right of west is south', which is wrong" in issues[0]
+    assert issues == ["The sheet says 'right of west is south', which is wrong: right of west is north."]
     turns = {"left": ("west", "north", "east", "south"), "right": ("east", "south", "west", "north")}
     right = [f"leg 2: {side} of {a} is {b}" for side, to in turns.items() for a, b in zip(("north", "east", "south", "west"), to, strict=True)]
     assert rules._false_turns({"directions": right}) == [] == rules._false_turns({})

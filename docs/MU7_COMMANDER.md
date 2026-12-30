@@ -219,3 +219,5 @@ The model overlooked jumps that last one second when it only wrote the highest v
 ## Amendment 8 · 2026-12-30, turns are checked against the compass
 
 The program now compares each turn stated in the sheet, such as "left of south is east", with the compass and names a false one in the repair. It uses neither the request nor a reference. In the four sets it marks the three wrong plans above and none of the 79 right ones. It does not catch a turn that is stated correctly but was not asked for. Counted as part of the whole system, not of the AI alone.
+
+The repair now also states the fact from the turn list of the role ("right of west is north"). Without it the one false turn of a replay was repeated and the plan refused, with it the repair was right. That is a single case. In 18 further draws on the three requests no false turn came up, so the fault is rare. A fifth set of new missions (train seed 763305) follows.
