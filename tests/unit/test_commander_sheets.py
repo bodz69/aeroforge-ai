@@ -186,3 +186,31 @@ def test_false_turns_come_from_the_sheet_alone():
     turns = {"left": ("west", "north", "east", "south"), "right": ("east", "south", "west", "north")}
     right = [f"leg 2: {side} of {a} is {b}" for side, to in turns.items() for a, b in zip(("north", "east", "south", "west"), to, strict=True)]
     assert rules._false_turns({"directions": right}) == [] == rules._false_turns({})
+
+
+def test_visit_distance_is_copied():
+    def check(line, goal, altitude=6):
+        back = "tây 95 m: N=0 E=0 (automatic return)"
+        return rules._miscopied_distance(dict(sheet={"directions": [line, back]}, takeoff_alt_m=altitude), goal)
+
+    goal = "Visit the marker 95 m east, altitude 6 m."
+    assert "95 m but writes N=0 E=90" in check("đông 95 m: N=0 E=90", goal)[0]
+    assert "uses 90 m" in check("đông 90 m: N=0 E=90", goal)[0]
+    assert check("đông 95 m: N=0 E=95", goal) == check("no numbers", goal) == []
+    assert check("southwest 100 m: N=-70.71 E=-70.71", "0.1 km southwest") == []
+    assert check("east 100 m: N=0 E=100", "a hundred metres east at 6 m") == []
+    assert check("bắc 40 m: N=40 E=0", "tới bắc 40, đông 30 m") == []
+    assert rules._miscopied_distance(dict(takeoff_alt_m=6), goal) == []
+
+
+def test_wrong_new_zone_explains_only_a_failed_route():
+    zones = [dict(north_m=26, east_m=43.5, radius_m=16), dict(north_m=-87, east_m=27.1875, radius_m=12)]
+    request = dict(north_m=-55, east_m=87, alt_m=20, cruise_speed_mps=7, battery_pct=82, zones=zones,
+                   waypoints=[dict(north_m=-87, east_m=87), dict(north_m=-87, east_m=0)])
+    row = dict(input=request)
+    sheet = {"kept": ["new zone, centre N=26.0 E=43.5, need 12 + 2 = 14"]}
+    answer = dict(command="REROUTE", waypoints=request["waypoints"], sheet=sheet)
+    assert "centre N=-87.0 E=27.2" in rules.reroute_violations(answer, row)[-1]
+    assert rules.reroute_violations(dict(answer, command="RTL", waypoints=[]), row) == []
+    right = {"kept": ["new zone, centre N=-87 E=27.2, need 12 + 2 = 14"]}
+    assert not any("new zone" in i for i in rules.reroute_violations(dict(answer, sheet=right), row))

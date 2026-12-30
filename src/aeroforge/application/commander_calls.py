@@ -78,8 +78,8 @@ class _Journal:
     def call(self, request: ModelRequest, *, repair_invalid: bool) -> ModelResponse:
         key = self.keys[request.trace.attempt - 1]
         if self.second:
-            key = "second"
-            request = replace(request, trace=replace(request.trace, attempt=2))
+            key = "second" if request.trace.attempt == 1 else "second_repair"
+            request = replace(request, trace=replace(request.trace, attempt=request.trace.attempt + 1))
         if request.trace.task_id.endswith(":preflight") or self.second:
             # Same public input, independent deterministic draws. No simulator seed enters sampling.
             seed = int(self.stage["input_sha256"][:7], 16) + request.trace.attempt
@@ -172,9 +172,9 @@ def ask_stage(
         if name == "geofence" and allow_second and final.get("feasible") is False:
             # "No route" may be a slip in the sums. A route found now still has to pass every later check.
             journal.second = True
-            again = ask(journal, role, task.user_message(row), profile, trace)
             assert task.violations is not None
-            if not task.violations(again, row):  # otherwise the refusal stands
+            found, _, again = ask_with_repair(journal, role, task, row, profile, trace, fresh_repair=True)
+            if found["feasible"] and not task.violations(again, row):  # otherwise the refusal stands
                 final = again
     except ERRORS:
         stage.update(final=None, accepted=None, error="model_error")

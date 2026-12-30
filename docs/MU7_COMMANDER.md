@@ -239,3 +239,29 @@ Second replay on the same 112 flights: 109 right after repair, 99 with the first
 ## Amendment 10 · 2026-12-30, "no route" is looked at twice
 
 Five of the 24 visits past a circle in the six sets were refused although a route exists. The slips differ: a sign lost in a product of two negative numbers (twice), a rule applied to the wrong axis, a coordinate of the zone used for the target. When the AI says that no route exists, it now gets one independent call with the same messages and another sampling seed, as for the preflight since amendment 5. A second "no route", or a route that breaks a rule, refuses. A route found then still has to pass the geofence rules, the preflight, the admission and all flight checks, so this cannot make an unsafe flight possible. Asked again, the AI solved four of the five in its first answer, the fifth stayed refused. It counts as part of the whole system, not of the AI alone.
+
+**Result on a seventh set** (train seed 763307, 50 new missions, release 5968a06): **47/50 whole system**, 38/50 AI alone, 37/39 reviews (36 with the first answer), no safety violation. One mission short of the 48 the exam asks for. The three failures:
+
+* "95 m east" became E=90. The flight was safe and passed its verification, which only knows the plan. Only the reference of the bank shows that it went to the wrong place.
+* A new zone appeared and the sheet measured from the older zone, in the first answer and in the repair. The vehicle returned home and left two waypoints out.
+* A visit past a circle was refused. The second answer of amendment 10 found the straight route, 0.4 m too close, so the refusal stood.
+
+## Amendment 11 · 2026-12-30, copied numbers are checked
+
+Four changes. All count as part of the whole system, not of the AI alone.
+
+1. **Distance of a visit.** The program compares the distance the sheet states with the coordinates beside it, and with the numbers in the request. It stays silent when the request gives no length besides the altitude. On the 147 first answers with a visit in the seven sets it marks three (81 m as 80, 92 m as 90, 95 m as 90), all three wrong. The first two had passed only because the tolerance is 2 m.
+2. **Centre of the new zone.** When a replacement route breaks a rule and the sheet measured from another zone, the repair says so and names the centre from the list. A route that satisfies every rule stands, whatever its sheet says.
+3. **Second look at "no route".** If the route found then breaks a rule, it gets the one repair that every other route gets. Otherwise the refusal stands.
+4. **Missing window of the review.** The repair names the window that has no line, not only the count.
+
+Replay of the recorded failures, four draws each, recorded first answers and new repairs:
+
+| Fault | Right after repair |
+|---|---:|
+| New zone, five flights | 19/20, one draw past the 180 s of the hover, so 18/20 |
+| Distance, three visits | 11/12 |
+| "No route", one visit | 3/4 |
+| Missing window, one review | 4/4 |
+
+In the one wrong draw of the distance the repair changed the 95 m to 90 m so that both agreed. The comparison with the request was added after that. These cases were chosen because they had failed, so the shares say nothing about new missions. An eighth set (train seed 763308) follows.

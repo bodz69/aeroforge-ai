@@ -76,7 +76,38 @@ def commander_violations(answer: Row, row: Row) -> list[str]:
             issues.append("The target is outside the coordinate or radial limits.")
         elif any(math.dist(xy(target), xy(z)) < z["radius_m"] for z in public["zones"]):
             issues.append("A visit target may not be inside a forbidden circle.")
+        issues.extend(_miscopied_distance(answer, public["goal"]))
     return issues
+
+
+DISTANCE = re.compile(r"(\d+(?:\.\d+)?) m: N=(-?\d+(?:\.\d+)?) E=(-?\d+(?:\.\d+)?)")
+NEW_ZONE = re.compile(r"new zone, centre N=(-?\d+(?:\.\d+)?) E=(-?\d+(?:\.\d+)?)")
+
+
+def _miscopied_distance(answer: Row, goal: str) -> list[str]:
+    """A visit states its distance and the coordinates on one line. Compare both and the numbers of the request."""
+    found = DISTANCE.search(next(iter(answer.get("sheet", {}).get("directions", ())), ""))
+    if not found:
+        return []
+    stated, north, east = map(float, found.groups())
+    actual = math.hypot(north, east)
+    if abs(actual - stated) > .5:
+        return [f"The sheet says {stated:g} m but writes N={north:g} E={east:g}, which is {actual:.4g} m from home."]
+    # Stay silent if the request gives no length besides the altitude, such as a distance written in words.
+    lengths = [q.value for q in check_goal(goal).quantities if q.unit == "m" and q.value != answer["takeoff_alt_m"]]
+    numbers = [float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", goal)]
+    if lengths and not any(abs(stated - n) <= .05 for n in lengths + numbers):
+        return [f"The sheet uses {stated:g} m, a number the request does not contain."]
+    return []
+
+
+def _wrong_new_zone(sheet: Row, zone: Row) -> list[str]:
+    """The new zone is the last of the list. Name a sheet that measured from another one."""
+    found = NEW_ZONE.search(next(iter(sheet.get("kept", ())), ""))
+    if not found or math.dist(tuple(map(float, found.groups())), xy(zone)) <= .15:
+        return []
+    return [f"The sheet took N={found[1]} E={found[2]} as the centre of the new zone. The new zone is the last of the "
+            f"list, centre N={zone['north_m']:.1f} E={zone['east_m']:.1f}."]
 
 
 COMPASS = ("north", "east", "south", "west")
@@ -124,6 +155,12 @@ def plan_violations(answer: Row, row: Row) -> list[str]:
 
 
 def reroute_violations(answer: Row, row: Row) -> list[str]:
+    issues = _route_violations(answer, row)
+    # A route that satisfies every rule stands even if its sheet slipped, so this only explains a failure.
+    return issues + _wrong_new_zone(answer.get("sheet", {}), row["input"]["zones"][-1]) if issues else []
+
+
+def _route_violations(answer: Row, row: Row) -> list[str]:
     points = answer["waypoints"]
     if answer["command"] != "REROUTE":
         return ["RTL requires empty waypoints."] if points else []
@@ -200,13 +237,17 @@ def review_violations(answer: Row, row: Row) -> list[str]:
             i = next((i for i, (a, b) in enumerate(zip(copied, entries, strict=False)) if a != b), min(len(copied), len(entries)))
             issues.append(f"{field} must have one line for each of its {len(entries)} entries, copied from vehicle_log in "
                           f"order. Line {i + 1} differs.")
-    windows = len(tables["windows"].split(", "))
+    names = tables["windows"].split(", ")
     commands = sum(1 for _ in csv.DictReader(StringIO(tables["commands.csv"])))
     for field in ("gps_error_m", "battery_pct", "commands"):
-        expected = commands if field == "commands" else windows
+        expected = commands if field == "commands" else len(names)
         actual = len(sheet[field])
         if actual != expected:
-            issues.append(f"{field} line count is {actual}. The log requires {expected}.")
+            issue = f"{field} line count is {actual}. The log requires {expected}."
+            missing = [n for n in names if n not in {line.split(" ")[0] for line in sheet[field]}]
+            if field != "commands" and missing:
+                issue += f" No line starts with {', '.join(missing)}."
+            issues.append(issue)
     if not 0 <= answer["time_s"] <= end:
         issues.append("The onset must be within the logged time interval.")
     if answer["label"] == "NOMINAL" and answer["time_s"] != 0:

@@ -558,6 +558,7 @@ def test_v2_review_repairs_short_sheet_without_revealing_diagnosis(pilot):
     assert first.response_schema == "UavFlightReview.v2" and "53.1" in first.messages[1]["content"]
     assert repair.messages[:-1] == first.messages
     facts = repair.messages[-1]["content"]
+    assert "No line starts with 11-20" in facts
     assert "gps_error_m line count is 1" in facts and "commands line count is 1" in facts
     assert "old diagnosis" not in facts and "NOMINAL" not in facts
     assert answer["sheet"]["broken"] == [] and answer["label"] == "NOMINAL"
@@ -567,13 +568,17 @@ NO_ROUTE = dict(feasible=False, waypoints=[], rationale="moving is not enough")
 
 
 @pytest.mark.parametrize("answers,outcome", [([NO_ROUTE, {}], "PASS"), ([NO_ROUTE, NO_ROUTE], "REFUSE"),
-                                             ([NO_ROUTE, dict(waypoints=[])], "REFUSE")])
+                                             ([NO_ROUTE, dict(waypoints=[]), dict(waypoints=[])], "REFUSE"),
+                                             ([NO_ROUTE, dict(waypoints=[]), {}], "PASS")])
 def test_independent_geofence(rows, answers, outcome, simulated, tmp_path):
     row = pick(rows, "clear")
+    repairs = len(answers) - 2
     fake = Fake(row, geofence=answers)
     record = fake.run(tmp_path)
     stage = record["stages"]["geofence"]
-    first, again = [r for k, r in fake.requests if k == "geofence"]
+    first, again, *repair = [r for k, r in fake.requests if k == "geofence"]
+    assert len(repair) == repairs
+    assert all("second_repair" in stage and r.messages[:-1] == first.messages for r in repair)
     assert first.messages == again.messages and again.seed
     assert "repair" not in stage and stage["second"]["seed"] == again.seed
     assert record["outcome"] == outcome and ("flight" in record) == (outcome == "PASS")
