@@ -331,3 +331,10 @@ Across 57 reroute requests it explains 7/32 rejected replacement answers
 half, one of those also ignored BLOCKING on the other half, and one omitted
 the check. No added feedback on 19 permitted replacements or 30 RTL answers.
 These are practice observations, excluding separate replay draws.
+
+**Result on a thirteenth set** (train seed 763313, release abb2d79): **48/50 whole system**, 37/50 AI alone, 37/39 reviews (37 first), 10 right refusals of 11, no safety violation. Exactly at the standard. The joined short tails fit the better first reviews (34/40 before), but one set does not prove the cause. In mission 20 the AI approved a square through a zone and the rule veto stopped it.
+
+* Mission 2: the plan said "right of west is south". The repair repeated that line, moved the third point to E = -208 and refused. The check raised no issue on this refusal, so a wrong refusal stood.
+* Mission 47: the next waypoint lay 14.1 m from the centre of a new 12 m zone. Permission needs 14 m, the worksheet bends with 15 m, so it found no detour and returned home. The method is stricter than the rule there.
+
+The last seven sets gave 47, 49, 46, 40, 47, 49 and 48.
