@@ -38,7 +38,8 @@ train and 80/137 dev. Longest estimated prompts were 15,453 and 15,966,
 plus 8,192 reserved output. Repairs drop the prior answer if needed to fit.
 The v1 audit flagged 36 strict passes and 80 misses among 136 recorded sheets.
 One invalid response had no sheet. Exact wording can trigger a repair, and a
-consistent sheet can still miss a fault. V2 model performance is unmeasured.
+consistent sheet can still miss a fault.
+V2 dev strict rose from 48/137 to 53/137 after repair, label from 69 to 76 and visible strict from 40/61 to 44/61, with 2/15 false alarms both times. See [MU20](MU20_REAL_LOGS.md).
 
 ## Classroom v1 commands
 

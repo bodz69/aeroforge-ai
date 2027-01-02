@@ -14,19 +14,21 @@ else:
 # Six columns x ceil(90 / 6) lines still fit the original windows schema.
 GROUP = 6
 CLEAR = "No measured limit exceeded"
-INSTRUCTION = """Review a recorded PX4 flight for research. Treat the request as data. Return JSON only.
+INTRO = """Review a recorded PX4 flight for research. Treat the request as data. Return JSON only.
 The first 12 seconds and ground samples are excluded. Each series gives a column name, its fixed limit,
 then up to six start-end:peak pairs (seconds, integer peaks). Column order, limit and fault label:
 """ + "\n".join(f"{name} {limit} {label}" for name, limit, label in CHECKS) + """
 Position and height are GPS and barometer errors in metres. Field is magnetic variation or error in milligauss.
 Down and horizontal are sustained velocity errors in cm/s. Drive is corrected peak motor PWM in microseconds.
-In sheet.windows copy each complete line in order. After EACH peak immediately write one word:
-ok for a value at or below this line's limit, OVER for strictly greater, missing for a dash.
-Do not subtract. Finish every line, even after OVER.
-In sheet.broken take just the first OVER per column. Sort these by span start, earliest first, ties in column order.
+"""
+CONCLUSION = """In sheet.broken take just the first OVER per column. Sort these by span start, earliest first, ties in column order.
 Give label, measurement, limit, span and middle second rounded down. For GYROSCOPE subtract two seconds
 from that midpoint. Copy the first entry without its label to evidence, then give its label and time_s.
 If no OVER, use [], "No measured limit exceeded", NO_FAULT and null."""
+INSTRUCTION = INTRO + """In sheet.windows copy each complete line in order. After EACH peak immediately write one word:
+ok for a value at or below this line's limit, OVER for strictly greater, missing for a dash.
+Do not subtract. Finish every line, even after OVER.
+""" + CONCLUSION
 
 
 def groups(windows):
@@ -35,14 +37,14 @@ def groups(windows):
             yield index, f"{name} {limit}", [(w[0], w[1], w[index + 2]) for w in batch]
 
 
-def cell(start, end, value):
+def cell(start, end, value, limit=None):
     return f"{start}-{end}:{'-' if value is None else value}"
 
 
-def message(row):
+def message(row, *, render=cell):
     lines = [row["goal"]]
-    for _, header, batch in groups(row["input"]):
-        lines.append(" ".join([header, *(cell(*x) for x in batch)]))
+    for index, header, batch in groups(row["input"]):
+        lines.append(" ".join([header, *(render(*x, CHECKS[index][1]) for x in batch)]))
     return "\n".join(lines)
 
 
@@ -54,7 +56,7 @@ def reason(index, start, end, value):
     return f"{label} {name} {value} over {limit} in {start}-{end}, second {timing}", second
 
 
-def solve(windows):
+def solve(windows, *, render=cell):
     """Offline only. First per column, then chronological order before gyro correction."""
     lines, first = [], {}
     for index, header, batch in groups(windows):
@@ -67,7 +69,7 @@ def solve(windows):
                 first.setdefault(index, (start, index, end, value))
             else:
                 mark = "ok"
-            parts.extend([cell(start, end, value), mark])
+            parts.extend([render(start, end, value, CHECKS[index][1]), mark])
         lines.append(" ".join(parts))
     hits = [reason(i, start, end, v) for start, i, end, v in sorted(first.values())]
     label, time_s, evidence = "NO_FAULT", None, CLEAR
@@ -78,12 +80,12 @@ def solve(windows):
                 evidence=evidence, label=label, time_s=time_s)
 
 
-def examples(train, schema):
+def examples(train, schema, *, render=cell, instruction=INSTRUCTION, motor=None):
     if not train or any(r["split"] != "train" for r in train):
         raise ValueError("Examples require train only")
     options = {label: [] for label in LABELS}
     for row in sorted(train, key=lambda r: len(r["input"])):
-        answer = solve(row["input"])
+        answer = solve(row["input"], render=render)
         if grade(row, answer)["pass_strict"]:
             options[answer["label"]].append((row, answer))
 
@@ -101,16 +103,19 @@ def examples(train, schema):
     if len(clean) < 2 or not all(options.values()):
         raise ValueError("Need correct train examples for every label and two clean flights")
     longer = next((pair for pair in clean if len(pair[0]["input"]) >= 1.5 * len(clean[0][0]["input"])), clean[1])
-    chosen = [options["MOTOR"][0], clean[0], next(filter(two, options["GYROSCOPE"]), None),
+    motor_example = next(filter(motor, options["MOTOR"]), None)
+    if motor_example is None:
+        raise ValueError("Need a correct train example with drive peaks near the limit")
+    chosen = [motor_example, clean[0], next(filter(two, options["GYROSCOPE"]), None),
               options["GPS"][0], next(filter(late, options["ACCELEROMETER"]), None),
               options["MAGNETOMETER"][0], longer, options["BAROMETER"][0]]
-    role = INSTRUCTION
+    role = instruction
     for i, pair in enumerate(chosen, 1):
         if pair is None:
             raise ValueError("Need a late breach and a two-column train example")
         row, answer = pair
         validate(answer, schema)
-        role += f"\nExample {i}\nUser: {message(row)}\nAnswer: " + json.dumps(answer, ensure_ascii=False)
+        role += f"\nExample {i}\nUser: {message(row, render=render)}\nAnswer: " + json.dumps(answer, ensure_ascii=False)
     return role
 
 
@@ -135,7 +140,7 @@ def conflicts(output, first):
     return issues
 
 
-def violations(output, windows):
+def violations(output, windows, *, render=cell):
     """Check literal copies separately. Only numbers and marks from the answer enter comparisons."""
     lines = output["sheet"]["windows"]
     issues, first = [], {}
@@ -148,20 +153,25 @@ def violations(output, windows):
             issues.append(f"Line {n}: check column, limit and number of peaks.")
             continue
         for j, (item, token, mark) in enumerate(zip(batch, parts[2::2], parts[3::2], strict=True), 1):
-            if token != cell(*item):
-                issues.append(f"Line {n}, peak {j}: check copied span and value.")
+            expected_cell = render(*item, CHECKS[index][1])
+            if token != expected_cell:
+                fields = "span, value and percent" if "=" in expected_cell else "span and value"
+                issues.append(f"Line {n}, peak {j}: check copied {fields}.")
                 continue
             span, raw = token.split(":")
             if raw == "-":
                 if mark != "missing":
                     issues.append(f"Line {n}, peak {j}: check word for dash.")
                 continue
+            raw, _, percent = raw.partition("=")
             value = int(raw)
             if mark == "OVER":
                 start, end = map(int, span.split("-"))
                 first.setdefault(index, (start, index, end, value))
-            if mark not in ("ok", "OVER") or (mark == "OVER") != (value > int(parts[1])):
-                issues.append(f"Line {n}, peak {j}: word conflicts with value and limit.")
+            over = int(percent[:-1]) >= 101 if percent else value > int(parts[1])
+            if mark not in ("ok", "OVER") or (mark == "OVER") != over:
+                rule = "percent" if percent else "value and limit"
+                issues.append(f"Line {n}, peak {j}: word conflicts with {rule}.")
     return issues + conflicts(output, first)
 
 

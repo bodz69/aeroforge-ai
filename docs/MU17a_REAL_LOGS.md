@@ -5,6 +5,8 @@ Development only, for non-commercial research. Source is Beihang University's
 350 were available in the two open splits. No live registration or model run.
 Keep logs, examples, pilot outputs and error listings outside the repository.
 
+V1 first answers on dev scored 49/137 strict and 67/137 by label, with 3/15 false alarms and 40/61 visible strict. See [MU20](MU20_REAL_LOGS.md).
+
 ## Method fixed on 213 train flights
 
 The model and the offline solver get the same six integer peaks. Each row covers
