@@ -220,3 +220,21 @@ def test_wrong_new_zone_explains_only_a_failed_route():
     assert rules.reroute_violations(dict(answer, command="RTL", waypoints=[], sheet=detour), row) == []
     right = {"kept": ["new zone, centre N=-87 E=27.2, need 12 + 2 = 14"]}
     assert not any("new zone" in i for i in rules.reroute_violations(dict(answer, sheet=right), row))
+
+
+def test_a_blocked_leg_without_a_bend_is_named():
+    """Sets 763301, 763310 and 763311: the sheet listed the way out and the way home, the route went around once."""
+    from aeroforge.application.commander_rules import reroute_violations
+
+    data = dict(north_m=0, east_m=0, zones=[dict(north_m=60, east_m=0, radius_m=12)], waypoints=[dict(north_m=100, east_m=0)],
+                alt_m=10, battery_pct=99, cruise_speed_mps=5)
+    out, home = "UAV to waypoint 1 by zone 1: from", "waypoint 1 to home by zone 1: from"
+    once = [dict(north_m=60, east_m=-18), dict(north_m=100, east_m=0)]
+    answer = dict(command="REROUTE", waypoints=once, sheet=dict(blocked=[out, home], bends=[out]))
+    issues = reroute_violations(answer, dict(input=data))
+    assert "no detour for waypoint 1 to home" in issues[1] and "zone_clearance" in issues[0]
+    answer["sheet"]["bends"].append(home)
+    assert not any("no detour" in s for s in reroute_violations(answer, dict(input=data)))
+    answer["waypoints"] = [*once, dict(north_m=60, east_m=18)]
+    answer["sheet"]["bends"].pop()
+    assert not reroute_violations(answer, dict(input=data))  # A permitted route stands.

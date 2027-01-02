@@ -285,3 +285,9 @@ MU16 (52fbb8e) checks every written sum, copied point and conclusion, and sends 
 * "AI alone" counts first answers without repair, so most of its fall comes from needless repairs, not from a weaker model.
 
 Changed: the sums are checked only when the answer is a stop (NO_GO, infeasible, REFUSE, RTL). An answer that permits flying and breaks no rule stands, because the rule veto and admission check it independently. An independent second answer that permits the flight needs the normal checks only. Refusals turned into permission by a repair still need a clean sheet. The next set decides.
+
+**Result on an eleventh set** (train seed 763311, release 4ed286d): **47/50 whole system**, 36/50 AI alone, 38/39 reviews (35 first), 10 right refusals of 11, no safety violation. The needless repairs are gone. One below the standard of 48, not deployed. Causes: two new zones in flight answered too narrowly (46, 49), one wrong NO_GO after a wrong zone centre (9).
+
+## Amendment 14 · 2027-01-02, every blocked leg needs its own detour
+
+In three sets (763301, 763310, 763311) the same failure: the sheet lists two blocked legs, out and home, but works out a detour for the way out only, and repeats that in the repair. The message named the violated leg and its distance, not the contradiction. It now says which listed leg has no detour. Over all recorded reroutes this occurs in these three flights only, and in none whose route was permitted. As before it only explains a route that already breaks a rule.

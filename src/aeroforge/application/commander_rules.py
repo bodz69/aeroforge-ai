@@ -116,6 +116,14 @@ def _wrong_new_zone(sheet: Row, zone: Row) -> list[str]:
             f"list, centre N={zone['north_m']:.1f} E={zone['east_m']:.1f}."]
 
 
+def _missing_bend(sheet: Row) -> list[str]:
+    """Every leg the sheet lists as blocked needs its own detour, most often forgotten for the way home."""
+    legs = [line.split(" by zone")[0] for line in sheet.get("blocked", ()) if " by zone" in line]
+    open_legs = [leg for leg in legs if not any(b.startswith(leg + " by zone") for b in sheet.get("bends", ()))]
+    return [f"blocked lists {len(legs)} legs, but bends has no detour for {' or '.join(open_legs)}. "
+            "Each blocked leg needs its own bend in the route."] if open_legs else []
+
+
 COMPASS = ("north", "east", "south", "west")
 TURN = re.compile(rf"\b(left|right) of ({'|'.join(COMPASS)}) is ({'|'.join(COMPASS)})\b")
 RECTANGLE = re.compile(r"\b(square|rectangle|hình vuông|hình chữ nhật)\b", re.I)
@@ -177,6 +185,8 @@ def reroute_violations(answer: Row, row: Row) -> list[str]:
             if 1 <= i <= len(points) and not any(math.dist(xy(p), xy(points[i - 1])) <= 2 for p in answer["waypoints"]):
                 details.append(f"The sheet says KEEP for waypoint {i}, but the proposed route misses it.")
                 break
+    if answer["command"] == "REROUTE":
+        details = _missing_bend(sheet) + details
     details += _wrong_new_zone(sheet, row["input"]["zones"][-1])
     return issues[:1] + details + issues[1:]
 
