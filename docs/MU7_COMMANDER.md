@@ -311,3 +311,23 @@ two-second tails. No model was queried. Run
 For sets 9–12, the archived incident files were absent. The audit reproduces
 their reference events from the recorded missions and train environment,
 verifies every incident digest, and solves only the original recorded tables.
+
+## Amendment 16 · 2027-01-02, both halves of the selected bend
+
+In 763312#48 the repair checked start to bend against both zones, then
+went straight to coordinate limits. Its return bend had no bend-to-end
+line and no check against the older circle on that half. In the original
+763310#48 run the return bend itself was absent. On the way out the first
+sheet took the zone offset from the end instead of the bend and wrote CLEAR.
+
+After a clearance veto, match the submitted bend and its two neighbours to
+the sheet. Compare each failing half with that attempt's zone lines. Name
+an absent check, an ignored BLOCKING or a CLEAR contradicted by the measured
+clearance. Never supply a replacement point. A permitted route still stands.
+
+The amendment 15 audit counts each recorded answer once, including repairs.
+Across 57 reroute requests it explains 7/32 rejected replacement answers
+(5 first, 2 repairs), in six missions. Six answers said CLEAR on a failing
+half, one of those also ignored BLOCKING on the other half, and one omitted
+the check. No added feedback on 19 permitted replacements or 30 RTL answers.
+These are practice observations, excluding separate replay draws.

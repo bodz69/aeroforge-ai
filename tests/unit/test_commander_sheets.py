@@ -257,3 +257,35 @@ def test_merged_window_keeps_last_whole_second_and_separate_fraction():
     assert [line.split()[0] for line in answer["sheet"]["gps_error_m"]][-2:] == ["61-71", "71.8"]
     expected = dict(windows="1-10, 11-20, 21-30, 31-40, 41-50, 51-60, 61-70, 71-71", **data)
     assert message(dict(input=data, goal="")) == json.dumps(dict(goal="", input=expected))
+
+
+def test_only_selected_bend_and_failed_half_get_an_explanation():
+    # Practice 763312#48. The first half was checked against both zones.
+    request = dict(north_m=-.062, east_m=102.35, alt_m=14, battery_pct=86, cruise_speed_mps=5,
+                   waypoints=[dict(north_m=0, east_m=189)],
+                   zones=[dict(north_m=26, east_m=94.5, radius_m=14),
+                          dict(north_m=0, east_m=165.375, radius_m=12)])
+    leg = "waypoint 1 to home by zone 2: from N=0 E=189 to N=0 E=0"
+    lines = [leg, "uN = 0, uE = -1: bend N = 0 - 19.43*(-1) = 19.43, bend E = 165.4 + 0 = 165.4",
+             "start to bend: N 19.43, E -23.6", "zone 1: not positive: CLEAR", "zone 2: not negative: CLEAR"]
+    points = [dict(north_m=-19.43, east_m=165.42), *request["waypoints"], dict(north_m=19.43, east_m=165.4)]
+    answer = dict(command="REROUTE", waypoints=points, sheet=dict(blocked=[leg], bends=lines))
+
+    def messages():
+        return rules.reroute_violations(answer, dict(input=request))
+
+    veto, detail = messages()
+    assert veto.startswith("Leg 4 (zone_clearance)")
+    assert "waypoint 1 to home: bend to end, zone 1 has no zone check" in detail
+    assert "other side" in detail and not re.search(r"[NE]=|\d+\.\d+", detail)
+    lines.extend(["bend to end: ...", "zone 2: not positive: CLEAR"])
+    assert messages() == [veto, detail]
+    lines.append("zone 1: negative: BLOCKING")
+    assert "says BLOCKING but the route uses this bend" in messages()[1]
+    lines[-1] = "zone 1: not positive: CLEAR"
+    assert "says CLEAR despite" in messages()[1]
+    # An earlier attempt must not supply or contradict the selected bend's checks.
+    lines.extend([leg, "the other side: bend N = 18, bend E = 165.4", "start to bend: ..."])
+    assert len(messages()) == 2
+    points[-1]["north_m"] = -19.43
+    assert messages() == []  # The sheet is unchanged. The route is now permitted.

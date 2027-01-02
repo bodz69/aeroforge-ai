@@ -15,6 +15,7 @@ from aeroforge.application.ground import reroute_error, xy
 from aeroforge.application.uav_goal_guard import check_goal
 from aeroforge.domain.uav import MissionInputs
 from aeroforge.skills import feedback
+from aeroforge.skills.geometry import distance
 from aeroforge.skills.telemetry import runs
 
 SPEC = json.loads((VEHICLES / "quad_x_2kg.json").read_bytes())
@@ -124,6 +125,55 @@ def _missing_bend(sheet: Row) -> list[str]:
             "Each blocked leg needs its own bend in the route."] if open_legs else []
 
 
+_BEND_LEG = re.compile(r"^(UAV|waypoint \d{1,2}) to (home|waypoint \d{1,2}) by zone \d+:")
+_BEND_POINT = re.compile(r"bend N [^,]*=\s*(-?\d+(?:\.\d+)?), bend E [^,]*=\s*(-?\d+(?:\.\d+)?)$")
+
+
+def _bend_conflicts(answer: Row, request: Row) -> list[str]:
+    """Explain a failed clearance only for the bend actually used between the stated stops."""
+    lines = answer.get("sheet", {}).get("bends", [])
+    stops = {"UAV": xy(request), "home": (0., 0.),
+             **{f"waypoint {i}": xy(p) for i, p in enumerate(request["waypoints"], 1)}}
+    path = [xy(request), *map(xy, answer["waypoints"]), (0., 0.)]
+    issues = []
+    # The other side, if attempted, starts a fresh copy of the same blocked leg.
+    starts = [i for i, line in enumerate(lines) if _BEND_LEG.match(line)]
+    for start, end in pairwise([*starts, len(lines)]):
+        header = _BEND_LEG.match(lines[start])
+        assert header
+        left, right = header.groups()
+        if left not in stops or right not in stops:
+            continue
+        point = None
+        part = ""
+        checks = {}
+        for line in lines[start + 1:end]:
+            if match := _BEND_POINT.search(line):
+                point = (float(match[1]), float(match[2]))
+            elif line.startswith(("start to bend:", "bend to end:")):
+                part = line.partition(":")[0]
+            elif zone := re.fullmatch(r"zone (\d{1,2}):.*: (CLEAR|BLOCKING)", line):
+                checks[part, int(zone[1])] = zone[2]
+        if point is None:
+            continue
+        for i, bend in enumerate(path[1:-1], 1):
+            # Public stops are shown to one decimal. Proposed bends use two.
+            if (math.dist(point, bend) > .01 or math.dist(stops[left], path[i - 1]) > .1
+                    or math.dist(stops[right], path[i + 1]) > .1):
+                continue
+            for half, other in (("start to bend", path[i - 1]), ("bend to end", path[i + 1])):
+                for j, circle in enumerate(request["zones"], 1):
+                    if distance(bend, other, circle) >= circle["radius_m"] + 2:
+                        continue
+                    mark = checks.get((half, j))
+                    why = {"CLEAR": "says CLEAR despite the clearance violation",
+                           "BLOCKING": "says BLOCKING but the route uses this bend",
+                           None: "has no zone check on the sheet"}[mark]
+                    issues.append(f"Bend for {left} to {right}: {half}, zone {j} {why}. "
+                                  "Check both halves against every zone. If blocked, try the other side.")
+    return issues
+
+
 COMPASS = ("north", "east", "south", "west")
 TURN = re.compile(rf"\b(left|right) of ({'|'.join(COMPASS)}) is ({'|'.join(COMPASS)})\b")
 RECTANGLE = re.compile(r"\b(square|rectangle|hình vuông|hình chữ nhật)\b", re.I)
@@ -185,8 +235,9 @@ def reroute_violations(answer: Row, row: Row) -> list[str]:
             if 1 <= i <= len(points) and not any(math.dist(xy(p), xy(points[i - 1])) <= 2 for p in answer["waypoints"]):
                 details.append(f"The sheet says KEEP for waypoint {i}, but the proposed route misses it.")
                 break
-    if answer["command"] == "REROUTE":
         details = _missing_bend(sheet) + details
+        if issues[0].startswith("Leg "):
+            details += _bend_conflicts(answer, row["input"])
     details += _wrong_new_zone(sheet, row["input"]["zones"][-1])
     return issues[:1] + details + issues[1:]
 

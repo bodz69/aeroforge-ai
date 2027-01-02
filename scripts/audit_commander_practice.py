@@ -64,6 +64,22 @@ def audit(job):
             raise ValueError(f"Invalid worksheet at {directory}")
         counts["logs"] += 1
         counts["right"] += diagnosis(answer, incident(directory, record, row))
+    if stage := record["stages"].get("reroute"):
+        counts["reroute_requests"] += 1
+        for key in ("first", "second", "repair", "second_repair"):
+            answer = stage.get(key, {}).get("answer")
+            if not answer:
+                continue
+            request = stage["request"]
+            rejected = bool(rules._route_violations(answer, request))
+            issues = rules.reroute_violations(answer, request)
+            if rejected != bool(issues):
+                raise ValueError(f"Changed admission at {directory}")
+            category = answer["command"] + ("_rejected" if rejected else "_permitted")
+            counts[category] += 1
+            if any(issue.startswith("Bend for ") for issue in issues):
+                counts[category + "_explained"] += 1
+                counts["explained_" + key] += 1
     return counts
 
 
