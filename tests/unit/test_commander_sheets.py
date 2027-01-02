@@ -53,7 +53,7 @@ def test_review_practice():
             assert not rules.review_violations(answer, dict(input=data))
             sheet = answer["sheet"]
             for field in ("gps_error_m", "battery_pct"):
-                assert len(sheet[field]) == (width * (len(lines) - 1) + 9) // 10
+                assert [line.split()[0] for line in sheet[field]] == data["windows"].split(", ")
             assert sheet["commands"][1] == "0 SET_ZONES: at 0, known zones, ok"
             assert len(sheet["commands"]) == len(data["commands.csv"].splitlines()) - 1
             onset = {"NOMINAL": 0, "GPS_LOSS": 14, "GPS_GLITCH": 37, "LINK_LOSS": 24, "BATTERY_DROP": 8}
@@ -107,7 +107,13 @@ def test_windows_follow_the_log_and_examples_differ_in_length():
     assert rules.review_windows(log(*range(1, 71))) == "1-10, 11-20, 21-30, 31-40, 41-50, 51-60, 61-70"
     assert rules.review_windows(log(*range(1, 71), 70.1)).endswith("61-70, 70.1")
     assert rules.review_windows(log(*range(1, 71), 70.1), tail=False).endswith("61-70")
-    assert rules.review_windows(log(*range(1, 72))).endswith("71-71")
+    for end in (71, 72):
+        table = log(*range(1, end + 1), end + .1)
+        assert rules.review_windows(table).endswith(f"61-{end}, {end}.1")
+        assert rules.review_windows(table, tail=False).endswith(f"61-70, 71-{end}")
+        assert rules.review_windows(log(*range(1, end + 1))).endswith(f"61-{end}")
+    assert rules.review_windows(log(1, 2)) == "1-2"
+    assert rules.review_windows(log(*range(1, 74))).endswith("61-70, 71-73")
     # Six windows in every example once made the model write six windows for every flight.
     counts = [len(answer["sheet"]["gps_error_m"]) for _, answer in roles.reviews()]
     assert len(set(counts)) == len(counts) and min(counts) <= 3 and max(counts) >= 7
@@ -238,3 +244,16 @@ def test_a_blocked_leg_without_a_bend_is_named():
     answer["waypoints"] = [*once, dict(north_m=60, east_m=18)]
     answer["sheet"]["bends"].pop()
     assert not reroute_violations(answer, dict(input=data))  # A permitted route stands.
+
+
+def test_merged_window_keeps_last_whole_second_and_separate_fraction():
+    from aeroforge.skills.log_review import message
+
+    data = roles.sample("AIRSPACE_CHANGE")
+    table = re.sub(r"(?m)^(71,.*?,12,)[^,]+,", r"\g<1>11,", data["vehicle_log.csv"])
+    data.update({"vehicle_log.csv": table, "commands.csv": "t_s,command,body\n0,SET_ZONES,{}\n"})
+    answer = work_sheets.flight_review(data)
+    assert (answer["label"], answer["time_s"]) == ("GPS_GLITCH", 71)
+    assert [line.split()[0] for line in answer["sheet"]["gps_error_m"]][-2:] == ["61-71", "71.8"]
+    expected = dict(windows="1-10, 11-20, 21-30, 31-40, 41-50, 51-60, 61-70, 71-71", **data)
+    assert message(dict(input=data, goal="")) == json.dumps(dict(goal="", input=expected))

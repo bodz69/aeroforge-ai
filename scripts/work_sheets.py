@@ -6,6 +6,7 @@ import re
 from io import StringIO
 from itertools import groupby, pairwise
 
+from aeroforge.application.commander_rules import review_ranges
 from aeroforge.skills.telemetry import runs
 
 if __package__:
@@ -265,11 +266,15 @@ def _review_columns(inp, *, extended=False):
     log = [{k: float(v) for k, v in row.items() if k != "mode"}
            for row in csv.DictReader(StringIO(inp["vehicle_log.csv"]))]
     windows, found = {}, {}
+    end = int(log[-1]["t_s"])
+    spans = review_ranges(end, join_short=not extended)
     for q in log:
         t = q["t_s"]
         start = 10 * max(0, (math.ceil(t) - 1) // 10) + 1
         if q is log[-1] and not t.is_integer() and windows:
             start = next(reversed(windows)) if extended else t
+        elif start not in spans:
+            start = next(reversed(spans))
         windows.setdefault(start, []).append(q)
 
     def result(field, label, hit, bad=None):
@@ -311,7 +316,7 @@ def _review_columns(inp, *, extended=False):
         checks = checks[2:]
     before = log[0]
     for start, rows in windows.items():
-        span = f"{start}-{min(start + 9, int(log[-1]['t_s']))}" if isinstance(start, int) else n(start)
+        span = f"{start}-{spans[start]}" if isinstance(start, int) else n(start)
         for key, limit, bad, label in checks:
             samples = rows[1:] if key == "sats" and rows[0] is log[0] else rows
             if not samples:

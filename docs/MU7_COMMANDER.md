@@ -295,3 +295,19 @@ In three sets (763301, 763310, 763311) the same failure: the sheet lists two blo
 Replay of the three flights, four draws each: 6 of 12 right. The target inside the new zone: 4/4 right returns home. Out and home blocked: 2/4. The same with an older zone beside the way home: 0/4, three times the second bend went to the side of the older zone, once the mission was given up. Both legs were bent in 7 of the last 8 draws, before in none.
 
 **Result on a twelfth set** (train seed 763312, release 705f5c7): **49/50 whole system**, 35/50 AI alone, 36/40 reviews (34 first), 10 right refusals of 10, no safety violation. Meets the standard, deployed on 2027-01-02. In two missions the AI approved a route through a zone and the rule veto stopped it. The failure is again a way home bent towards an older zone. Three of the four wrong reviews dropped the last window of a single second. The last six sets gave 47, 49, 46, 40, 47 and 49, with changes in between, so one good set does not show a margin above the standard.
+
+## Amendment 15 · 2027-01-02, short final windows
+
+In commander review only, one or two whole seconds after a complete window
+now join it. For example the end of a 201.4 s log reads `191-201, 201.4`.
+The fractional sample keeps its own line. MU8 log_review still receives
+`191-200, 201-201` with the fraction in the last window.
+
+On the recorded train requests of sets 763301–763312 the offline worksheet
+passed the schema, coverage checks and original diagnosis test on 447/447
+logs (label and onset within 3 s). This includes 46 one-second and 42
+two-second tails. No model was queried. Run
+`PYTHONPATH=src python -m scripts.audit_commander_practice PILOTS`.
+For sets 9–12, the archived incident files were absent. The audit reproduces
+their reference events from the recorded missions and train environment,
+verifies every incident digest, and solves only the original recorded tables.

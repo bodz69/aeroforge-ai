@@ -253,11 +253,21 @@ def review_input(vehicle: str, commands: str) -> Row:
     return {"windows": review_windows(table), "vehicle_log.csv": table, "commands.csv": compact(commands, True)}
 
 
+def review_ranges(end: int, *, join_short: bool) -> dict[int, int]:
+    """Inclusive whole-second bounds. Fractional samples are handled separately."""
+    spans = {a: min(a + 9, end) for a in range(1, max(end, 1) + 1, 10)}
+    if join_short and end > 10 and end % 10 in (1, 2):
+        last = next(reversed(spans))
+        spans[last - 10] = spans.pop(last)
+    return spans
+
+
 def review_windows(vehicle: str, *, tail: bool = True) -> str:
     """Name the ten-second windows of a log. A final fractional sample is an entry of its own, as in the columns."""
     times = [float(q["t_s"]) for q in csv.DictReader(StringIO(vehicle))]
     end = int(times[-2] if len(times) > 1 and not times[-1].is_integer() else times[-1])
-    names = [f"{a}-{min(a + 9, end)}" for a in range(1, max(end, 1) + 1, 10)]
+    # tail=False is the pinned MU8 layout, including any short whole-second window.
+    names = [f"{a}-{b}" for a, b in review_ranges(end, join_short=tail).items()]
     if tail and len(times) > 1 and not times[-1].is_integer():
         names.append(f"{times[-1]:g}")
     return ", ".join(names)
