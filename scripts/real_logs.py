@@ -1,10 +1,11 @@
-"""MU17a local pilot. Only the explicit 'run' command calls a model. Keep outputs outside Git."""
+"""MU17a and MU18 local pilots. Only the explicit 'run' command calls a model. Keep outputs outside Git."""
 
 import argparse
 import gzip
 import hashlib
 import json
 import math
+from dataclasses import replace
 from pathlib import Path
 from time import monotonic
 
@@ -17,8 +18,9 @@ from aeroforge.domain.model import (
 from aeroforge.infrastructure.model_gateway.ollama import OllamaProvider
 
 if __package__:
-    from . import real_log_review as skill
+    from . import real_log_columns as columns, real_log_review as skill
 else:
+    import real_log_columns as columns
     import real_log_review as skill
 
 HERE = Path(__file__).resolve().parent
@@ -79,38 +81,86 @@ def build(folder):
     return sorted(rows, key=lambda row: row["task_id"])
 
 
-def request(row, role):
+def request(row, role, sheet=skill):
     return ModelRequest(
-        PROFILE, [{"role": "system", "content": role}, {"role": "user", "content": skill.message(row)}],
+        PROFILE, [{"role": "system", "content": role}, {"role": "user", "content": sheet.message(row)}],
         skill.NAME, [], ModelBudget(32768 - skill.MAX_OUTPUT, skill.MAX_OUTPUT, 900),
         ModelTrace(row["task_id"], 1),
     )
 
 
-def budget(rows, role):
-    largest = max(skill.tokens(role + "\n" + skill.message(row)) for row in rows)
+def estimate(messages):
+    text = "\n".join(m["content"] for m in messages)
+    chars = sum(len(json.dumps(m, ensure_ascii=False, separators=(",", ":"))) for m in messages)
+    return max(skill.tokens(text), (chars + 3) // 4)
+
+
+def budget(rows, role, sheet=skill):
+    largest = max(estimate(request(row, role, sheet).messages) for row in rows)
     print(f"{rows[0]['split']} flights {len(rows)}, longest prompt {largest} + {skill.MAX_OUTPUT} output")
     if largest + skill.MAX_OUTPUT >= 32768:
         raise ValueError("Context budget exceeded")
 
 
-def detect(rows):
+def detect(rows, sheet=skill):
     for row in rows:
-        output = skill.solve(row["input"])
+        output = sheet.solve(row["input"])
         validate(output, SCHEMA)
         if skill.tokens(json.dumps(output, ensure_ascii=False)) > skill.MAX_OUTPUT:
             raise ValueError("Sheet exceeds output budget")
+        if sheet is columns:
+            old = skill.solve(row["input"])
+            if (columns.violations(output, row["input"]) or columns.original_violations(old)
+                    or any(output[k] != old[k] for k in ("evidence", "label", "time_s"))
+                    or output["sheet"]["broken"] != old["sheet"]["broken"]):
+                raise ValueError("Inconsistent solver or disagreement with MU17a")
         yield row, output, None
 
 
-def pilot(rows, role, out, *, run=False):
-    """Resume complete responses only. Reject changes to the data, prompt, schema or profile."""
-    # Never score a model on a demonstration included verbatim in its role.
-    rows = [row for row in rows if f"\nUser: {skill.message(row)}\nAnswer: " not in role]
+def repair_request(original, answer, issues):
+    feedback = "\n".join(issues[:6]) + "\nRecheck the entire request and return a corrected answer."
+    previous = dict(role="assistant", content=json.dumps(answer, ensure_ascii=False))
+    messages = [*original.messages, previous, dict(role="user", content=feedback)]
+    if estimate(messages) + skill.MAX_OUTPUT >= 32768:
+        del messages[-2]  # Fresh repair as in MU8.
+    if estimate(messages) + skill.MAX_OUTPUT >= 32768:
+        raise BudgetExceeded("Repair would exceed context")
+    return replace(original, messages=messages, trace=ModelTrace(original.trace.task_id, 2))
+
+
+def attempt(gateway, path, key, make_request):
+    if path.exists():
+        result = json.loads(path.read_bytes())
+        if result["task_id"] != key:
+            raise ValueError("Mismatched pilot record")
+    elif gateway is not None:
+        started = monotonic()
+        output = error = None
+        try:
+            output = gateway.call(make_request(), repair_invalid=False).parsed
+        except (BudgetExceeded, InvalidStructuredOutput, ModelTimeout, ProviderError) as exc:
+            error = type(exc).__name__
+        result = dict(task_id=key, output=output, error=error, latency_s=monotonic() - started)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        tmp.replace(path)
+    else:
+        raise ValueError("Incomplete pilot, resume with run")
+    if not result["error"]:
+        validate(result["output"], SCHEMA)
+    return result["output"], result["error"]
+
+
+def pilot(rows, role, out, *, run=False, sheet=skill, repairs=None):
+    """Keep the MU17a manifest and first records readable. Checkpoint repairs separately."""
+    rows = [row for row in rows if f"\nUser: {sheet.message(row)}\nAnswer: " not in role]
     if not rows:
         raise ValueError("All pilot inputs are role examples")
     registry = ModelRegistry.load()
-    contract = digest([role, SCHEMA, PROFILE, registry.sha256, skill.MAX_OUTPUT, rows])
+    settings = [role, SCHEMA, PROFILE, registry.sha256, skill.MAX_OUTPUT, rows]
+    if sheet is columns:
+        settings.append("MU18 columns with one consistency repair")
+    contract = digest(settings)
     manifest = out / "protocol.json"
     if not manifest.exists():
         if not run or (out.exists() and any(out.iterdir())):
@@ -122,27 +172,39 @@ def pilot(rows, role, out, *, run=False):
     gateway = Gateway(registry, {"ollama": OllamaProvider()}, lambda _: None, schema_dir=HERE) if run else None
     for row in rows:
         key = row["task_id"]
-        path = out / f"{key}.json"
-        if path.exists():
-            result = json.loads(path.read_bytes())
-            if result["task_id"] != key:
-                raise ValueError("Mismatched pilot record")
-        elif gateway is not None:
-            started = monotonic()
-            output = error = None
-            try:
-                output = gateway.call(request(row, role), repair_invalid=False).parsed
-            except (BudgetExceeded, InvalidStructuredOutput, ModelTimeout, ProviderError) as exc:
-                error = type(exc).__name__
-            result = dict(task_id=key, output=output, error=error, latency_s=monotonic() - started)
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False), encoding="utf-8")
-            tmp.replace(path)
-        else:
-            raise ValueError("Incomplete pilot, resume with run")
-        if not result["error"]:
-            validate(result["output"], SCHEMA)
-        yield row, result["output"], result["error"]
+        original = request(row, role, sheet)
+        answer, error = attempt(gateway, out / f"{key}.json", key, lambda: original)
+        if sheet is columns and not error:
+            issues = columns.violations(answer, row["input"])
+            if issues:
+                repaired, failure = attempt(gateway, out / f"{key}.repair.json", key,
+                                            lambda: repair_request(original, answer, issues))
+                if repairs is not None:
+                    repairs[key] = (repaired, failure)
+        yield row, answer, error
+
+
+def summarize(observations, sheet, repairs):
+    observations = list(observations)
+    print("FIRST")
+    report(observations)
+    flagged = right = failed = 0
+    final = []
+    for row, answer, error in observations:
+        if not error and (row["task_id"] in repairs if sheet is columns else columns.original_violations(answer)):
+            flagged += 1
+            right += skill.grade(row, answer)["pass_strict"]
+        if row["task_id"] in repairs:
+            revised, failure = repairs[row["task_id"]]
+            if failure:
+                failed += 1
+            else:
+                answer = revised
+        final.append((row, answer, error))
+    print(f"flagged {flagged}: strict right {right}, wrong {flagged - right}")
+    if sheet is columns:
+        print(f"AFTER REPAIR ({len(repairs)} attempts, {failed} failed, first retained on failure)")
+        report(final)
 
 
 def report(observations):
@@ -176,23 +238,29 @@ def main():
     parser.add_argument("folder", type=Path, help="one train or dev folder of reduced files")
     parser.add_argument("role", type=Path, help="private role file written by examples, read by other commands")
     parser.add_argument("out", type=Path, nargs="?", help="resumable result directory for run and score")
+    parser.add_argument("--sheet", choices=("v1", "v2"), default="v1", help="v1 MU17a or v2 MU18 columns")
     args = parser.parse_args()
+    sheet = columns if args.sheet == "v2" else skill
     if (args.action in ("run", "score")) != (args.out is not None):
         parser.error("Only run and score require a result directory")
     if args.action == "examples" and args.folder.name != "train":
         parser.error("Examples require train")
     rows = build(args.folder)
     if args.action == "examples":
-        role = skill.examples(rows, SCHEMA)
-        budget(rows, role)
+        role = sheet.examples(rows, SCHEMA)
+        budget(rows, role, sheet)
         args.role.write_text(role, encoding="utf-8")
         return
     role = args.role.read_text(encoding="utf-8")
-    budget(rows, role)
+    if not role.startswith(sheet.INSTRUCTION):
+        parser.error("Role does not match --sheet")
+    budget(rows, role, sheet)
     if args.action == "detect":
-        report(detect(rows))
+        report(detect(rows, sheet))
     else:
-        report(pilot(rows, role, args.out, run=args.action == "run"))
+        repairs = {}
+        results = pilot(rows, role, args.out, run=args.action == "run", sheet=sheet, repairs=repairs)
+        summarize(results, sheet, repairs)
 
 
 if __name__ == "__main__":
