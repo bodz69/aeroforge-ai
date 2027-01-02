@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "properties": {
+        "windows": {"type": "array", "minItems": 1, "maxItems": 90, "items": {"type": "string"}},
+        "broken": {"type": "array", "maxItems": 6, "items": {"type": "string"}}
+      },
+      "required": ["windows", "broken"],
+      "additionalProperties": false
+    },
+    "evidence": {"type": "string", "minLength": 1},
+    "label": {"type": "string", "enum": ["GPS", "BAROMETER", "MAGNETOMETER", "ACCELEROMETER", "GYROSCOPE", "MOTOR", "NO_FAULT"]},
+    "time_s": {"type": ["integer", "null"], "minimum": 0}
+  },
+  "required": ["sheet", "evidence", "label", "time_s"],
+  "additionalProperties": false
+}
