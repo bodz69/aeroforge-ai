@@ -39,3 +39,22 @@ plus 8,192 reserved output. Repairs drop the prior answer if needed to fit.
 The v1 audit flagged 36 strict passes and 80 misses among 136 recorded sheets.
 One invalid response had no sheet. Exact wording can trigger a repair, and a
 consistent sheet can still miss a fault. V2 model performance is unmeasured.
+
+## Classroom v1 commands
+
+For the [classroom protocol](protocols/classroom_v1.md), set these from the
+checkout with its virtual environment active. Use absolute paths because
+each command runs in a fresh temporary directory.
+
+```sh
+export PYTHONPATH="$PWD/src"
+MODEL="python $PWD/scripts/classroom_model.py"
+TEACHER="python $PWD/scripts/classroom_teacher.py --command 'codex exec --skip-git-repo-check --ephemeral --sandbox read-only -'"
+```
+
+The model adapter uses the Gateway's `AEROFORGE_OLLAMA_URL`, installed profile,
+schema and budget, with no repair. The teacher checks the pack's fields,
+catalogue, local methods, checkout digest, incumbent and diagnostics before
+passing the pack on stdin. Use a trusted command that emits just one proposal
+on stdout. Free text remains untrusted. The classroom checks the proposal
+and runs the proof. Both commands report failures on stderr and exit nonzero.
