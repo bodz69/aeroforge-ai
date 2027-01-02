@@ -161,10 +161,10 @@ def _write_fake_skill(
 
 def test_manifest_discovery_status_sets_and_unimportable_module_warning(tmp_path: Path, caplog):
     assert list(registry.SKILLS) == ["plan", "geofence", "preflight", "diagnose", "log_review", "calc", "charge", "delivery_route", *sorted(registry.SHEET_SKILLS - {"log_review"})]
-    assert list(registry.active()) == ["plan", "geofence", "preflight", "diagnose", "calc", "charge", "delivery_route"]
+    assert list(registry.active()) == [name for name in registry.SKILLS if name != "pid_tune"]
     assert registry.manifest("charge").status == "ACTIVE"
     assert registry.manifest("delivery_route").status == "ACTIVE"
-    assert set(registry.research_eligible()) == set(registry.SKILLS) - registry.SHEET_SKILLS
+    assert set(registry.research_eligible()) == set(registry.SKILLS) - {"pid_tune"}
     assert registry.manifest("plan").domain == "planning"
     assert registry.manifest("geofence").domain == "safety"
     assert registry.manifest("preflight").domain == "safety"
@@ -462,7 +462,7 @@ def test_proposals_and_skills_api_auth_401_201_and_public_get(tmp_path: Path):
         assert [s["name"] for s in catalog["skills"]] == ["plan", "geofence", "preflight", "diagnose", "log_review", "calc", "charge", "delivery_route",*sorted(registry.SHEET_SKILLS - {"log_review"})]
         for item in catalog["skills"]:
             if item["name"] in registry.SHEET_SKILLS:
-                assert item["status"] == "DRAFT"
+                assert item["status"] == ("DRAFT" if item["name"] == "pid_tune" else "ACTIVE")
             elif item["name"] == "delivery_route":
                 assert item["status"] == "ACTIVE"
                 assert item["bank_sizes"] == {"dev": 30, "holdout": 48}
@@ -487,7 +487,7 @@ def test_migration_014_up_down_and_skill_events(tmp_path: Path):
         )
 
         migrate(db)
-        assert schema_version(db) == LATEST_SCHEMA_VERSION == 16
+        assert schema_version(db) == LATEST_SCHEMA_VERSION == 17
         assert db.execute(
             "SELECT routed_skill, route_reason, verdict, suggested_skill FROM aero_requests WHERE request_id = 'r_pre'"
         ).fetchone() == (None, None, None, None)

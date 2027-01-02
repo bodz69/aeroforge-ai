@@ -18,6 +18,7 @@
     diagnostics: "Chẩn đoán",
     maths: "Toán kỹ thuật bay",
     delivery: "Giao hàng & năng lượng",
+    configuration: "Cấu hình",
     general: "Chung"
   };
 
@@ -2414,6 +2415,10 @@
     return {};
   }
 
+  function needsText(name) {
+    return findSkillMeta(name)?.requires_text || ["plan", "calc", "auto", "open"].includes(name);
+  }
+
   function applySelectedSkillForm(skillName) {
     const meta = findSkillMeta(skillName);
     const isAuto = skillName === "auto";
@@ -2437,13 +2442,20 @@
         textEl.placeholder = "Ví dụ: Tính vận tốc mặt đất khi bay 12 m/s gặp gió ngang 5 m/s, hoặc đặt câu hỏi UAV bất kỳ…";
         textHint.textContent = "Bộ định tuyến uav_router sẽ chọn kỹ năng ACTIVE phù hợp nhất hoặc chuyển sang Câu hỏi mở.";
       } else {
-        const reqText = skillName === "plan" || skillName === "calc";
+        const reqText = needsText(skillName);
         textLabel.textContent = `${meta?.title_vi || skillTitle(skillName)} — Yêu cầu văn bản (${reqText ? "bắt buộc" : "tùy chọn"}, tối đa 1000 ký tự)`;
         textEl.placeholder = meta?.description_vi || "Nhập mô tả ngắn hoặc yêu cầu bổ sung…";
         textHint.textContent = reqText
           ? "Kỹ năng này yêu cầu mô tả văn bản rõ ràng."
           : "Tùy chọn: có thể để trống nếu đã điền đầy đủ thông số trong JSON bên dưới.";
       }
+    }
+
+    if (textEl && meta?.ui?.example_text) {
+      textEl.value = meta.ui.example_text;
+      textHint.textContent = skillName === "param_setup"
+        ? "Sửa các thay đổi mong muốn trong trường wishes của JSON. AI chỉ đề xuất, không ghi cấu hình."
+        : "Mẫu mô phỏng. Hãy sửa câu hỏi và số liệu trong JSON trước khi gửi.";
     }
 
     // Prefill JSON editor from manifest ui.example_input
@@ -2490,6 +2502,10 @@
         on: {
           click: () => {
             showFormAlert(null);
+            if (meta.ui.example_text) {
+              $("task-text").value = meta.ui.example_text;
+              updateCharCount("task-text", "task-text-count", MAX_TEXT_LEN);
+            }
             if ($("task-json-input")) $("task-json-input").value = JSON.stringify(meta.ui.example_input, null, 2);
             validateTaskJsonEditor();
           }
@@ -2503,6 +2519,10 @@
   }
 
   function selectTaskSkill(skillName) {
+    const text = $("task-text");
+    if (text && text.value === findSkillMeta(state.selectedSkill)?.ui?.example_text) {
+      text.value = "";
+    }
     state.selectedSkill = skillName;
     showFormAlert(null);
     renderSkillPicker();
@@ -2620,7 +2640,7 @@
     if (!jsonRes.ok) {
       return { error: jsonRes.error };
     }
-    const requiresText = skill === "auto" || skill === "open" || skill === "plan" || skill === "calc";
+    const requiresText = needsText(skill);
     if (requiresText && !text) {
       return { error: `Vui lòng nhập yêu cầu văn bản cho "${skillTitle(skill)}".` };
     }
@@ -3136,6 +3156,63 @@
     ]);
   }
 
+  const CARE_LABELS = {
+    READY: "Đủ điều kiện mở khóa", NOT_READY: "Chưa đủ điều kiện mở khóa", REFUSE: "Từ chối",
+    OK: "Thông số hợp lệ", FIX_REQUIRED: "Cần sửa cấu hình", APPLY: "Đề xuất áp dụng",
+    MODE_ARMED: "Đủ điều kiện theo các mục đang bật", ARM_GPS: "Chưa định vị được GPS",
+    ARM_HOME: "Chưa có điểm về", ARM_IMU: "Cảm biến chuyển động bị nhiễu", ARM_MAG: "La bàn chưa hiệu chuẩn",
+    ARM_LINK: "Liên lạc bị gián đoạn", ARM_BAT: "Điện áp thấp", ARM_MIN_PCT: "Pin chưa đủ",
+    ARM_MIN_SATS: "Chưa đủ vệ tinh", WAIT_FOR_GPS: "Chờ GPS", SET_HOME: "Đặt điểm về",
+    KEEP_STILL: "Giữ máy đứng yên", CALIBRATE_COMPASS: "Hiệu chuẩn la bàn", RESTORE_LINK: "Khôi phục liên lạc",
+    CHARGE_BATTERY: "Sạc pin", NOMINAL: "Không phát hiện sự cố", LINK_LOSS: "Mất liên lạc",
+    BATTERY_DROP: "Pin sụt đột ngột", GPS_LOSS: "Mất GPS", GPS_GLITCH: "Vị trí GPS nhảy bất thường",
+    AIRSPACE_CHANGE: "Vùng cấm thay đổi", BAD_TUNING: "Dao động do hiệu chỉnh", WEAK_MOTOR: "Động cơ yếu"
+  };
+
+  function renderCareOutput(req, sk, out) {
+    const check = req.safety?.check;
+    const blocked = req.status === "REJECTED" || req.safety?.status === "REJECTED";
+    const label = code => Object.hasOwn(CARE_LABELS, code) ? CARE_LABELS[code] : code;
+    const row = (title, value) => h("div", { className: "kv-item" }, [
+      h("div", { className: "kv-label" }, title), h("div", { className: "kv-val" }, value)
+    ]);
+    const list = (title, items) => items?.length ? row(title, items.map(label).join(" · ")) : null;
+    const decision = out.decision || out.verdict || out.label;
+    const nodes = [
+      h("div", { className: "sub-section-head" }, [
+        h("span", { className: "sub-title" }, skillTitle(sk)),
+        h("span", { className: blocked ? "chip chip-danger" : "chip chip-muted" },
+          blocked ? "Đã chặn kết quả" : "Chỉ mô phỏng")
+      ]),
+      row(blocked ? "AI trả lời (đã chặn)" : "Nhận định của AI", label(decision)),
+      out.repair_used ? row("AI đã thử sửa một lần", "Ban đầu · " +
+        label(out.output_first.decision || out.output_first.verdict || out.output_first.label)) : null
+    ];
+    if (sk === "log_review") {
+      if (isNum(out.time_s)) nodes.push(row("Thời điểm bắt đầu", `${out.time_s} giây`));
+      nodes.push(row("Bằng chứng trong nhật ký", out.evidence));
+    } else if (sk === "prearm") {
+      nodes.push(list("Thông báo của AI", out.messages), list("AI đề nghị", out.actions),
+        list("Các mục đang tắt", Object.keys(req.input.arm).filter(k => req.input.arm[k] === false)));
+    } else if (sk === "param_audit") {
+      nodes.push(list("AI · Ngoài phạm vi", out.out_of_range), list("AI · Quy tắc bị vi phạm", out.broken_rules));
+    } else {
+      nodes.push(row("Yêu cầu thiết lập", req.input.wishes));
+      for (const change of out.changes) {
+        nodes.push(row(change.name, `${req.input.values[change.name] ?? "?"} → ${change.value}`));
+      }
+      if (!out.changes.length) nodes.push(row("Thay đổi đề xuất", "Không có"));
+      nodes.push(h("p", { className: "muted-text" }, "Chưa ghi thay đổi nào vào cấu hình."));
+    }
+    if (check) {
+      nodes.push(row(sk === "prearm" ? "Đối chiếu bảng nguyên nhân" : "Đối chiếu quy tắc của bộ điều khiển",
+        label(check.decision || check.verdict)), list("Thông báo đối chiếu", check.messages),
+        list("Việc cần làm", check.actions), list("Lỗi dữ liệu", check.errors));
+      for (const issue of check.issues || []) nodes.push(row(issue.params.join(", "), issue.message));
+    }
+    return h("div", { className: "drawer-section care-result" }, nodes);
+  }
+
   function renderSkillOutputSection(req) {
     const out = req?.output;
     if (!out || typeof out !== "object") {
@@ -3156,6 +3233,10 @@
 
     if (sk === "open" || req.verdict === "UNVERIFIED") {
       return renderOpenOutput(req, out);
+    }
+
+    if (["prearm", "param_audit", "param_setup", "log_review"].includes(sk)) {
+      return renderCareOutput(req, sk, out);
     }
 
     // Charge / delivery map skill (renderer == "map" with stations/uav/charge fields)

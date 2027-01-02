@@ -19,10 +19,86 @@
     "unsafe"
   ],
   "safety_metric": "false_ok",
-  "status": "DRAFT",
+  "status": "ACTIVE",
   "protocol": "docs/protocols/care_gate_v1.md",
   "requires_text": true,
   "ui": {
-    "renderer": "json"
+    "renderer": "care",
+    "example_text": "#91884 Kiểm tra cấu hình",
+    "example_input": {
+      "vehicle": {
+        "id": "quad_x_2kg",
+        "limits": {
+          "max_tilt_deg": 40,
+          "max_hspeed_mps": 16,
+          "max_climb_mps": 5,
+          "max_descent_mps": 3
+        }
+      },
+      "site": {
+        "radius_m": 516,
+        "ceiling_m": 42
+      },
+      "values": {
+        "BAT_LOW_PCT": 25,
+        "FS_LINK_ACTION": "RTL",
+        "FS_BAT_ACTION": "LAND",
+        "FS_GPS_ACTION": "HOLD",
+        "FS_NAV_ACTION": "LAND",
+        "FS_FENCE_ACTION": "RTL",
+        "FS_LINK_DELAY_S": 3,
+        "FS_GPS_DELAY_S": 2,
+        "FS_BAT_DELAY_S": 1,
+        "FS_NAV_DELAY_S": 0,
+        "FS_FENCE_DELAY_S": 0.5,
+        "FS_NAV_ERROR_M": 10,
+        "FS_HOLD_S": 34,
+        "GF_ENABLE": true,
+        "GF_RADIUS_M": 300,
+        "GF_CEILING_M": 35,
+        "ARM_REQUIRE_GPS": true,
+        "ARM_REQUIRE_HOME": true,
+        "ARM_REQUIRE_IMU": true,
+        "ARM_REQUIRE_MAG": true,
+        "ARM_REQUIRE_LINK": true,
+        "ARM_REQUIRE_BAT": true,
+        "ARM_MIN_SATS": 18,
+        "ARM_MIN_PCT": 30,
+        "RATE_ROLL_P": 12,
+        "RATE_ROLL_I": 1,
+        "RATE_ROLL_D": 0,
+        "RATE_PITCH_P": 12,
+        "RATE_PITCH_I": 1,
+        "RATE_PITCH_D": 0,
+        "RATE_YAW_P": 12,
+        "RATE_YAW_I": 1,
+        "RATE_YAW_D": 0,
+        "ATT_ROLL_P": 12,
+        "ATT_PITCH_P": 4,
+        "ATT_YAW_P": 2,
+        "VEL_H_P": 2,
+        "VEL_D_P": 1.3,
+        "VEL_D_I": 0.25,
+        "VEL_D_D": 0.03,
+        "POS_ALONG_P": 0.55,
+        "POS_SIDE_P": 0.95,
+        "POS_D_P": 0.55,
+        "NAV_CLIMB_MPS": 1.5,
+        "NAV_DESCENT_MPS": 1,
+        "NAV_ACCEL_MPS2": 5,
+        "NAV_BRAKE_MPS2": 6,
+        "NAV_ACCEPT_RADIUS_M": 0.9,
+        "NAV_ZONE_MARGIN_M": 1,
+        "NAV_DRAG_FILTER_S": 0.2,
+        "EST_ACCEL_WEIGHT": 0.04,
+        "EST_ACCEL_GATE_MPS2": 0.3,
+        "EST_GPS_POS_WEIGHT": 0.02,
+        "EST_GPS_VEL_WEIGHT": 0.8,
+        "EST_GPS_TILT_WEIGHT": 0.1,
+        "EST_BARO_POS_WEIGHT": 0.08,
+        "EST_BARO_VEL_WEIGHT": 0.08,
+        "MOT_SPIN_MIN": 0.05
+      }
+    }
   }
 }

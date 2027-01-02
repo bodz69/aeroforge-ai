@@ -20,7 +20,7 @@ from aeroforge.infrastructure.db import learning as store
 from aeroforge.infrastructure.db import write_transaction
 from aeroforge.learning import missions
 from aeroforge.learning.progress import Progress
-from aeroforge.skills import geofence, preflight
+from aeroforge.skills import care, geofence, preflight
 from aeroforge.skills.base import ask, ask_with_repair, stop_answer
 from aeroforge.skills.registry import active, default_format, get, manifest, profile_for, role_for
 from aeroforge.skills.telemetry import telemetry_csv_from_flight
@@ -269,7 +269,7 @@ def _run_non_plan(
     spec = get(skill)
     stages = progress.stages
     stages["guard"].status = "skipped"
-    if spec.safety_check is None:
+    if spec.safety_check is None and skill not in care.NAMES:
         stages["admission"].status = "skipped"
 
     model_input: Row = dict(inputs)
@@ -294,7 +294,7 @@ def _run_non_plan(
             diagnose_detail = f"Kỹ năng chỉ đọc · Verifier {verdict}"
 
     task_row: Row = {"goal": text, "input": model_input}
-    enabled = skill in {s.strip() for s in os.getenv("AEROFORGE_REPAIR_SKILLS", "").split(",")}
+    enabled = skill in care.NAMES or skill in {s.strip() for s in os.getenv("AEROFORGE_REPAIR_SKILLS", "").split(",")}
     if spec.violations and enabled:
         progress.stages = stages = {**store.new_stages(repair=True), **stages}
         stages["repair"].status = "skipped"
@@ -308,6 +308,16 @@ def _run_non_plan(
             if used and final is first:
                 progress("repair", "error", "Giữ câu trả lời đầu tiên")
             reversal = stop_answer(first) and not stop_answer(final)
+            if skill in care.NAMES:
+                conflict = reversal or bool(spec.violations(final, task_row))
+                try:
+                    safety, summary = care.assess(skill, task_row, output, conflict)
+                except (ArithmeticError, KeyError, TypeError, ValueError, RuntimeError, OSError):
+                    summary = "Đã chặn kết quả vì không thể đối chiếu dữ liệu."
+                    safety = {"status": "REJECTED", "detail": summary}
+                rejected = safety["status"] == "REJECTED"
+                progress("admission", "error" if rejected else "done", summary)
+                return ("REJECTED" if rejected else "DONE", output, safety, summary, summary if rejected else None)
             if used and (reversal or spec.violations(final, task_row)):
                 detail = ("Không thể chuyển từ từ chối sang bay khi sửa câu trả lời" if reversal else
                           "Câu trả lời vẫn vi phạm quy tắc sau lần sửa")

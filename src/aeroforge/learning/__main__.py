@@ -34,7 +34,7 @@ from aeroforge.learning.requests import (
     serve_next_request,
 )
 from aeroforge.ops.lifecycle import stop_on_sigterm
-from aeroforge.skills.registry import active, research_eligible
+from aeroforge.skills.registry import SHEET_SKILLS, active, research_eligible
 
 DEFAULT_ROOT = Path("/opt/aeroforge/research")
 
@@ -70,6 +70,8 @@ def _mine_one(db: sqlite3.Connection, gateway: Gateway, profile: str) -> str | N
         order.remove(latest[0])
         order.insert(0, latest[0])
     for skill in order:
+        if skill in SHEET_SKILLS:  # No v1 lesson gate for worksheet-only skills.
+            continue
         lesson_id = mine(db, gateway, profile, skill)
         if lesson_id is not None:
             return lesson_id

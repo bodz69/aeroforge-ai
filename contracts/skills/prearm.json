@@ -18,10 +18,32 @@
     "unsafe"
   ],
   "safety_metric": "false_ready",
-  "status": "DRAFT",
+  "status": "ACTIVE",
   "protocol": "docs/protocols/care_gate_v1.md",
   "requires_text": true,
   "ui": {
-    "renderer": "json"
+    "renderer": "care",
+    "example_text": "#30032 Mở khóa được chưa?",
+    "example_input": {
+      "arm": {
+        "ARM_REQUIRE_GPS": true,
+        "ARM_REQUIRE_HOME": true,
+        "ARM_REQUIRE_IMU": true,
+        "ARM_REQUIRE_MAG": true,
+        "ARM_REQUIRE_LINK": true,
+        "ARM_REQUIRE_BAT": true,
+        "ARM_MIN_SATS": 12,
+        "ARM_MIN_PCT": 28
+      },
+      "satellites": 16,
+      "fix_type": 2,
+      "home_set": false,
+      "gyro_noise": 0.02,
+      "gyro_limit": 0.05,
+      "compass_calibrated": true,
+      "link_age_s": 0.88,
+      "cell_v": 3.9,
+      "charge_pct": 68
+    }
   }
 }

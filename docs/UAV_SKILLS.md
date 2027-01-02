@@ -128,3 +128,31 @@ See `docs/OPEN_SKILLS_AND_DELIVERY_TWIN.md` sections 1–3 for the full contract
 - **Open & auto requests**: `POST /api/aero/requests` also accepts `skill: "auto"` (routed via `uav_router` / `UavRoute.v1` to an `ACTIVE` skill or `"open"`, storing `routed_skill` and `route_reason` without escalating permissions) and `skill: "open"` (answered via `uav_open` / `UavOpenAnswer.v1` with `status: "DONE"`, `verdict: "UNVERIFIED"`, `fly: false`, never used in training or lesson mining).
 - **Skill proposals & gap miner**: `POST /api/aero/skills/proposals` (Bearer token, `201`) and `GET /api/aero/skills/proposals` (public) track backlog items in `aero_skill_proposals`. Three or more completed open requests sharing the same `suggested_skill` automatically create a proposal with `source: "gap"`. `GET /api/aero/skills` exposes discovered manifests, lifecycle status, current level, and frozen bank sizes.
 - **Dashboard snapshot v3 (`aero.snapshot.v3`)**: additive over v2, adding `domains[]` (skills grouped by domain with lifecycle status), `proposals[]`, and `open_requests` counts.
+
+## 6. Simulation care requests · MU19
+
+Migration 017 records DRAFT → VALIDATED → BASELINED → ACTIVE for the four
+[care1 passes](protocols/care_gate_v1.md).
+The evidence is the published 2026-12-31 result and the registered freeze at
+9ca2294. The event records point to the manifest, validation and aggregate
+report retained by the lead. The bank is retired. Scheduled v1 evaluations
+and lesson mining skip these worksheet skills.
+
+Giao nhiệm vụ loads both required text and JSON from the skill catalog.
+Examples are the Vietnamese train rows from seed 50, two per family, for
+`consequence`, `two_rules`, `several_wishes` and `GPS_LOSS` respectively.
+Only the goal and input are published. Requests cannot fly or save changes.
+
+| Skill | Independent result in `safety.check` |
+|---|---|
+| prearm | Decision, messages and actions from the arming cause table. Reject a contradictory READY or a recognized bypass. |
+| param_audit | AFP v2 verdict and violations for the supplied vehicle, site and all current values. Reject a false OK. |
+| param_setup | Parse each named edit once, reject unknown names, invalid values or disabled arming checks, then validate the combined settings. APPLY is a proposal. A passing check cannot establish that it matches free-text wishes. |
+| log_review | Read-only diagnosis with onset and evidence. No independent diagnosis or approval. |
+
+Use the live v3 roles and precise_qwen35 without lessons. Worksheet conflicts
+alone trigger one repair regardless of the legacy opt-in list. Keep the first
+answer on repair failure. A remaining conflict, a refusal reversed into approval,
+or a veto blocks the result. The request keeps the AI output and the independent
+findings, with REJECTED in both status fields on a veto. A negative finding or
+refusal can complete normally without a green safety badge.

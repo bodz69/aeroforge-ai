@@ -11,7 +11,7 @@ from aeroforge.infrastructure.db import learning as store
 from aeroforge.learning.progress import Progress, planning_progress
 from aeroforge.research import reporting, runner
 from aeroforge.research.taskbank import BANK, Row
-from aeroforge.skills.registry import active, get
+from aeroforge.skills.registry import SHEET_SKILLS, active, get
 
 
 def bank_path(skill: str, split: str) -> Path:
@@ -20,7 +20,8 @@ def bank_path(skill: str, split: str) -> Path:
 
 
 def next_skill(db: sqlite3.Connection) -> str:
-    skills = tuple(active())
+    # Scheduled evaluations use reusable v1 banks. The care gate is single-use.
+    skills = tuple(name for name in active() if name not in SHEET_SKILLS)
     last = db.execute(
         "SELECT skill FROM eval_runs WHERE split='holdout' ORDER BY created_at DESC, rowid DESC LIMIT 1"
     ).fetchone()

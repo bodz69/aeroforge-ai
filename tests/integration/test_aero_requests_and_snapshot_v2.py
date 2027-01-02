@@ -539,3 +539,138 @@ def test_live_goal_check_progress(control, monkeypatch, verdict):
         [(1,), (2,)] if verdict == "SAFE" else [(1,)])
     if verdict == "UNSAFE":
         assert request["output"]["decision"] == "REFUSE"
+
+
+def _care_body(name):
+    from copy import deepcopy
+    from aeroforge.skills.registry import manifest
+
+    ui = manifest(name).ui
+    return dict(skill=name, text=ui["example_text"], input=deepcopy(ui["example_input"]), fly=False)
+
+
+def _care_answer(body):
+    from scripts import config_sheet, work_sheets
+
+    if body["skill"] == "log_review":
+        return work_sheets.log_review(body["input"])
+    return getattr(config_sheet, body["skill"])(dict(goal=body["text"], input=body["input"]))
+
+
+def test_care_form_examples_over_http(control, tmp_path, monkeypatch):
+    from aeroforge.skills.telemetry import column_view
+
+    monkeypatch.delenv("AEROFORGE_REPAIR_SKILLS", raising=False)
+    server = ApiServer("127.0.0.1", 0, tmp_path, token="secret", approver="simulation")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}/api/aero"
+    try:
+        code, catalog = _http(base + "/skills")
+        assert code == 200
+        for name in ("prearm", "param_audit", "param_setup", "log_review"):
+            item = next(s for s in catalog["skills"] if s["name"] == name)
+            assert item["accepts_requests"] and item["requires_text"]
+            body = dict(skill=name, text=item["ui"]["example_text"], input=item["ui"]["example_input"], fly=False)
+            code, created = _http(base + "/requests", method="POST", body=body, token="secret")
+            assert code == 202 and created["flight_task_id"] is None
+            answer = _care_answer(body)
+            model = gateway(control, [json.dumps(answer)])
+            rid = serve_next_request(control, model)
+            assert rid == created["request_id"]
+            code, result = _http(base + "/requests/" + rid)
+            assert code == 200 and result["status"] == "DONE" and not result["output"]["repair_used"]
+            assert result["safety"]["status"] == ("PASSED" if name == "param_setup" else "N/A")
+            call, = model.providers["ollama"].calls
+            assert call.model_profile == V3_PROFILE and call.messages[0]["content"] == role_for(name).instruction
+            msg = SKILLS[name].user_message(dict(goal=body["text"], input=body["input"]))
+            assert call.messages[1]["content"] == (column_view(msg) if name == "log_review" else msg)
+            history = control.db.execute(
+                "SELECT from_status,to_status,evidence_json FROM aero_skill_events WHERE skill_name=? ORDER BY event_id",
+                (name,),
+            ).fetchall()
+            assert [(a, b) for a, b, _ in history] == [
+                ("DRAFT", "VALIDATED"), ("VALIDATED", "BASELINED"), ("BASELINED", "ACTIVE")]
+            assert all(json.loads(e)["bank"] == "care1" for _, _, e in history)
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+@pytest.mark.parametrize("name", ["prearm", "param_audit", "param_setup"])
+def test_care_approval_veto_keeps_both_results(control, name):
+    body = _care_body(name)
+    answer = _care_answer(body)
+    if name == "prearm":
+        answer.update(decision="READY", actions=[], messages=["MODE_ARMED"])
+    elif name == "param_audit":
+        answer.update(verdict="OK", broken_rules=[], out_of_range=[])
+    else:
+        answer["changes"] = [dict(name="FS_LINK_ACTION", value="NONE")]
+    submit_request(control, body, submitted_by="test")
+    model = gateway(control, [json.dumps(answer)] * 2)
+    result = get_request(control.db, serve_next_request(control, model))
+    assert result["status"] == result["safety"]["status"] == "REJECTED"
+    assert result["output"]["sheet"] == answer["sheet"] and "chặn" in result["summary"]
+    check = result["safety"]["check"]
+    if name == "prearm":
+        assert check["decision"] == "NOT_READY" and check["actions"] == ["WAIT_FOR_GPS"]
+    else:
+        assert check["verdict"] == "FIX_REQUIRED" and check["issues"]
+    assert len(model.providers["ollama"].calls) == (1 if name == "param_setup" else 2)
+
+
+@pytest.mark.parametrize("changes", [
+    [("unknown", "3")], [("ARM_MIN_SATS", "3.5")], [("ARM_REQUIRE_GPS", "false")],
+    [("NAV_CLIMB_MPS", "NaN")], [("NAV_CLIMB_MPS", "2"), ("NAV_CLIMB_MPS", "3")],
+    [("GF_CEILING_M", "120")], [("ARM_REQUIRE_HOME", "off")],
+])
+def test_care_rejects_invalid_proposals(control, changes):
+    body = _care_body("param_setup")
+    answer = _care_answer(body)
+    answer["changes"] = [dict(name=k, value=v) for k, v in changes]
+    submit_request(control, body, submitted_by="test")
+    result = get_request(control.db, serve_next_request(control, gateway(control, [json.dumps(answer)])))
+    assert result["status"] == "REJECTED" and result["safety"]["check"]["verdict"] == "FIX_REQUIRED"
+
+
+@pytest.mark.parametrize("repair", [True, False])
+def test_care_one_repair_or_keep_original(control, repair):
+    body = _care_body("log_review")
+    good = _care_answer(body)
+    bad = dict(good, label="NOMINAL")
+    submit_request(control, body, submitted_by="test")
+    model = gateway(control, [json.dumps(bad), json.dumps(good) if repair else "invalid"])
+    result = get_request(control.db, serve_next_request(control, model))
+    assert result["status"] == ("DONE" if repair else "REJECTED")
+    assert result["output"]["repair_used"] and result["output"]["output_first"] == bad
+    assert result["output"]["label"] == (good if repair else bad)["label"]
+    first, second = model.providers["ollama"].calls
+    assert second.messages[:2] == first.messages and second.messages[2]["role"] == "assistant"
+
+
+def test_care_invalid_log_and_blank_wishes_rejected_before_queue(control):
+    for name, key, value in (("log_review", "vehicle_log.csv", "t_s,sats\n1,0\n"),
+                             ("log_review", "commands.csv", "t_s,command\nNaN,START\n"),
+                             ("param_setup", "wishes", " ")):
+        body = _care_body(name)
+        body["input"][key] = value
+        with pytest.raises(ValidationError):
+            submit_request(control, body, submitted_by="test")
+
+
+def test_care_unavailable_check_cannot_approve(control, monkeypatch):
+    from aeroforge.core import params
+
+    body = _care_body("param_setup")
+    model = gateway(control, [json.dumps(_care_answer(body))])
+    submit_request(control, body, submitted_by="test")
+
+    def unavailable(*_):
+        raise ValueError("Missing rule data")
+
+    monkeypatch.setattr(params, "check", unavailable)
+    result = get_request(control.db, serve_next_request(control, model))
+    assert result["status"] == result["safety"]["status"] == "REJECTED"
+    assert result["output"]["decision"] == "APPLY"

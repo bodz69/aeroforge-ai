@@ -93,6 +93,7 @@ class SkillManifest:
             "status": self.status,
             "protocol": self.protocol,
             "twin": self.twin,
+            "requires_text": self.requires_text,
             "ui": dict(self.ui),
         }
 

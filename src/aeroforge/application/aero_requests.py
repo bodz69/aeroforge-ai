@@ -15,6 +15,7 @@ from aeroforge.application.control_plane import ControlPlane
 from aeroforge.application.model_schema import validate
 from aeroforge.application.uav_goal_guard import check_goal
 from aeroforge.domain.model import InvalidStructuredOutput
+from aeroforge.skills import care
 from aeroforge.skills.registry import active, manifest
 from aeroforge.skills.telemetry import telemetry_csv_from_flight
 
@@ -266,6 +267,9 @@ def validate_request(
     try:
         schema = json.loads(item.input_schema_path().read_bytes())
         validate(raw_input, schema, "input")
+        if skill in care.NAMES:
+            _json_byte_len(raw_input, skill, MAX_CSV_BYTES)
+            care.validate_input(skill, raw_input)
     except (OSError, ValueError, InvalidStructuredOutput) as exc:
         raise ValidationError(str(exc)) from exc
 
