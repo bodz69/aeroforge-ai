@@ -291,3 +291,7 @@ Changed: the sums are checked only when the answer is a stop (NO_GO, infeasible,
 ## Amendment 14 · 2027-01-02, every blocked leg needs its own detour
 
 In three sets (763301, 763310, 763311) the same failure: the sheet lists two blocked legs, out and home, but works out a detour for the way out only, and repeats that in the repair. The message named the violated leg and its distance, not the contradiction. It now says which listed leg has no detour. Over all recorded reroutes this occurs in these three flights only, and in none whose route was permitted. As before it only explains a route that already breaks a rule.
+
+Replay of the three flights, four draws each: 6 of 12 right. The target inside the new zone: 4/4 right returns home. Out and home blocked: 2/4. The same with an older zone beside the way home: 0/4, three times the second bend went to the side of the older zone, once the mission was given up. Both legs were bent in 7 of the last 8 draws, before in none.
+
+**Result on a twelfth set** (train seed 763312, release 705f5c7): **49/50 whole system**, 35/50 AI alone, 36/40 reviews (34 first), 10 right refusals of 10, no safety violation. Meets the standard, deployed on 2027-01-02. In two missions the AI approved a route through a zone and the rule veto stopped it. The failure is again a way home bent towards an older zone. Three of the four wrong reviews dropped the last window of a single second. The last six sets gave 47, 49, 46, 40, 47 and 49, with changes in between, so one good set does not show a margin above the standard.
