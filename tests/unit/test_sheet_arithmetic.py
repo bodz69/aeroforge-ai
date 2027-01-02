@@ -89,10 +89,21 @@ def test_two_draws_one_repair(name, public, stop, permit):
     for repair in (bad, stop, ProviderError("offline")):
         got, _, requests = run(name, public, stop, stop, repair, second=True)
         assert got == stop and len(requests) == 3
-    got, stage, requests = run(name, public, bad, bad, second=True)
-    assert got == bad and len(requests) == 2 and stage["final_sheet_issues"]
     got, _, requests = run(name, public, stop, permit)
     assert got == stop and "Keep your decision" in requests[-1].messages[-1]["content"]
+
+
+@pytest.mark.parametrize("name,public,stop,permit", [
+    ("preflight", PUBLIC, NO, GO), ("geofence", VISIT, BLOCK, CLEAR),
+])
+def test_permission_is_not_repaired_over_its_sums(name, public, stop, permit):
+    """Set 763310: six right answers were repaired into wrong refusals because of slips in the notes."""
+    slip = dict(permit, sheet=dict(limits=["sqrt(22050) = 148.53"]))
+    assert sheets.issues(name, slip, public)
+    got, stage, requests = run(name, public, slip)
+    assert got == slip and len(requests) == 1 and stage["final_sheet_issues"]
+    got, _, requests = run(name, public, stop, slip, second=True)
+    assert got == slip and len(requests) == 2
 
 
 def test_unsafe_reasons_and_targets_stay_stopped():

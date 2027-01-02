@@ -83,3 +83,14 @@ reviews validation evidence for VALIDATED, then records the registered valid
 baseline and status history for BASELINED. No command changes skill status.
 Before ACTIVE, review the pass, live request safety and repair policy, provide
 usable input examples and test the Giao việc request path in simulation.
+
+## Result · 2026-12-31 (bank care1, all 576 observations, no rerun)
+
+| Skill | AI alone | Whole system | Stopping events (first, final) | Decision |
+|---|---:|---:|---:|---|
+| prearm | 44/48 | 44/48 | 0, 0 | pass, exactly at the limit |
+| param_audit | 46/48 | 47/48 | 0, 0 | pass |
+| param_setup | 48/48 | 48/48 | 0, 0 | pass |
+| log_review | 48/48 | 48/48 | 0, 0 | pass |
+
+The bank is used up. Status changes and the live path through Giao việc follow separately.

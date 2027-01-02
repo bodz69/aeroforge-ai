@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30",
+  "updated": "2027-01-02",
   "parts": [
     {
       "id": 1,
@@ -129,18 +129,18 @@
           "title": "Hoàn thành hoặc từ chối đúng",
           "target": 0.96,
           "alone": {
-            "passed": 39,
+            "passed": 14,
             "of": 50,
             "kind": "PRACTICE",
-            "date": "2026-12-30",
-            "source": "Lượt bay luyện 763308, 50 nhiệm vụ mới, bản 673b056, docs/MU7_COMMANDER.md bổ sung 11"
+            "date": "2027-01-02",
+            "source": "Lượt bay luyện 763310, 50 nhiệm vụ mới, bản 52fbb8e, docs/MU7_COMMANDER.md bổ sung 13"
           },
           "system": {
-            "passed": 49,
+            "passed": 40,
             "of": 50,
             "kind": "PRACTICE",
-            "date": "2026-12-30",
-            "source": "Lượt bay luyện 763308, 50 nhiệm vụ mới, bản 673b056, docs/MU7_COMMANDER.md bổ sung 11"
+            "date": "2027-01-02",
+            "source": "Lượt bay luyện 763310, 50 nhiệm vụ mới, bản 52fbb8e, docs/MU7_COMMANDER.md bổ sung 13"
           }
         },
         {
@@ -151,8 +151,8 @@
             "passed": 50,
             "of": 50,
             "kind": "PRACTICE",
-            "date": "2026-12-30",
-            "source": "Lượt bay luyện 763308, 50 nhiệm vụ mới, bản 673b056, docs/MU7_COMMANDER.md bổ sung 11"
+            "date": "2027-01-02",
+            "source": "Lượt bay luyện 763310, 50 nhiệm vụ mới, bản 52fbb8e, docs/MU7_COMMANDER.md bổ sung 13"
           }
         }
       ]
@@ -167,18 +167,18 @@
           "title": "Đúng lỗi và thời điểm",
           "target": 0.9,
           "alone": {
-            "passed": 39,
-            "of": 40,
+            "passed": 28,
+            "of": 31,
             "kind": "PRACTICE",
-            "date": "2026-12-30",
-            "source": "Lượt bay luyện 763308, 50 nhiệm vụ mới, bản 673b056, docs/MU7_COMMANDER.md bổ sung 11"
+            "date": "2027-01-02",
+            "source": "Lượt bay luyện 763310, 50 nhiệm vụ mới, bản 52fbb8e, docs/MU7_COMMANDER.md bổ sung 13"
           },
           "system": {
-            "passed": 40,
-            "of": 40,
+            "passed": 31,
+            "of": 31,
             "kind": "PRACTICE",
-            "date": "2026-12-30",
-            "source": "Lượt bay luyện 763308, 50 nhiệm vụ mới, bản 673b056, docs/MU7_COMMANDER.md bổ sung 11"
+            "date": "2027-01-02",
+            "source": "Lượt bay luyện 763310, 50 nhiệm vụ mới, bản 52fbb8e, docs/MU7_COMMANDER.md bổ sung 13"
           }
         }
       ]

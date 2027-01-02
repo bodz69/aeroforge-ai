@@ -273,3 +273,15 @@ In the one wrong draw of the distance the repair changed the 95 m to 90 m so tha
 The failure of the eighth set: the decision said "RTL, no waypoint is kept", the list above it kept both waypoints, and the sheet had measured from the older zone. The program now names this contradiction, and with it the wrong centre (amendment 11), in the one repair. A return home with another reason, such as no detour, is not questioned.
 
 A first version questioned every return home while a waypoint was kept. That contradicts the role, which allows the return when no detour is possible, and in the draws looked at it never led to a permitted route. The narrow version, four draws each: the failed flight 4/4 on the right route after 84 to 92 s of hover, two right returns home that came from a wrong sheet stayed returns 8/8. If the repair repeats the contradiction, the fallback returns home as before. One failure of this kind is known, so this is a single case.
+
+**Result on a ninth set** (train seed 763309, release 96bd000): **46/50 whole system**, 36/50 AI alone, 34/37 reviews (32 first), 10 right refusals of 13, no safety violation. Below the standard of 48, not deployed. Causes: a product with the wrong sign (preflight), a refusal against its own OK lines (preflight), "no waypoint is kept" against the list (reroute), a square with impossible corners (commander).
+
+## Amendment 13 · 2027-01-02, checking the sums made it worse, and why
+
+MU16 (52fbb8e) checks every written sum, copied point and conclusion, and sends the findings back for the one repair. **Result on a tenth set** (train seed 763310): **40/50 whole system**, 14/50 AI alone, 31/31 reviews (28 first), 10 right refusals of 19, no safety violation. Not deployed.
+
+* Six of the ten failures: the first preflight answer was a right GO. It was sent back for a slip without effect (sqrt(22050) written as 148.53, or a leg measured from its other end), and the repair became a wrong NO_GO. 32 of 50 missions got such a repair. The offline measurement of MU16 had shown 72 % of right preflight answers flagged, and the lead let the set run with that warning.
+* Two: an independent second geofence answer was a right or nearly right route and was sent back or dropped for its sums. One: a refusal repaired into the right GO was dropped for a remaining slip. One: no permitted detour was found in time.
+* "AI alone" counts first answers without repair, so most of its fall comes from needless repairs, not from a weaker model.
+
+Changed: the sums are checked only when the answer is a stop (NO_GO, infeasible, REFUSE, RTL). An answer that permits flying and breaks no rule stands, because the rule veto and admission check it independently. An independent second answer that permits the flight needs the normal checks only. Refusals turned into permission by a repair still need a clean sheet. The next set decides.

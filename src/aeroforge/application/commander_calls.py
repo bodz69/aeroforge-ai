@@ -196,7 +196,9 @@ def ask_stage(
 
     def feedback(answer: Row, request: Row) -> list[str]:
         violations = check(answer, request)
-        if name not in ("preflight", "geofence", "commander", "plan", "reroute"):
+        # Only a stop is reconsidered over its sums. An answer that permits flying and breaks no rule stands:
+        # admission and the rule veto check it anyway, and repairing right answers turned six of them wrong (763310).
+        if name not in ("preflight", "geofence", "commander", "plan", "reroute") or not rules.stopped(answer):
             return violations
         return (violations + sheet_issues(name, answer, request))[:3]
 
@@ -232,11 +234,12 @@ def ask_stage(
         if slips:
             stage["final_sheet_issues"] = slips
         if rules.stopped(first) and not rules.stopped(final):
-            # A changed refusal requires a clean sheet as well as all normal checks.
+            # A repaired refusal requires a clean sheet as well as all normal checks. An independent
+            # second answer that permits the flight by itself needs the normal checks only.
             forbidden = rules.stopped(proposal) and policy(proposal) != "reconsider"
             if name == "commander" and final["kind"] != "SHAPE":
                 forbidden = True
-            if forbidden or remaining or slips:
+            if forbidden or remaining or slips and rules.stopped(proposal):
                 if check(first, row):
                     remaining.append("A refusal cannot become permission to fly on repair.")
                 else:
