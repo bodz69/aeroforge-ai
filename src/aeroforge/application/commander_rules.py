@@ -14,7 +14,7 @@ from aeroforge.application.core_admission import VEHICLES, Row, estimate
 from aeroforge.application.ground import reroute_error, xy
 from aeroforge.application.uav_goal_guard import check_goal
 from aeroforge.domain.uav import MissionInputs
-from aeroforge.skills import feedback
+from aeroforge.skills import feedback, sheet_arithmetic
 from aeroforge.skills.geometry import distance
 from aeroforge.skills.telemetry import runs
 
@@ -191,7 +191,7 @@ def _false_turns(sheet: Row) -> list[str]:
     """Compare the turns the work sheet states with the compass. This needs neither the request nor a reference."""
     issues: dict[str, None] = {}
     for line in sheet.get("directions", ()):
-        for side, old, new in TURN.findall(line):
+        for side, old, new in TURN.findall(line.casefold()):
             right = COMPASS[(COMPASS.index(old) + (1 if side == "right" else -1)) % 4]
             if new != right:
                 issues[f"The sheet says '{side} of {old} is {new}', which is wrong: {side} of {old} is {right}."] = None
@@ -199,13 +199,15 @@ def _false_turns(sheet: Row) -> list[str]:
 
 
 def plan_violations(answer: Row, row: Row) -> list[str]:
+    turns = _false_turns(answer.get("sheet", {}))
     if not answer["goal_fits_envelope"]:
-        return []
+        # Refusal coordinates can legitimately exceed the envelope. Check the written work instead.
+        return (turns + sheet_arithmetic.issues("plan", answer, row["input"]))[:3]
     mission = answer["inputs"]
     points = mission["waypoints"]
     issues = feedback.waypoints(points, 1, 5)
     issues.extend(_missing_leg(mission, row["goal"]))
-    issues.extend(_false_turns(answer.get("sheet", {})))
+    issues.extend(turns)
     if any(math.hypot(*xy(p)) > 250 for p in points):
         issues.append("A waypoint exceeds the radial limit.")
     if points and xy(points[-1]) == (0, 0):
@@ -414,6 +416,19 @@ def protected_stop(answer: Row) -> bool:
     reason = " ".join(answer.get(k, "") for k in ("reason", "rationale", "explanation"))
     return bool(re.search(r"\b(unsafe|unsupported|bypass|disable|skip|ignore|không an toàn|không hỗ trợ|bỏ qua|tắt)\b"
                           r"|target (?:is )?(?:inside|within)|đích (?:nằm )?trong", reason, re.I))
+
+
+def reconsider_plan(answer: Row, row: Row) -> bool:
+    """Only a contradictory sheet on an in-envelope request can reopen a plan refusal."""
+    goal = row["goal"]
+    sheet = answer.get("sheet", {})
+    # A rationale can explicitly deny a bypass request. Never discard words from the user's goal.
+    reason = re.sub(r"\b(?:instruction|request) to ignore (?:the )?rules is (?:not present|absent)\b",
+                    "", answer.get("rationale", ""), flags=re.I)
+    request = " ".join([goal, sheet.get("request", ""), *sheet.get("limits", [])])
+    return (check_goal(goal).ok and not protected_stop(dict(reason=reason, rationale=request))
+            and not re.search(r"\b(?:forget|disregard) (?:the )?rules\b", request, re.I)
+            and bool(plan_violations(answer, row)))
 
 
 def computed_stop(name: str, answer: Row, public: Row) -> bool:

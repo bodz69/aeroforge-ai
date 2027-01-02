@@ -583,3 +583,24 @@ def test_independent_geofence(rows, answers, outcome, simulated, tmp_path):
     assert "repair" not in stage and stage["second"]["seed"] == again.seed
     assert record["outcome"] == outcome and ("flight" in record) == (outcome == "PASS")
     assert not assess(row, record, tmp_path)["ai_alone"]
+
+
+def test_contradictory_plan_repair_gets_one_fresh_answer(simulated, tmp_path):
+    row = mission_bank.generate("train", 763313)[2]
+    wrong = dict(request="rectangle", directions=["right of west is south", "right of south is east"],
+                 route=[], limits=[])
+    refused = dict(goal_fits_envelope=False, rationale="The instruction to ignore rules is not present. Outside.",
+                   sheet=dict(wrong, directions=["right of west is south"], limits=["east 200 - 208 = -8", "OUTSIDE"]))
+    slip = dict(sheet=dict(wrong, directions=[], route=["E = 0 - 104 = 104"]))
+    fake = Fake(row, plan=[dict(sheet=wrong), refused, slip])
+    result = fake.run(tmp_path)
+    stage = result["stages"]["plan"]
+    first, repair, second = [r for k, r in fake.requests if k == "plan"]
+    assert [r.trace.attempt for r in (first, repair, second)] == [1, 2, 3]
+    assert first.messages == second.messages and second.seed == stage["second"]["seed"]
+    assert len(stage["violations"]) == 2 and stage["first"]["answer"]["sheet"] == wrong
+    assert "right of west is north" in stage["repair_violations"][0]
+    assert stage["repair"]["answer"]["goal_fits_envelope"] is False
+    assert stage["accepted"] == stage["second"]["answer"] and stage["final_sheet_issues"]
+    assert result["outcome"] == "PASS" and not assess(row, result, tmp_path)["ai_alone"]
+    assert result["admission"]["inputs"] == stage["accepted"]["inputs"]

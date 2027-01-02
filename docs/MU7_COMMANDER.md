@@ -338,3 +338,25 @@ These are practice observations, excluding separate replay draws.
 * Mission 47: the next waypoint lay 14.1 m from the centre of a new 12 m zone. Permission needs 14 m, the worksheet bends with 15 m, so it found no detour and returned home. The method is stricter than the rule there.
 
 The last seven sets gave 47, 49, 46, 40, 47, 49 and 48.
+
+## Amendment 17 · 2027-01-02, contradictory plan refusals and short bends
+
+A refusal used to skip the compass check and its final sums could only be
+logged. Now a plan refusal must pass both. A contradictory repair gets one
+fresh answer to the original goal, with the earlier answers kept. A valid
+permission stands despite arithmetic slips. The plan role pairs all eight
+turns, previously in prose with six shown in examples.
+
+Across 650 recorded train missions (763301–763313), 129 refusals were right
+and 25 wrong. Only 763313#2 was a plan refusal. The check flags that one,
+overturns no right refusal and flags none of 291 correct plan answers.
+
+With R = radius + 3 the tangent grows without bound as L approaches R.
+When L − R is below 1 m, try a perpendicular offset of 2R from the nearer
+endpoint. Check both halves as before. Offline, using rounded inputs and
+full-precision ground checks, permitted replacements rose from 30 to 33
+of 33 recorded requests needing one (33 to 36 of 36 at planned stops).
+On 2,000 new train missions (763314–763353) they rose from 114 to 115 of
+115. All earlier permitted routes were unchanged, as were the 29 recorded
+and 85 new returns home with no kept target. An older zone required the
+other side in three recorded and four new requests. No model runs.

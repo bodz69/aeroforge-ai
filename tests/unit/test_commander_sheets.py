@@ -119,11 +119,15 @@ def test_windows_follow_the_log_and_examples_differ_in_length():
     assert len(set(counts)) == len(counts) and min(counts) <= 3 and max(counts) >= 7
 
 
-def test_commander_plan_role_adds_rectangles_only():
+def test_commander_plan_role_pairs_turns_and_adds_rectangles():
     mine, skill = load_named_role("uav_commander_plan"), role_for("plan", answer_format="v3")
     text = skill.instruction.split("\nReply with exactly one JSON object")[0]
-    assert mine.instruction.startswith(text) and mine.output_schema == skill.output_schema
-    added = mine.instruction[len(text):]
+    before, after = text.split("\ndirections: ")[0], text.split("\nroute: ", 1)[1]
+    assert mine.instruction.startswith(before) and mine.output_schema == skill.output_schema
+    table, added = mine.instruction[len(before):].split("\nroute: " + after)
+    for facing, left, right in (("north", "west", "east"), ("east", "north", "south"),
+                                ("south", "east", "west"), ("west", "south", "north")):
+        assert f"left of {facing} is {left} | right of {facing} is {right}" in table
     assert added.count("\nExample ") == 2 and added.count("leg 4: automatic return home") == 2
 
 
@@ -142,6 +146,9 @@ def test_reroute_examples_are_ground_checked():
             covered.add("RTL")
         elif any(line.endswith("DROP") for line in sheet["kept"]):
             covered.add("drop")
+        if any("below 1: base end" in line for line in sheet["bends"]):
+            assert answer["command"] == "REROUTE"
+            covered.add("short")
         if not sheet["blocked"]:
             assert not sheet["bends"]
         else:
@@ -152,7 +159,7 @@ def test_reroute_examples_are_ground_checked():
                 covered.add("first" if leg.startswith("UAV") else "last" if leg.endswith("home") else "middle")
                 prefix = f"{leg}, {zone}: " + data.split(", along")[0]
                 assert any(z.startswith(prefix) and z.endswith("negative: BLOCKING") for z in sheet["zones"])
-    assert covered == {"first", "middle", "last", "drop", "RTL"}
+    assert covered == {"first", "middle", "last", "drop", "RTL", "short"}
 
 
 def test_blocked_legs_keep_their_own_geometry():
@@ -289,3 +296,29 @@ def test_only_selected_bend_and_failed_half_get_an_explanation():
     assert len(messages()) == 2
     points[-1]["north_m"] = -19.43
     assert messages() == []  # The sheet is unchanged. The route is now permitted.
+
+
+def test_short_bend_checks_the_full_precision_route():
+    # The centre is displayed at -14.1. The leg into waypoint 2 has only 14.0625 m of clearance.
+    for n, base in [(-14.0625, "end"), (-15, "end"), (-60, "start"), (-59.9, "start"), (-59, "centre")]:
+        data = dict(north_m=-74.9456, east_m=58.1466, cruise_speed_mps=5, alt_m=10, battery_pct=82,
+                    waypoints=[dict(north_m=-75, east_m=75), dict(north_m=0, east_m=75)],
+                    zones=[dict(north_m=-37.5, east_m=-22, radius_m=12), dict(north_m=n, east_m=75, radius_m=12)])
+        sheet, route = work_sheets.reroute(rules.rounded(data))
+        assert route["command"] == "REROUTE" and len(route["waypoints"]) == 3
+        assert not rules.reroute_violations(dict(route, sheet=sheet), dict(input=data))
+        assert f"base {base}" in sheet["bends"][1]
+        assert sum(line.endswith("CLEAR") for line in sheet["bends"]) == 4
+
+
+def test_plan_and_reroute_messages_fit_profile():
+    from aeroforge.application.commander_calls import PRECISE
+    from aeroforge.application.model_registry import ModelRegistry
+
+    cap = ModelRegistry.load().entries[PRECISE].context_cap
+    for name in ("uav_commander_plan", "uav_reroute"):
+        role = load_named_role(name)
+        tokens = re.findall(r"\d|[A-Za-z_]+|[^\sA-Za-z_\d]+", role.instruction)
+        # Reserve space for public geometry and measured feedback as well as the full output budget.
+        assert len(tokens) + 2048 <= role.model_budget.max_input_tokens
+        assert len(tokens) + 2048 + role.model_budget.max_output_tokens <= cap

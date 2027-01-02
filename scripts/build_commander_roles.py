@@ -122,11 +122,17 @@ def reroutes(examples):
 
 
 def build_plan(root):
-    """The plan role of the v3 skill plus two rectangles. The skill itself changes only through its own gate."""
-    from scripts.roles_v3 import example
+    """Show the v3 compass in pairs and add two rectangles in the commander role only."""
+    from scripts.roles_v3 import FIELDS, example
 
     role = json.loads((ROLE_CONTRACTS / "v3" / "uav_experiment.json").read_bytes())
     text, schema = role["instruction"].split("\n" + schema_prompt(MODEL_CONTRACTS, role["output_schema"]))
+    text = text.replace(FIELDS["plan"]["directions"], """the direction of every leg. Quarter turns, left | right
+left of north is west | right of north is east
+left of east is north | right of east is south
+left of south is east | right of south is west
+left of west is south | right of west is north
+For a triangle, a pentagon or a zigzag: forward and sideways.""")
     for i, (lang, turn, words) in enumerate((
         ("vi", "left", "UAV bay ba cạnh của hình chữ nhật, cạnh cuối là đường tự động về nhà."),
         ("en", "right", "The UAV flies three sides of the rectangle, the last side is the automatic return home."),

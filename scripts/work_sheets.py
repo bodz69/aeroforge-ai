@@ -70,7 +70,7 @@ def shift(c, k, u, minus):
     return v, f"{n(c)} {sign} {n(k)}*{b(u, 3)} = {n(c)} {sign} {b(e)} = {n(v)}"
 
 
-def bend(x, y, d, along, side, z, flip=False):
+def bend(start, end, x, y, d, along, side, z, flip=False):
     """One bend beside the circle, on the side of the leg that is away from its centre."""
     c, R = point(z), r(z["radius_m"] + 3)
     m = r(along / d)
@@ -81,12 +81,16 @@ def bend(x, y, d, along, side, z, flip=False):
     first = (f"centre {at(c)}, radius {n(z['radius_m'])}, m = {n(along)}/{n(d)} = {n(m)}, "
              f"rest {rs}, rest - m {ds}, {'negative' if diff < 0 else 'not negative'}: L = {n(L)}, "
              f"R = {n(z['radius_m'])} + 3 = {n(R)}, L - R {ls}")
-    if room <= 0:
-        return None, [first + ", not positive: no detour"]
-    q, qs = root(r(L * L), -r(R * R))
-    k = r(r(R * L) / q)
-    s = [f"{first}, positive: q = sqrt({n(L)}*{n(L)} - {n(R)}*{n(R)}) = {qs}, "
-         f"k = {n(R)}*{n(L)}/{n(q)} = {n(R * L)}/{n(q)} = {n(k)}"]
+    if room < 1:
+        # Near L = R the tangent grows without bound. Try a perpendicular leg at the nearer end.
+        c = end if diff < 0 else start
+        k = r(2 * R)
+        s = [f"{first}, below 1: base {'end' if diff < 0 else 'start'} {at(c)}, k = 2*{n(R)} = {n(k)}"]
+    else:
+        q, qs = root(r(L * L), -r(R * R))
+        k = r(r(R * L) / q)
+        s = [f"{first}, at least 1: base centre, q = sqrt({n(L)}*{n(L)} - {n(R)}*{n(R)}) = {qs}, "
+             f"k = {n(R)}*{n(L)}/{n(q)} = {n(R * L)}/{n(q)} = {n(k)}"]
     u, v = r(x / d, 3), r(y / d, 3)
     neg = (side < 0) != flip
     (N, ns), (E, es) = shift(c[0], k, v, not neg), shift(c[1], k, u, neg)
@@ -146,11 +150,8 @@ def reroute(q):
             i, along, side, summary = block
             for flip in (False, True):
                 sheet["bends"].append(summary)
-                B, lines = bend(x, y, d, along, side, zones[i - 1], flip)
+                B, lines = bend(a, c, x, y, d, along, side, zones[i - 1], flip)
                 sheet["bends"].extend(lines)
-                if B is None:
-                    why = f"no detour from {an} to {cn}"
-                    break
                 bad = False
                 for (pn, p), (tn, t) in ((("start", a), ("bend", B)), (("bend", B), ("end", c))):
                     x1, y1, d1, s1 = leg(p, t)

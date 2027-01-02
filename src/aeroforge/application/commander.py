@@ -149,7 +149,7 @@ def run(
             return finish("REFUSE", "infeasible")
         mission = geofence.mission_inputs(answer, {"input": visit})
     else:
-        answer = ask("plan", settings, text)
+        answer = ask("plan", settings, text, allow_second=True)
         if not answer:
             return finish("ERROR", "plan")
         if not answer["goal_fits_envelope"]:

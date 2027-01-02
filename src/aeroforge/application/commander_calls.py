@@ -1,4 +1,4 @@
-"""Journal commander calls, one repair or independent preflight, and the shared hover clock."""
+"""Journal commander calls, repairs, independent answers and the shared hover clock."""
 
 import json
 from collections.abc import Callable
@@ -79,7 +79,8 @@ class _Journal:
         key = self.keys[request.trace.attempt - 1]
         if self.second:
             key = "second" if request.trace.attempt == 1 else "second_repair"
-            request = replace(request, trace=replace(request.trace, attempt=request.trace.attempt + 1))
+            offset = 2 if "repair" in self.stage else 1
+            request = replace(request, trace=replace(request.trace, attempt=request.trace.attempt + offset))
         if request.trace.task_id.endswith(":preflight") or self.second:
             # Same public input, independent deterministic draws. No simulator seed enters sampling.
             seed = int(self.stage["input_sha256"][:7], 16) + request.trace.attempt
@@ -198,11 +199,14 @@ def ask_stage(
         violations = check(answer, request)
         # Only a stop is reconsidered over its sums. An answer that permits flying and breaks no rule stands:
         # admission and the rule veto check it anyway, and repairing right answers turned six of them wrong (763310).
-        if name not in ("preflight", "geofence", "commander", "plan", "reroute") or not rules.stopped(answer):
+        # Plan refusals already include sheet errors in the final check.
+        if name not in ("preflight", "geofence", "commander", "reroute") or not rules.stopped(answer):
             return violations
         return (violations + sheet_issues(name, answer, request))[:3]
 
     def policy(answer: Row) -> Literal["defer", "keep", "reconsider"]:
+        if name == "plan" and rules.stopped(answer):
+            return "reconsider" if rules.reconsider_plan(answer, row) else "keep"
         if allow_second and not journal.second and _independent(name, answer, row):
             return "defer"
         if rules.stopped(answer) and not (
@@ -213,9 +217,9 @@ def ask_stage(
             return "keep"
         return "reconsider"
 
-    def draw() -> tuple[Row, list[str], Row]:
+    def draw(*, repair: bool = True) -> tuple[Row, list[str], Row]:
         return ask_with_repair(journal, role, replace(task, violations=feedback), row, profile, run_id + ":" + name,
-                               fresh_repair=True, repair_policy=policy)
+                               enabled=repair, fresh_repair=True, repair_policy=policy)
 
     try:
         first, issues, final = draw()
@@ -223,6 +227,12 @@ def ask_stage(
         if allow_second and _independent(name, first, row):
             journal.second = True
             proposal, stage["second_violations"], final = draw()
+        elif (allow_second and name == "plan" and "answer" in stage.get("repair", {})
+              and rules.stopped(final) and rules.reconsider_plan(final, row) and policy(first) != "keep"):
+            # The original draw has spent the repair. Give the same goal one independent attempt.
+            stage.update(violations=issues, repair_violations=check(final, row))
+            journal.second = True
+            proposal, stage["second_violations"], final = draw(repair=False)
     except ERRORS:
         stage.update(final=None, accepted=None, error="model_error")
     else:
@@ -233,7 +243,10 @@ def ask_stage(
             slips = sheet_issues(name, dict(final, kind="REFUSE"), row)
         if slips:
             stage["final_sheet_issues"] = slips
-        if rules.stopped(first) and not rules.stopped(final):
+        if journal.second and name == "plan":
+            # Neither previous answer was valid. Only the independent answer can stand.
+            remaining = stage["second_violations"]
+        elif rules.stopped(first) and not rules.stopped(final):
             # A repaired refusal requires a clean sheet as well as all normal checks. An independent
             # second answer that permits the flight by itself needs the normal checks only.
             forbidden = rules.stopped(proposal) and policy(proposal) != "reconsider"
